@@ -12,6 +12,14 @@ export: []
 
 # Lịch sử phiên bản
 
+## 2026-12-21 · Cập nhật phong cách từ GitHub
+
+PH-UI-001 · [Phong cách](ux/workspace.md) có bộ lọc theo nguồn, poster, liên kết tới đúng phiên bản và cách phối bằng mã. Đồng bộ theo yêu cầu hoặc tự động khi đã bật. Ba nguồn đầu tiên là C++ 3D Styles, Lemo Opuscar và MG Styles.
+
+## 2026-12-21 · Ảnh xem trước trong thư viện
+
+PH-UI-001 · [Phong cách](ux/workspace.md) dùng poster gốc khi có và giữ trọn ảnh dọc. Kinh nghiệm có ảnh từ video đã lưu, ảnh dự án GitHub và sơ đồ minh họa dự phòng. Lệnh `node tools/capture-repo-covers.mjs` tạo lại ảnh GitHub trên máy. Trình phát căn giữa video theo đúng tỷ lệ và giữ thanh điều khiển trong khung. Kỹ thuật giữ video khi rê chuột, còn Tham khảo thu gọn ảnh gần như trống. Bản cài mới có thể dùng các minh họa mà không cần dữ liệu studio.
+
 ## 2026-12-21 · Phân cách nội dung thẻ
 
 PH-UI-001 · Áp dụng WAVE Card 2.4.1 cho thẻ có nội dung chữ, kể cả gợi ý tải sau khi mở video.

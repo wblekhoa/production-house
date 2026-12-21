@@ -1,3 +1,6 @@
+import {startAutoSync,stylePoster} from '../../../tools/style-sources.mjs';
+import { cachedCover, cachedRepos } from './repo-covers.mjs';
+import { artworkKeys, thumbnailArt } from './thumbnail-art.mjs';
 import {social,postingRules} from '../../../tools/social.mjs';
 import {calendarSocial} from '../../../tools/social-projection.mjs';
 import {APP,identity,toolRoot,trusted} from '../../../workspace.mjs';
@@ -330,6 +333,7 @@ export function createProductionHouseServer({
   uiIconLoader = loadUiIcons,
   waveColorLoader = loadWaveColors,
   waveMotionLoader = loadWaveMotion,
+  autoSync = !process.env.NODE_TEST_CONTEXT,
   localFileActions = false,
   localFileOpener = (file, action) => promisify(execFile)('/usr/bin/open', action === 'reveal' ? ['-R', file] : [file], { timeout: 10_000 }),
   // "Lưu link" in Tham khảo (MF-LIB-015): adds a link-only reference to references.json `pending`, then rebuilds the
@@ -694,6 +698,25 @@ export function createProductionHouseServer({
       sendJson(response, method, 200, { schemaVersion: 1, source: 'wave icons-library · hugeicons solid', icons: [...getUiIcons().keys()] });
       return;
     }
+    if (url.pathname === '/production-house/source-poster') {
+      const key=url.searchParams.get('key');
+      const image=stylePoster(key);
+      if (!image) { sendJson(response, method, 404, {schemaVersion:1,code:'not_found'}); return; }
+      send(response, method, 200, image, key.endsWith('.webp')?'image/webp':'image/jpeg');
+      return;
+    }
+    if (url.pathname === '/production-house/repo-cover.jpg') {
+      const image = cachedCover(url.searchParams.get('id'));
+      if (!image) { sendJson(response, method, 404, { schemaVersion: 1, code: 'not_found' }); return; }
+      send(response, method, 200, image, 'image/jpeg');
+      return;
+    }
+    if (url.pathname === '/production-house/thumbnail.svg') {
+      const svg = thumbnailArt(url.searchParams.get('kind'), url.searchParams.get('id'));
+      if (!svg) { sendJson(response, method, 404, { schemaVersion: 1, code: 'not_found' }); return; }
+      send(response, method, 200, svg, 'image/svg+xml; charset=utf-8');
+      return;
+    }
     const uiIcon = /^\/production-house\/ui-icons\/([a-z-]+)\.svg$/.exec(url.pathname);
     if (uiIcon) {
       const svg = getUiIcons().get(uiIcon[1]);
@@ -841,7 +864,7 @@ export function createProductionHouseServer({
       const items = [...(read('shared/video/knowledge.json')?.items ?? []).filter(i => i.kind === 'recipe' || i.kind === 'move'),
         ...(read('shared/video/style-registry.json')?.styles ?? []).map(s => ({ kind: 'look', id: s.ref, open: [] }))];
       const links = linkCovers(realWorkspaceRoot, items);
-      if (url.pathname.endsWith('.json')) { sendJson(response, method, 200, { schemaVersion: 1, keys: [...links.keys()] }); return; }
+      if (url.pathname.endsWith('.json')) { sendJson(response, method, 200, { schemaVersion: 1, keys: [...links.keys()], artworkKeys, repos: cachedRepos() }); return; }
       const kind = url.searchParams.get('kind') ?? '', id = url.searchParams.get('id') ?? '';
       const render = /^[A-Za-z0-9][A-Za-z0-9._@-]{0,100}$/u.test(id) && [...url.searchParams.keys()].length === 2 ? links.get(`${kind}:${id}`) : undefined;
       if (render === undefined && !(['look', 'recipe', 'move'].includes(kind) && /^[A-Za-z0-9][A-Za-z0-9._@-]{0,100}$/u.test(id) && [...url.searchParams.keys()].length === 2)) {
@@ -1227,7 +1250,9 @@ export function createProductionHouseServer({
   let closePromise = null;
   let lifecycle = "idle";
 
+  let syncTimer;
   const resetIdle = () => {
+    clearInterval(syncTimer);
     lifecycle = "idle";
     address = null;
     listenPromise = null;
@@ -1282,7 +1307,7 @@ export function createProductionHouseServer({
             return;
           }
           address = { address: resolved.address, port: resolved.port, family: resolved.family };
-          if (lifecycle === "starting") lifecycle = "listening";
+          if (lifecycle === "starting") { lifecycle = "listening"; if (autoSync) syncTimer=startAutoSync(); }
           resolve(address);
         };
         nodeServer.once("error", onError);

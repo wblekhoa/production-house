@@ -207,10 +207,17 @@ export function createShowcaseLibrary({ root, sidebar = null, headerControls = n
   function card(r, open) {
     const a = el('article', undefined, 'reference-card showcase-card');
     const cover = button('', open, 'reference-cover showcase-cover'); cover.setAttribute('aria-label', 'Chi tiết ' + r.title);
-    cover.append(thumb(r, 'reference-cover-img'));
+    if (r.status === 'saved') {
+      const img = thumb(r, 'reference-cover-img');
+      img.addEventListener('error', () => cover.remove(), { once: true });
+      cover.append(img);
+      a.append(cover);
+    }
     const meta = [r.creator, r.metrics?.views ? `${r.metrics.views.toLocaleString('vi-VN')} lượt xem` : '', r.ownerPick ? 'owner chọn' : '', r.videoAssets?.length ? 'có video' : ''].filter(Boolean).join(' · ');
     const title = el('h3', r.title); title.title = meta ? `${r.title}\n${meta}` : r.title;
-    a.append(cover, title);
+    const detail = button(r.title, open, 'knowledge-title');
+    title.replaceChildren(detail);
+    a.append(title);
     const chips = el('div', undefined, 'knowledge-chips');
     const labels = [...(r.status === 'saved' ? [] : ['Chờ duyệt tải']), ...r.patterns.map(patternTitle)];
     if (labels.length) {

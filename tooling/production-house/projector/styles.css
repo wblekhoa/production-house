@@ -578,12 +578,12 @@ dialog::backdrop { background: var(--surface-overlay-popup-overlay-neutral); }
 .style-card > p { margin: var(--spacing-2) 0 0; }
 .style-card > .button { margin-top: auto; align-self: flex-start; white-space: normal; height: auto; padding-block: var(--spacing-2); }
 .style-cover { display: block; width: 100%; aspect-ratio: 9/16; max-height: 420px; padding: 0; margin-bottom: var(--spacing-3); overflow: hidden; border: 1px solid var(--line); border-radius: var(--control-lg-sub); background: var(--hover); }
-.style-cover-img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.style-cover-img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .style-swatches { display: flex; gap: var(--spacing-1); margin-top: var(--spacing-3); }
 .style-swatches span { width: 22px; height: 22px; border-radius: var(--pill-shape); border: 1px solid color-mix(in srgb, var(--fill-neutral-inverse) 12%, transparent); }
 .style-frames { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,240px),320px)); gap: var(--spacing-5); margin: var(--spacing-2) 0 var(--spacing-8); }
 .style-frames figure { margin: 0; }
-.style-frame-img { display: block; width: 100%; height: auto; aspect-ratio: 9/16; object-fit: cover; border-radius: var(--control-lg-sub); border: 1px solid var(--line); }
+.style-frame-img { display: block; width: 100%; height: auto; aspect-ratio: 9/16; object-fit: contain; border-radius: var(--control-lg-sub); border: 1px solid var(--line); }
 .style-frames figcaption { margin-top: var(--spacing-2); color: var(--muted); font-size: var(--text-body-md); }
 .style-palette { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--spacing-1-5); }
 .style-palette li { display: flex; align-items: center; gap: var(--spacing-2); }
@@ -599,7 +599,7 @@ dialog::backdrop { background: var(--surface-overlay-popup-overlay-neutral); }
 .reference-card > .button { margin-top: auto; align-self: flex-start; white-space: normal; height: auto; padding-block: var(--spacing-2); }
 .reference-card > p:nth-last-of-type(1) { margin-bottom: var(--spacing-3); }
 .reference-cover { display: block; width: 100%; aspect-ratio: 16/10; padding: 0; margin-bottom: var(--spacing-3); overflow: hidden; border: 1px solid var(--line); border-radius: var(--control-lg-sub); background: var(--fill-neutral-inverse); cursor: pointer; }
-.reference-cover-img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.reference-cover-img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .reference-cover { position: relative; }
 .reference-play { position: absolute; top: 50%; left: 50%; width: 48px; height: 48px; margin: calc(-1 * var(--spacing-6)) 0 0 calc(-1 * var(--spacing-6)); border-radius: 50%; background: color-mix(in srgb, var(--fill-neutral-inverse) 72%, transparent); transition: background var(--ph-fast) var(--ph-ease), transform var(--ph-normal) var(--ph-ease-out); pointer-events: none; }
 .reference-play::after { content: ''; position: absolute; top: 50%; left: 50%; margin: calc(-1 * var(--spacing-2)) 0 0 calc(-1 * var(--spacing-1-5)); border-style: solid; border-width: 9px 0 9px 15px; border-color: transparent transparent transparent var(--text-color-on-color); }
@@ -611,8 +611,9 @@ dialog::backdrop { background: var(--surface-overlay-popup-overlay-neutral); }
 .reference-lightbox-title h2 { font-size: var(--text-title-lg); }
 .reference-lightbox-title p { margin: var(--spacing-1) 0 0; }
 .reference-lightbox .button-row { display: flex; gap: var(--spacing-2); flex-shrink: 0; margin: 0; }
-.reference-lightbox-stage { flex: 1; min-height: 0; display: grid; place-items: center; border-radius: var(--control-lg-sub); background: var(--text-color-neutral-default); overflow: hidden; }
-.reference-lightbox-video { display: block; width: 100%; height: 100%; object-fit: contain; }
+/* Bound both tracks so portrait video cannot push controls past the dialog. */
+.reference-lightbox-stage { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; border-radius: var(--control-lg-sub); background: var(--text-color-neutral-default); overflow: hidden; }
+.reference-lightbox-video { display: block; min-width: 0; min-height: 0; width: 100%; height: 100%; object-fit: contain; object-position: center; }
 /* the original X post embedded (its video plays inside); X sets its own card width, so the frame is a column */
 .reference-lightbox-embed { display: block; width: min(100%, 560px); height: 100%; border: 0; background: var(--surface); }
 .reference-lightbox-error { margin: 0; padding: 0 var(--spacing-6); text-align: center; color: var(--border-color-neutral-soft); }
@@ -642,8 +643,8 @@ dialog::backdrop { background: var(--surface-overlay-popup-overlay-neutral); }
 .showcase-pattern .ph-card-body > p { margin: var(--spacing-2) 0 0; }
 .showcase-cover { aspect-ratio: 4/3; background: var(--hover); }
 .showcase-cover:hover, .showcase-cover:focus-visible { border-color: var(--border-color-neutral-emphasis); }
-.showcase-cover .reference-cover-img { transition: transform var(--ph-normal) var(--ph-ease-out); }
-.showcase-cover:hover .reference-cover-img { transform: scale(1.03); }
+.showcase-cover .reference-cover-img { transition: filter var(--ph-normal) var(--ph-ease-out); }
+.showcase-cover:hover .reference-cover-img { filter: brightness(1.05); }
 .showcase-placeholder { display: grid; place-content: center; gap: var(--spacing-0-5); width: 100%; height: 100%; text-align: center; color: var(--muted); font-size: var(--text-body-md); background: var(--hover); }
 .showcase-stage { margin: var(--spacing-2) 0 var(--spacing-6); }
 .showcase-still { display: block; width: auto; max-width: min(100%, 960px); height: auto; min-height: 240px; border-radius: var(--control-lg-sub); border: 1px solid var(--line); background: var(--hover); }
@@ -659,13 +660,26 @@ img.showcase-still { min-height: 0; width: min(100%, 720px); image-rendering: au
 .knowledge-list { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,300px),1fr)); gap: var(--spacing-4); }
 .knowledge-card { padding: var(--spacing-4); border: 1px solid var(--line); border-radius: var(--surface-xl); background: var(--surface); min-width: 0; display: flex; flex-direction: column; gap: var(--spacing-3); }
 .knowledge-card p { margin: 0; overflow-wrap: anywhere; }
-.knowledge-media { position: relative; width: 100%; aspect-ratio: 16/10; padding: 0; border: 0; border-radius: var(--control-sm); background: var(--hover); overflow: hidden; display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; cursor: pointer; }
+.knowledge-media { position: relative; width: 100%; aspect-ratio: 16/9; padding: 0; border: 0; border-radius: var(--control-sm); background: var(--hover); overflow: hidden; display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; cursor: pointer; }
 .knowledge-still { cursor: default; }
-.knowledge-poster { display: block; width: 100%; height: 100%; object-fit: cover; }
+.lesson-strip { display: flex; justify-content: center; gap: var(--spacing-1); background: var(--surface); }
+.lesson-frame { position: relative; aspect-ratio: 9/16; height: 100%; overflow: hidden; }
+.lesson-frame .knowledge-poster { position: absolute; width: 600%; height: 400%; max-width: none; max-height: none; object-fit: fill; }
+
+.knowledge-poster { display: block; width: 100%; height: 100%; object-fit: contain; }
 /* EditAtlas demo: poster on the card, the muted video laid over it on hover (MF-LIB-031) */
 .knowledge-demo-video { position: absolute; inset: 0; }
 button.knowledge-demo { cursor: pointer; }
-.knowledge-media-label { position: absolute; left: 12px; bottom: 10px; font-size: var(--text-body-md); color: var(--muted); }
+.knowledge-group > .knowledge-list:not(:first-of-type) { margin-top: var(--spacing-4); }
+.knowledge-portraits { grid-template-columns: repeat(auto-fill,minmax(min(100%,220px),1fr)); }
+.knowledge-square { aspect-ratio: 1; max-height: 320px; }
+.knowledge-portrait, .knowledge-card[data-kind="art"] .knowledge-media { aspect-ratio: 9/16; }
+.knowledge-card.is-detail .knowledge-media { max-height: 55vh; }
+.knowledge-index-title { margin: var(--spacing-6) 0 var(--spacing-3); font-size: var(--text-body-md); }
+.knowledge-index { gap: var(--spacing-2); }
+.knowledge-index .knowledge-card { padding: var(--spacing-3); gap: var(--spacing-2); }
+.knowledge-play-only { aspect-ratio: auto; min-height: var(--control-height-md); color: var(--muted); font-size: var(--text-body-md); }
+.knowledge-play-only .reference-play { display: none; }
 .knowledge-media:hover .reference-play, .knowledge-media:focus-visible .reference-play { background: color-mix(in srgb, var(--fill-neutral-inverse) 90%, transparent); transform: scale(1.06); }
 .knowledge-head { display: grid; gap: var(--spacing-1); padding-inline: var(--spacing-1); }
 .knowledge-head h4 { margin: 0; font-size: var(--text-title-sm); line-height: 22px; color: var(--ink); }
@@ -1375,93 +1389,10 @@ dialog.knowledge-link-dialog { width: min(560px, calc(100vw - 32px)); }
 .knowledge-filter-group .catalog-filter-option:has(input:disabled) { cursor: default; }
 .knowledge-filter-group .knowledge-filter-label { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
-/* MF-LIB-022: a cover drawn by store (WAVE category slot + icon) for cards with no frame; same 16/10 box as a poster */
-.knowledge-drawn { cursor: default; background: var(--cover-bg, var(--hover)); color: var(--cover-ink, var(--muted)); }
-.knowledge-drawn .ph-icon { width: 40%; height: 40%; max-width: 64px; max-height: 64px; }
-.knowledge-drawn[data-slot="1"] { --cover-bg: var(--fill-category-1-dim); --cover-ink: var(--text-color-category-1-stress); }
-.knowledge-drawn[data-slot="2"] { --cover-bg: var(--fill-category-2-dim); --cover-ink: var(--text-color-category-2-stress); }
-.knowledge-drawn[data-slot="3"] { --cover-bg: var(--fill-category-3-dim); --cover-ink: var(--text-color-category-3-stress); }
-.knowledge-drawn[data-slot="4"] { --cover-bg: var(--fill-category-4-dim); --cover-ink: var(--text-color-category-4-stress); }
-.knowledge-drawn[data-slot="5"] { --cover-bg: var(--fill-info-subtle); --cover-ink: var(--text-color-info-default); }
-.knowledge-drawn[data-slot="6"] { --cover-bg: var(--fill-warning-subtle); --cover-ink: var(--text-color-warning-default); }
-.knowledge-drawn[data-slot="7"] { --cover-bg: var(--fill-success-subtle); --cover-ink: var(--text-color-success-default); }
 .ph-icon[data-icon="brush"] { --icon: url(/production-house/ui-icons/brush.svg); }
 .ph-icon[data-icon="film"] { --icon: url(/production-house/ui-icons/film.svg); }
 .ph-icon[data-icon="book"] { --icon: url(/production-house/ui-icons/book.svg); }
 .ph-icon[data-icon="bookmark"] { --icon: url(/production-house/ui-icons/bookmark.svg); }
-
-/* MF-LIB-025: EditAtlas cards have no picture - a small drawn sketch that moves, one motif per category. Transform and
-   opacity only; the global prefers-reduced-motion block above stops it on a still, readable pose. Nothing is loaded. */
-.knowledge-sketch { background: var(--cover-bg, var(--hover)); color: var(--cover-ink, var(--muted)); --cover-bg: var(--fill-category-3-dim); --cover-ink: var(--text-color-category-3-stress); }
-.knowledge-sketch.is-clickable { cursor: pointer; }
-.knowledge-sketch:is([data-motif="motion"], [data-motif="editing"]) { --cover-bg: var(--fill-category-4-dim); --cover-ink: var(--text-color-category-4-stress); }
-.knowledge-sketch:is([data-motif="vfx"], [data-motif="color"]) { --cover-bg: var(--fill-warning-subtle); --cover-ink: var(--text-color-warning-default); }
-.knowledge-sketch:is([data-motif="broll"], [data-motif="footage"]) { --cover-bg: var(--fill-category-1-dim); --cover-ink: var(--text-color-category-1-stress); }
-.knowledge-sketch:is([data-motif="audio"], [data-motif="captions"]) { --cover-bg: var(--fill-category-2-dim); --cover-ink: var(--text-color-category-2-stress); }
-.knowledge-sketch:is([data-motif="story"], [data-motif="delivery"]) { --cover-bg: var(--fill-info-subtle); --cover-ink: var(--text-color-info-default); }
-.knowledge-sketch:is([data-motif="editstyle"], [data-motif="template"]) { --cover-bg: var(--fill-success-subtle); --cover-ink: var(--text-color-success-default); }
-.knowledge-sketch .knowledge-source { position: absolute; top: 8px; left: 8px; padding: var(--spacing-0-5) var(--spacing-2); border-radius: var(--pill-shape); font-size: var(--text-body-md); line-height: 16px; color: var(--cover-ink); background: var(--surface-neutral-default, var(--surface)); }
-.sketch-stage { position: relative; width: 60%; height: 52%; container-type: size; overflow: hidden; }
-.sketch-stage i { position: absolute; display: none; background: var(--cover-ink); border-radius: var(--control-2xs); animation-duration: 2.4s; animation-iteration-count: infinite; animation-timing-function: cubic-bezier(.65, 0, .35, 1); }
-/* motion: a dot eases along a track and back */
-[data-motif="motion"] i:nth-child(1) { display: block; left: 0; right: 0; top: calc(50% - 1px); height: 2px; opacity: .3; }
-[data-motif="motion"] i:nth-child(2) { display: block; left: 0; top: calc(50% - 8px); width: 16px; height: 16px; border-radius: 50%; animation-name: sk-slide; }
-@keyframes sk-slide { 0%, 10% { transform: translateX(0); } 45%, 60% { transform: translateX(calc(100cqw - 16px)); } 95%, 100% { transform: translateX(0); } }
-/* vfx: two rings bloom from a glowing core, sparks blink */
-[data-motif="vfx"] i:is(:nth-child(1), :nth-child(2)) { display: block; left: calc(50% - 30cqh); top: 20cqh; width: 60cqh; height: 60cqh; border-radius: 50%; background: none; border: 2px solid var(--cover-ink); animation-name: sk-bloom; animation-timing-function: ease-out; }
-[data-motif="vfx"] i:nth-child(2) { animation-delay: -1.2s; }
-[data-motif="vfx"] i:nth-child(3) { display: block; left: calc(50% - 6px); top: calc(50% - 6px); width: 12px; height: 12px; border-radius: 50%; }
-[data-motif="vfx"] i:is(:nth-child(4), :nth-child(5)) { display: block; width: 6px; height: 6px; border-radius: 50%; left: 18%; top: 22%; animation-name: sk-blink; }
-[data-motif="vfx"] i:nth-child(5) { left: 78%; top: 70%; animation-delay: -1.2s; }
-@keyframes sk-bloom { 0% { transform: scale(.3); opacity: 1; } 100% { transform: scale(1.4); opacity: 0; } }
-@keyframes sk-blink { 0%, 100% { opacity: .15; } 50% { opacity: 1; } }
-/* broll: a strip of frames drifts past */
-[data-motif="broll"] i:nth-child(-n+4) { display: block; top: 18%; width: 30cqw; height: 64%; opacity: .75; animation-name: sk-strip; animation-timing-function: linear; animation-duration: 3.6s; }
-[data-motif="broll"] i:nth-child(1) { left: 0; } [data-motif="broll"] i:nth-child(2) { left: 35cqw; opacity: .5; } [data-motif="broll"] i:nth-child(3) { left: 70cqw; } [data-motif="broll"] i:nth-child(4) { left: 105cqw; opacity: .5; }
-@keyframes sk-strip { from { transform: translateX(0); } to { transform: translateX(-35cqw); } }
-/* transition: a wipe crosses one shot into the next */
-[data-motif="transition"] i:nth-child(1) { display: block; inset: 0; opacity: .3; }
-[data-motif="transition"] i:nth-child(2) { display: block; inset: 0; animation-name: sk-wipe; }
-@keyframes sk-wipe { 0% { transform: scaleX(0); transform-origin: left; } 45% { transform: scaleX(1); transform-origin: left; } 55% { transform: scaleX(1); transform-origin: right; } 100% { transform: scaleX(0); transform-origin: right; } }
-/* footage: a frame pushes in on its subject */
-[data-motif="footage"] i:nth-child(1) { display: block; inset: 0; background: none; border: 2px solid var(--cover-ink); opacity: .45; }
-[data-motif="footage"] i:nth-child(2) { display: block; left: 30%; right: 30%; top: 25%; bottom: 25%; opacity: .55; animation-name: sk-push; }
-[data-motif="footage"] i:nth-child(3) { display: block; left: calc(50% - 7px); top: calc(50% - 7px); width: 14px; height: 14px; border-radius: 50%; }
-@keyframes sk-push { 0%, 15% { transform: scale(1); } 60%, 80% { transform: scale(1.6); } 100% { transform: scale(1); } }
-/* audio: five bars of a level meter */
-[data-motif="audio"] i { display: block; bottom: 0; width: 12%; height: 100%; transform-origin: bottom; animation-name: sk-level; animation-duration: 1.1s; animation-timing-function: ease-in-out; }
-[data-motif="audio"] i:nth-child(1) { left: 4%; } [data-motif="audio"] i:nth-child(2) { left: 24%; animation-delay: -.3s; } [data-motif="audio"] i:nth-child(3) { left: 44%; animation-delay: -.7s; } [data-motif="audio"] i:nth-child(4) { left: 64%; animation-delay: -.15s; } [data-motif="audio"] i:nth-child(5) { left: 84%; animation-delay: -.5s; }
-@keyframes sk-level { 0%, 100% { transform: scaleY(.2); } 50% { transform: scaleY(1); } }
-/* story: three beats light up in order */
-[data-motif="story"] i:nth-child(-n+3) { display: block; top: 25%; width: 26%; height: 50%; opacity: .25; animation-name: sk-beat; animation-duration: 3s; }
-[data-motif="story"] i:nth-child(1) { left: 0; } [data-motif="story"] i:nth-child(2) { left: 37%; animation-delay: .5s; } [data-motif="story"] i:nth-child(3) { left: 74%; animation-delay: 1s; }
-[data-motif="story"] i:nth-child(4) { display: block; left: 0; right: 0; top: calc(50% - 1px); height: 2px; opacity: .3; }
-@keyframes sk-beat { 0%, 10% { opacity: .25; } 25%, 70% { opacity: 1; } 90%, 100% { opacity: .25; } }
-/* editing: clips on a track, a playhead runs across */
-[data-motif="editing"] i:nth-child(-n+3) { display: block; top: 35%; height: 30%; opacity: .5; }
-[data-motif="editing"] i:nth-child(1) { left: 0; width: 34%; } [data-motif="editing"] i:nth-child(2) { left: 37%; width: 22%; } [data-motif="editing"] i:nth-child(3) { left: 62%; width: 38%; }
-[data-motif="editing"] i:nth-child(4) { display: block; left: 0; top: 0; bottom: 0; width: 2px; animation-name: sk-head; animation-duration: 3s; animation-timing-function: linear; }
-@keyframes sk-head { from { transform: translateX(0); } to { transform: translateX(calc(100cqw - 2px)); } }
-/* delivery: a landscape frame turns into a portrait one */
-[data-motif="delivery"] i:nth-child(1) { display: block; left: calc(50% - 30cqh); top: 20cqh; width: 60cqh; height: 60cqh; background: none; border: 2px solid var(--cover-ink); animation-name: sk-ratio; animation-duration: 3s; }
-@keyframes sk-ratio { 0%, 25% { transform: scale(1.6, .9); } 50%, 75% { transform: scale(.6, 1.2); } 100% { transform: scale(1.6, .9); } }
-/* captions: words light up as they are spoken */
-[data-motif="captions"] i:nth-child(-n+5) { display: block; height: 22%; opacity: .25; animation-name: sk-word; animation-duration: 3s; }
-[data-motif="captions"] i:nth-child(1) { left: 0; top: 22%; width: 30%; } [data-motif="captions"] i:nth-child(2) { left: 34%; top: 22%; width: 22%; animation-delay: .4s; } [data-motif="captions"] i:nth-child(3) { left: 60%; top: 22%; width: 40%; animation-delay: .8s; }
-[data-motif="captions"] i:nth-child(4) { left: 10%; top: 56%; width: 44%; animation-delay: 1.2s; } [data-motif="captions"] i:nth-child(5) { left: 58%; top: 56%; width: 30%; animation-delay: 1.6s; }
-@keyframes sk-word { 0%, 5% { opacity: .25; } 15%, 80% { opacity: 1; } 95%, 100% { opacity: .25; } }
-/* color: three swatches orbit and mix */
-[data-motif="color"] i:nth-child(-n+3) { display: block; left: calc(50% - 22cqh); top: calc(50% - 22cqh); width: 44cqh; height: 44cqh; border-radius: 50%; opacity: .7; animation-name: sk-orbit; animation-duration: 4.8s; animation-timing-function: linear; }
-[data-motif="color"] i:nth-child(2) { background: var(--text-color-category-2-stress); animation-delay: -1.6s; } [data-motif="color"] i:nth-child(3) { background: var(--text-color-info-default); animation-delay: -3.2s; }
-@keyframes sk-orbit { from { transform: rotate(0deg) translateX(14cqh) rotate(0deg); } to { transform: rotate(360deg) translateX(14cqh) rotate(-360deg); } }
-/* edit style: stacked looks, the top one slides to show the next */
-[data-motif="editstyle"] i:nth-child(-n+3) { display: block; width: 56%; height: 64%; }
-[data-motif="editstyle"] i:nth-child(1) { left: 6%; top: 4%; opacity: .3; } [data-motif="editstyle"] i:nth-child(2) { left: 22%; top: 18%; opacity: .55; } [data-motif="editstyle"] i:nth-child(3) { left: 38%; top: 32%; animation-name: sk-deal; animation-duration: 3s; }
-@keyframes sk-deal { 0%, 30% { transform: translate(0, 0); opacity: 1; } 60% { transform: translate(30cqw, 0); opacity: 0; } 61% { transform: translate(-16cqw, -14cqh); opacity: 0; } 90%, 100% { transform: translate(0, 0); opacity: 1; } }
-/* template: slots of a layout fill in turn */
-[data-motif="template"] i:nth-child(-n+4) { display: block; width: 46%; height: 44%; opacity: .2; animation-name: sk-fill; animation-duration: 3.2s; }
-[data-motif="template"] i:nth-child(1) { left: 0; top: 0; } [data-motif="template"] i:nth-child(2) { right: 0; top: 0; animation-delay: .4s; } [data-motif="template"] i:nth-child(3) { left: 0; bottom: 0; animation-delay: .8s; } [data-motif="template"] i:nth-child(4) { right: 0; bottom: 0; animation-delay: 1.2s; }
-@keyframes sk-fill { 0%, 10% { opacity: .2; } 25%, 75% { opacity: 1; } 90%, 100% { opacity: .2; } }
 
 /* "Tất cả video" (MF-CAT-011..014, owner 2026-11-11 layout A): one group per series, progress line in the group head,
    cover cards. Covers keep their own ratio (9:16 and 16:9 side by side) - contain, never cropped. */
@@ -1730,6 +1661,10 @@ body:has(> .feedback-bar:not([hidden])) main { padding-bottom: calc(var(--spacin
 .mix-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 268px), 1fr)); gap: var(--spacing-4, 1.0rem); margin-top: var(--spacing-3, 0.75rem); }
 .mix-choice { display: grid; grid-template-columns: 88px minmax(0, 1fr); grid-template-rows: auto 1fr auto; align-items: start; gap: var(--spacing-2, .5rem) var(--spacing-3, .75rem); padding: var(--spacing-4, 1.0rem); }
 .mix-choice .knowledge-media { grid-row: 1 / 4; height: 100%; aspect-ratio: auto; min-height: 148px; }
+.mix-choice.mix-source { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr auto; }
+.mix-source .knowledge-media { grid-row: auto; aspect-ratio: 16 / 9; min-height: 0; height: auto; }
+.mix-source p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.mix-choice:not(:has(.knowledge-media)) { grid-template-columns: 1fr; }
 .mix-choice .knowledge-head { display: grid; gap: var(--spacing-1, 0.25rem); }
 .mix-choice .knowledge-title { font-weight: 650; font-size: 1rem; }
 .mix-choice p { margin: 0; line-height: 1.5; color: var(--body); font-size: var(--text-body-md); }
@@ -1835,8 +1770,6 @@ body:has(> .feedback-bar:not([hidden])) main { padding-bottom: calc(var(--spacin
 .knowledge-results, .knowledge-group, .mix-proposals, .mix-grid, .mix-choice { min-width: 0; }
 .knowledge-results > .empty, .showcase-grid > .empty { grid-column: 1 / -1; }
 .knowledge-results > .empty + .button, .showcase-grid > .empty + .button { display: block; width: fit-content; margin: var(--gap-molecule) auto; grid-column: 1 / -1; }
-.knowledge-card:has(> .knowledge-drawn) > .knowledge-drawn { aspect-ratio: auto; min-height: var(--control-height-xl); padding: var(--spacing-3); }
-.knowledge-card:has(> .knowledge-drawn) > .knowledge-drawn .ph-icon { width: var(--control-height-2xs); height: var(--control-height-2xs); }
 .knowledge-card:focus-within, .knowledge-card.is-clickable:hover { border-color: var(--border-color-neutral-emphasis); }
 dialog.ds-dialog .dialog-head { align-items: center; gap: var(--gap-molecule); }
 dialog.ds-dialog .dialog-head h2 { font-size: var(--text-title-md); overflow-wrap: anywhere; }

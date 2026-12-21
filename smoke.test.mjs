@@ -7,7 +7,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createProductionHouseServer} from './tooling/production-house/server/server.mjs';
 import {styleCommand} from './tooling/video/learn-style.mjs';
-import {validateKnowledge} from './tooling/production-house/projector/knowledge-library.mjs';
+import {cachedCover,coverFile,repoSources} from './tooling/production-house/server/repo-covers.mjs';
+import {artworkKeys,thumbnailArt} from './tooling/production-house/server/thumbnail-art.mjs';
+import {validateKnowledge,coverSources,lowContrast} from './tooling/production-house/projector/knowledge-library.mjs';
 import {loadActionRegistry} from './tooling/production-house/runner/registry.mjs';
 test('Open the local studio, restore the five roles, read the sample movies',async t=>{
   const root=workspace(), server=createProductionHouseServer({workspaceRoot:root});
@@ -38,6 +40,17 @@ test('Open the local studio, restore the five roles, read the sample movies',asy
   const calendar=await get('/__production-house/schedule');
   assert.equal(calendar.status,200);
   assert.deepEqual((await calendar.json()).posts,[]);
+  const endpoint='/production-house/thumbnail.svg?kind=editstyle&id=';
+  const thumbnail=await get(endpoint+'glitch-drop');
+  assert.equal(thumbnail.status,200);
+  assert.match(thumbnail.headers.get('content-type'),/^image\/svg\+xml/);
+  assert.equal(await thumbnail.text(),thumbnailArt('editstyle','glitch-drop'));
+  assert.equal((await get(endpoint+'glitch-drop',{method:'HEAD'})).status,200);
+  for(const id of ['unknown','..%2Fsecret','%3Cscript%3E','constructor']) assert.equal((await get(endpoint+id)).status,404);
+  assert.deepEqual((await (await get('/production-house/library-covers.json')).json()).artworkKeys,artworkKeys);
+  for (const badId of ['..%2Fsecret','unknown','__proto__']) {
+    assert.equal((await get('/production-house/repo-cover.jpg?id='+badId)).status,404);
+  }
   const catalog=await (await get('/__production-house/catalog')).json();
   for (const slug of ['pop','bloom']) assert.ok(catalog.productions.some(p=>p.ownerPath==='projects/demo/'+slug));
   const data=validateKnowledge(await (await get('/production-house/guides/video-knowledge.json')).json());
@@ -49,4 +62,63 @@ test('Open the local studio, restore the five roles, read the sample movies',asy
   assert.equal(mix.ingredients.length,5);
   assert.match(mix.text,/Camera · POP/);
   assert.equal((await get('/__production-house/workspace-learn',{method:'POST'})).status,403);
+});
+
+test('Visual catalog has distinct, self-contained previews and preserves full-size sources',()=>{
+  const pictures=new Set();
+  for(const key of artworkKeys) {
+    const svg=thumbnailArt(...key.split(':'));
+    assert.match(svg,/^<svg .*width="800" height="450"/);
+    assert.doesNotMatch(svg,/undefined|NaN|Infinity|<script|<image|href=|<foreignObject|<text[^>]*>[^<]*<(?!\/text)/i,key);
+    assert.ok(!pictures.has(svg),key);
+    pictures.add(svg);
+  }
+  const data={artwork:new Set(artworkKeys),covers:new Set()};
+  const catalog=JSON.parse(fs.readFileSync(new URL('./shared/video/knowledge.json',import.meta.url)));
+  for(const it of catalog.items.filter(i=>['editstyle','template','style'].includes(i.kind)&&!i.demoSlug)) {
+    assert.ok(coverSources(it,data).some(url=>url.includes('/thumbnail.svg?')),it.id);
+  }
+  const resources=JSON.parse(fs.readFileSync(new URL('./shared/video/resources.json',import.meta.url)));
+  for(const {id} of resources) assert.ok(data.artwork.has('resource:'+id),id);
+  for (const id of ['lowpoly-island','glass-product','countdown']) {
+    const style={kind:'style',id};
+    const poster='/production-house/style-poster?id='+id;
+    const art='/production-house/thumbnail.svg?kind=style&id='+id;
+    assert.deepEqual(coverSources(style,data),[poster,art]);
+    assert.deepEqual(coverSources({...style,sourceOnly:true},data),[art]);
+  }
+  assert.match(coverSources({kind:'technique',id:'transition-dip-to-white',demo:true},data)[0],/editatlas-demo/);
+  assert.deepEqual(coverSources({kind:'technique',id:'text-only'},data),[]);
+  assert.match(coverSources({kind:'practice',id:'single-face-sheet',open:['#library=references&ref=example']},data)[0],/reference-media/);
+  assert.ok(!coverSources({kind:'practice',id:'single-face-sheet',open:['#library=references&ref=../file']},data).some(s=>s.includes('reference-media')));
+  assert.ok(lowContrast([0,0,0,255,2,2,2,255]));
+  assert.ok(!lowContrast([0,0,0,255,230,230,230,255]));
+});
+
+// PH-UI-001. No network access or pre-populated caches are required.
+test('Repository previews match both repository and lesson and fall back offline',()=>{
+  const id='cpp-3d-styles', item={kind:'resource',id,open:['https://github.com/petergpt/cpp-3d-styles/blob/main/README.md']};
+  const data={covers:new Set(),artwork:new Set(artworkKeys),repos:new Map()};
+  const fallback=coverSources(item,data);
+  assert.match(fallback[0],/thumbnail\.svg/);
+  data.repos.set(id,repoSources.get(id).repo);
+  assert.deepEqual(coverSources(item,data),['/production-house/repo-cover.jpg?id='+id,...fallback]);
+  for (const open of [['https://github.com/petergpt/cpp-3d-styles-other'],['https://example.org'],[]]) {
+    assert.deepEqual(coverSources({...item,open},data),fallback);
+  }
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'ph-cover-'));
+  try {
+    assert.equal(coverFile('../private',dir),null);
+    assert.equal(cachedCover(id,dir),null);
+    const file=coverFile(id,dir);
+    fs.writeFileSync(file,'invalid');
+    assert.equal(cachedCover(id,dir),null);
+    const bytes=fs.readFileSync(new URL('./shared/video/film-styles/posters/brick-toy.jpg',import.meta.url));
+    fs.writeFileSync(file,bytes);
+    assert.deepEqual(cachedCover(id,dir),bytes);
+  } finally { fs.rmSync(dir,{recursive:true,force:true}); }
+  for (const {id,url} of JSON.parse(fs.readFileSync(new URL('./shared/video/resources.json',import.meta.url)))) {
+    const {repo,ref}=repoSources.get(id);
+    assert.ok(url.startsWith('https://github.com/'+repo+'/blob/'+ref+'/'),id);
+  }
 });

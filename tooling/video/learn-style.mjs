@@ -130,6 +130,7 @@ export async function styleCommand(root,[action='list',...args]) {
     if (found.length!==1) throw Error('Cần một mã thẻ duy nhất cho '+q);
     return found[0];
   }
+  if (action==='list' && args[0]==='--sources') return items.filter(i=>i.styleSource).map(i=>({key:key(i),title:i.title,source:i.sourceLabel}));
   if (action==='list') return items.filter(i=>i.sample).map(i=>({key:key(i),title:i.title,format:i.sample.format}));
   if (action==='suggest') return directions(items,args.join(' '),5).map(({it,role,match,note})=>({key:key(it),title:it.title,role,match,note}));
   if (action==='show') return lookup(args[0]);

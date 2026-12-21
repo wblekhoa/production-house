@@ -12,6 +12,8 @@ export: []
 
 # Kho làm việc trên máy
 
+- **PH-UI-001** · Bật bằng `node ph.mjs sources enable` và mở lại PH. Vào Phong cách, chọn một hoặc nhiều mục ở Nguồn phong cách, tìm theo mã hoặc chất liệu, mở poster để xem công thức rồi chọn Dùng làm mẫu. Thêm thẻ khác để phối. Tải lại trang sau khi đồng bộ. Khi ngoại tuyến, các mục đã tải vẫn xem được.
+
 - **PH-DATA-001** · Xem đường dẫn bằng `node ph.mjs doctor --check`. Khi thấy `uninitialized`, chọn `init --empty` nếu muốn kho trống. Mở bằng lối tắt hoặc `npm start`. Người dùng thấy hai mẫu trừ khi đã chọn khởi tạo trống. `doctor` cho biết ứng dụng, kho và chế độ. Khi đổi kho, mở lại PH. Bản nháp trình duyệt được phân tách theo ứng dụng và kho. Ghi chú cũ chưa gửi vẫn thuộc trình duyệt trước khi đổi.
 - **PH-DATA-002** · Chọn BLOOM. trong Phong cách, xem phim, dùng năm vai trò cho một brief khác. Đánh giá tốt lưu công thức trong kho. Đánh giá lại cùng phim không tạo thẻ thứ hai. Báo cáo trùng chỉ giúp xem xét, không thay tệp.
 - **PH-COM-001** · `channels example` đưa mẫu, `channels review` chỉ ra hai bài quá sát cùng kênh. `overview` cho biết độ phủ của dữ liệu cục bộ. Xem [hướng dẫn](../../COMMUNICATIONS.md).
@@ -25,3 +27,7 @@ Khi thu gọn thanh bên, rê chuột hoặc dùng Tab để đọc tên mục. 
 Trong Phong cách, chọn **Dùng làm mẫu** để mở trình phối và sửa yêu cầu. Các bộ lọc cho biết lựa chọn hiện tại. Kho chưa có tài liệu hiển thị hướng dẫn bắt đầu. Khi chưa có kênh hoặc bài đăng, từ Hiệu quả nội dung hoặc Lịch đăng có thể mở Quản lý kênh.
 
 Trong Tổng quan, đường kẻ dưới tiêu đề và mô tả ngắn giúp phân biệt phần đầu thẻ với các nhóm gợi ý và thông tin phiên bản. Khung xem phim và chỉ số đơn giữ khoảng trống.
+
+Trong Phong cách, xem trọn bố cục của ảnh dọc, ảnh ngang và phim mẫu. Thẻ và phần chi tiết dùng cùng poster gốc khi có trên máy. Video dọc và ngang nằm giữa khung phát, hiển thị đủ hình và thanh điều khiển. Trong Kỹ thuật, rê chuột lên thẻ có demo để xem chuyển động thật. Tài liệu chỉ có chữ và prompt có ảnh gần như trống nằm ở phần tra cứu gọn. Vẫn có thể tìm theo tên, sao chép và mở video nếu có nguồn phát.
+
+Trong Kinh nghiệm, ảnh ba khung trích từ video đã lưu giúp so sánh các thời điểm. Với nguồn GitHub, thẻ và phần chi tiết ưu tiên ảnh chụp từ dự án hoặc thẻ chia sẻ của GitHub. Khi thiếu ảnh, PH dùng sơ đồ minh họa. [Cách lấy ảnh](../../../README.md#ảnh-repo-trong-kinh-nghiệm). Chọn hình hoặc tên để mở bài học và xem nguồn.

@@ -1,0 +1,174 @@
+{
+  "directorskill": {
+    "repo": "wuwangzhang1216/DirectorSKILL",
+    "ref": "c65ae0d14457053efb1e354c7e7f7e120d97fad1",
+    "asset": "github-card",
+    "light": true
+  },
+  "sequencing": {
+    "repo": "MRCalderon3D/everything-ai-filmmaking",
+    "ref": "8b2d04a301eecb0699169b0d273004ea812e0135",
+    "asset": "github-card",
+    "light": true
+  },
+  "motionmaxxing": {
+    "repo": "Tejashmakwana/motionmaxxing",
+    "ref": "8c8ec0f2a6f6c9a0da15cd24f7b1298ab298368c",
+    "asset": "docs/media/hero.gif",
+    "frame": 58
+  },
+  "lemo-opuscar": {
+    "repo": "lemomo-ai/lemo-opuscar",
+    "ref": "439b98af08b04400f8fd8a8dd19cd773c0c96532",
+    "asset": "docs/readme/cover-en.webp",
+    "frame": 28
+  },
+  "video-shotcraft": {
+    "repo": "Vincentwei1021/video-shotcraft",
+    "ref": "ea1eaab4ede71761e7c12ae0ddfb00d364e845b0",
+    "asset": "assets/readme/cover.webp",
+    "frame": 51
+  },
+  "snapcn": {
+    "repo": "shadcn-labs/snapcn",
+    "ref": "b8bf6cfdeaf8132b4a98da4fea856b3055019526",
+    "asset": "https://media.snapcn.dev/site/hero.gif",
+    "frames": [
+      0,
+      28,
+      55
+    ]
+  },
+  "mg-styles-15": {
+    "repo": "Vincentwei1021/mg-styles-15",
+    "ref": "0f1f5db5c0325a590bc4f0801b91ebc9cf5fe499",
+    "asset": "docs/readme/cover.webp",
+    "frame": 24
+  },
+  "earshot": {
+    "repo": "Leonxlnx/earshot",
+    "ref": "613c86743cc912c1dbbbf7a8c54ac472184b5b05",
+    "asset": "docs/media/launch_sheet.png",
+    "light": true
+  },
+  "codex": {
+    "repo": "openai/codex",
+    "ref": "c97bbfb31ff9580524d3d2f6441fe7e51f94825f",
+    "asset": ".github/codex-cli-splash.png",
+    "light": true
+  },
+  "openai-plugins": {
+    "repo": "openai/plugins",
+    "ref": "9eb71b6f05d57134d5f7ec35875f9e6bf0338eb4",
+    "asset": "github-card",
+    "light": true
+  },
+  "openai-skills": {
+    "repo": "openai/skills",
+    "ref": "49f948faa9258a0c61caceaf225e179651397431",
+    "asset": "github-card",
+    "light": true
+  },
+  "taste-skill": {
+    "repo": "Leonxlnx/taste-skill",
+    "ref": "bada7b70eb0c0f0d59ebfeac5c3022d54646b0eb",
+    "asset": "examples/v2.6/launch/tracewell.webp",
+    "light": true
+  },
+  "open-design": {
+    "repo": "nexu-io/open-design",
+    "ref": "7f5c0c0d96313388847a0a3aa66a87b7fb6b020d",
+    "asset": "docs/assets/readme-hero-design-agent.webp",
+    "light": true
+  },
+  "hyperframes": {
+    "repo": "heygen-com/hyperframes",
+    "ref": "d60ce3794926a53bbc874e65ba7a9d714e182d22",
+    "asset": "https://static.heygen.ai/hyperframes-oss/readme/2026-11/hero-studio-intro-v1.webp",
+    "frame": 21
+  },
+  "remotion": {
+    "repo": "remotion-dev/remotion",
+    "ref": "f7bf0e882db6f7b06e0069bb418c6792f1ec2473",
+    "asset": "https://remotion.media/homepage/readme-hero-light-f7ec8ed9562c.webp",
+    "frame": 14,
+    "light": true
+  },
+  "rea-video": {
+    "repo": "JuneYaooo/rea-video",
+    "ref": "951275620a906f2aa16bd071af1c50aecc89be0d",
+    "asset": "docs/cases/demo.gif",
+    "frame": 48
+  },
+  "openmontage": {
+    "repo": "OpenMontageInc/OpenMontage",
+    "ref": "4daa0566053be270ee6109dee0b0c940bcce7301",
+    "asset": "docs/images/backlot/board-live.png"
+  },
+  "manimgl": {
+    "repo": "3b1b/manim",
+    "ref": "fafa083a4fb274bba9cabde0b6e2f50ba6da0622",
+    "asset": "logo/cropped.png"
+  },
+  "comfyui": {
+    "repo": "Comfy-Org/ComfyUI",
+    "ref": "12bf1e33532edacf827724735dc40bfe3d306632",
+    "asset": "https://github.com/user-attachments/assets/59232d56-277e-4144-9a77-9fc972925874",
+    "frame": 170
+  },
+  "three-js": {
+    "repo": "mrdoob/three.js",
+    "ref": "ef8cc6431ec0caea30aa9326dcf5d55d83f77391",
+    "asset": "examples/screenshots/webgl_materials_physical_transmission.jpg"
+  },
+  "blender-mcp": {
+    "repo": "ahujasid/mcp-for-blender",
+    "ref": "4cae3ff6fd797c89a04a954a27f837d7dbcebc78",
+    "asset": "assets/codex-screenshot.png",
+    "light": true
+  },
+  "blender-skills": {
+    "repo": "arjun988/blender-skills",
+    "ref": "7b6c2b12b00c9774d4e504f785db32ce9761f250",
+    "asset": "assets/Blender.png"
+  },
+  "sculta": {
+    "repo": "wrong-nebula/sculta",
+    "ref": "b3771a1bf0fa4f49a01517f9fd2a080230b3bc8c",
+    "asset": "assets/readme_hero.png"
+  },
+  "spark": {
+    "repo": "sparkjsdev/spark",
+    "ref": "99c8cfa7de41e0defa189397acca2e46071a9ddb",
+    "asset": "test/browser/snapshots/basic-instances.png"
+  },
+  "cpp-3d-styles": {
+    "repo": "petergpt/cpp-3d-styles",
+    "ref": "21d98c164488e72c8a36d21b4824247d39ea9118",
+    "asset": "docs/viewer.webp",
+    "frame": 35
+  },
+  "motion": {
+    "repo": "motiondivision/motion",
+    "ref": "95c12c662dafdc03a923567d930a132b33e585f4",
+    "asset": "github-card",
+    "light": true
+  },
+  "gsap": {
+    "repo": "greensock/GSAP",
+    "ref": "5e6c35ff8eedea12d4f229129def635277d8b0f2",
+    "asset": "https://gsap.com/GSAP-share-image.png"
+  },
+  "motion-design-skill": {
+    "repo": "LottieFiles/motion-design-skill",
+    "ref": "d77a9fc8cb371cab1ba5420df5bfd232cd14c9bb",
+    "asset": "https://lottie.host/cdb5e749-f393-4333-ad23-8200f121e8d3/Z4sIS9xKDC.svg?v=1",
+    "light": true
+  },
+  "motion-skills": {
+    "repo": "iart-ai/motion-skills",
+    "ref": "eaa73411fc299ef205c89ada88f0d74f018378d1",
+    "asset": "iart-showcase.gif",
+    "frame": 18
+  }
+}

@@ -96,7 +96,49 @@ async function exercise(page,base) {
   for(const scope of ['references','craft','lessons','styles']) {
     await visit('#library=knowledge&scope='+scope);
     await layout(page,scope,'#knowledge-library-view .library-head');
+    if(scope==='lessons') {
+      const lessons=page.locator('.knowledge-list article[data-kind="resource"]');
+      const sources=await lessons.evaluateAll(nodes=>Promise.all(nodes.map(async card=>{
+        const img=card.querySelector('img');
+        img.loading='eager';
+        await img.decode();
+        return img.src;
+      })));
+      assert.equal(sources.length,21);
+      assert.equal(new Set(sources).size,sources.length);
+      console.log('PASS offline lesson covers',sources.length);
+    }
   }
+  const more=page.locator('.knowledge-group').getByRole('button',{name:/^Xem thêm/});
+  while(await more.count()) await more.first().click();
+  const cards=page.locator('.knowledge-list .knowledge-card[data-kind="editstyle"]');
+  const urls=await cards.evaluateAll(nodes=>Promise.all(nodes.map(async card=>{
+    const img=card.querySelector('img');
+    img.loading='eager';
+    await img.decode();
+    if(img.naturalWidth!==800 || getComputedStyle(img).objectFit!=='contain') throw Error('Missing or cropped preview');
+    return img.src;
+  })));
+  assert.ok(urls.length>=56 && new Set(urls).size===urls.length);
+  console.log('PASS distinct editing previews',urls.length);
+  // PH-UI-001. Test a real portrait source so the video's intrinsic height affects layout.
+  await page.locator('.knowledge-list button:has(img[src*="style-sample"])').first().click();
+  const video=page.locator('.reference-lightbox-video');
+  await page.waitForFunction(()=>document.querySelector('.reference-lightbox-video')?.videoHeight>0);
+  for(const [width,height] of [[1100,640],[1440,900]]) {
+    await page.setViewportSize({width,height});
+    const fits=await video.evaluate(v=>{
+      const stage=v.parentElement.getBoundingClientRect(),box=v.getBoundingClientRect();
+      const css=getComputedStyle(v);
+      return v.videoHeight>v.videoWidth && v.controls && css.objectFit==='contain' && css.objectPosition==='50% 50%'
+        && box.height>0 && box.width>0 && box.bottom<=innerHeight && box.top>=0
+        && ['left','top','right','bottom'].every(edge=>Math.abs(stage[edge]-box[edge])<1);
+    });
+    assert.ok(fits,'Portrait video and controls must fit at '+width+'x'+height);
+  }
+  await page.keyboard.press('Escape');
+  await video.waitFor({state:'detached'});
+  console.log('PASS full portrait lightbox');
   await page.getByRole('button',{name:'Dùng làm mẫu'}).first().click();
   await layout(page,'mixer','.mix-editor');
   assert.match(await page.getByLabel('Prompt phối hợp').inputValue(),/POP\./);
@@ -124,7 +166,7 @@ try {
   const manifest=path.join(root,'projects','demo','bloom','video.json');
   const sample=JSON.parse(fs.readFileSync(manifest,'utf8'));
   fs.writeFileSync(manifest,JSON.stringify({...sample,contentType:'explainer-infographic'}));
-  server=createProductionHouseServer({workspaceRoot:root,...await studioOptions(root)});
+  server=createProductionHouseServer({workspaceRoot:root,...await studioOptions(root),autoSync:false});
   const {port}=await server.listen();
   const site='http://127.0.0.1:'+port;
   browser=await chromium.launch({channel:'chrome',headless:true});

@@ -5,6 +5,7 @@ import {createRequire} from 'node:module';
 import fs from 'node:fs';
 import {APP,connect,createDraft,init,profile,trusted,workspace} from './workspace.mjs';
 import {styleCommand,readLearned} from './tooling/video/learn-style.mjs';
+import {syncStyles} from './tools/style-sources.mjs';
 import {catalog} from './tools/catalog.mjs';
 import {duplicates} from './tools/data-audit.mjs';
 import {channels} from './tools/channels.mjs';
@@ -18,7 +19,7 @@ function run(file,flags) {
 }
 try {
   switch(action){
-    case 'help': case '--help': console.log('Production House · README.md · docs/AI.md\nopen | doctor [--check] | init [--empty] | use <absolute folder> | list --summary | new <slug> <title> | style list|suggest|show|mix|learn | find <text> | duplicates [--deep] | channels overview|example|review|list|profile|draft|import|track|sync|cancel|approve|schedule|reconcile | guide | serve');break;
+    case 'help': case '--help': console.log('Production House · README.md · docs/AI.md\nopen | doctor [--check] | init [--empty] | use <absolute folder> | list --summary | new <slug> <title> | sources status|enable|sync|disable | style list|suggest|show|mix|learn | find <text> | duplicates [--deep] | channels overview|example|review|list|profile|draft|import|track|sync|cancel|approve|schedule|reconcile | guide | serve');break;
     case 'guide': console.log(fs.readFileSync(path.join(APP,'docs',args[0]==='channels'?'COMMUNICATIONS.md':'AI.md'),'utf8'));break;
     case 'init': {
       if(args.length && (args.length!==1 || args[0]!=='--empty')) throw Error('init [--empty]');
@@ -54,6 +55,13 @@ try {
       });break;
     }
     case 'new': print(createDraft(workspace(),args[0]??'',args.slice(1).join(' ')));break;
+    case 'sources': {
+      if(args.length>1) throw Error('sources status | enable | sync | disable');
+      const result=await syncStyles(args[0]??'status');
+      print(result);
+      if(result.errors?.length) process.exitCode=1;
+      break;
+    }
     case 'style': print(await styleCommand(workspace(),args));break;
     case 'find':run('tooling/video/find.mjs',args);break;
     case 'open':run('tooling/production-house/open.mjs',args);break;

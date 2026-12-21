@@ -12,6 +12,8 @@ export: []
 
 # Quyết định kiến trúc
 
+**2026-12-21** · Thư viện phong cách dùng bộ đọc riêng cho từng nguồn công khai theo yêu cầu đồng bộ của người dùng. Kho mã chỉ giữ bộ đọc và danh sách nguồn. Dữ liệu tải về ở bộ nhớ đệm của tài khoản máy, độc lập với dự án cá nhân. Có thể tắt kiểm tra mạng bằng `sources disable`.
+
 **2026-12-21** · Bắt đầu lịch sử Git mới bằng danh sách tệp được rà soát. Tách thư mục dữ liệu để cập nhật ứng dụng mà không phải đồng bộ media, thông tin tài khoản hoặc lịch sử cá nhân. Chỉ các công cụ video tùy chọn còn cần bản cài tương thích.
 
 **2026-12-21** · [Quản lý kênh](logic/channels.md) dùng mã trong ứng dụng cho cả kho mới và kho đã kết nối. Kế hoạch cũ chỉ đọc. Lịch mới có kho riêng để hai hệ thống không gửi cùng một lệnh.

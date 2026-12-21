@@ -1,3 +1,4 @@
+import {mergeStyles} from './style-sources.mjs';
 import path from 'node:path';
 import fs from 'node:fs';
 import {APP,json,trusted} from '../workspace.mjs';
@@ -6,12 +7,15 @@ import {validateKnowledge} from '../tooling/production-house/projector/knowledge
 import {resolveContained} from '../tooling/production-house/lib/paths.mjs';
 
 // A single recipe per template. Per-user references and learned movies stay in the data directory.
-export function catalog(root,learned=[]) {
+// With no overlays requested this is the bundled directory used for inventory checks.
+// Workspace consumers pass their learned rows (possibly empty) and include synced sources.
+export function catalog(root,learned=null) {
   const read = rel=>json(resolveContained(root,rel));
   if(trusted(root)) {
     const data=read('shared/video/knowledge.json');
+    if(!learned) return data;
     data.items.push(...learned);
-    return data;
+    return mergeStyles(data);
   }
   const data=json(path.join(APP,'shared/video/knowledge.json'));
   const pending=read('shared/video/references/references.json').pending ?? [];
@@ -61,6 +65,7 @@ export function catalog(root,learned=[]) {
     add({...r,kind:'resource',needs:[],tags:[],open:[r.url],card:r.summary});
   }
   for(const p of pending) add({kind:'link',id:p.id,title:p.title,summary:p.description||p.why,needs:p.category?[p.category]:[],tags:[],open:[p.sourceUrl].filter(v=>v.length<=400),extra:'Chỉ có link'});
+  if(!learned) return validateKnowledge(data);
   for (const entry of learned) {
     const base=data.items.find(i=>i.demoSlug && i.sample.sha256===entry.sample.sha256);
     if (!base) { add(entry); continue; }
@@ -70,5 +75,5 @@ export function catalog(root,learned=[]) {
     base.sample.keywords=[entry.id,...new Set([...base.sample.keywords,...entry.sample.keywords])].slice(0,40);
     base.card=[base.sample.keep,base.sample.vary,base.sample.test,base.sample.prompt].join('\n');
   }
-  return validateKnowledge(data);
+  return validateKnowledge(mergeStyles(data));
 }

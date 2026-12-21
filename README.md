@@ -69,6 +69,32 @@ Có sẵn giao diện desktop chạy qua trình duyệt, quản lý dự án, ki
 
 Bản mới không mang theo tài khoản, lịch thật, media khách hàng hay bộ sưu tập riêng của studio. Render 3D cần công cụ bổ sung. Mở **Quản lý kênh** để nhập CSV, lập lịch và lấy đề bài cho AI. Tùy chọn kết nối YouTube để đọc số liệu và Buffer để theo dõi, đặt lịch, đối chiếu trạng thái. Mỗi người tự cấp quyền riêng. Xem [hướng dẫn AI và render thử](docs/AI.md), [cách kết nối và ví dụ nhập liệu](docs/COMMUNICATIONS.md) và [cấu trúc dữ liệu](docs/product/logic/workspace.md).
 
+## Đồng bộ phong cách từ GitHub
+
+Nhờ AI “Bật đồng bộ phong cách, tìm mẫu đất sét và thử phối với POP.” hoặc chạy lệnh dưới đây. Cần mạng cho lần tải đầu tiên.
+
+```sh
+node ph.mjs sources enable
+```
+
+Mở lại PH, vào **Thư viện → Phong cách → Nguồn phong cách**. Chọn [C++ 3D Styles](https://github.com/petergpt/cpp-3d-styles), [Lemo Opuscar](https://github.com/lemomo-ai/lemo-opuscar) hoặc [MG Styles](https://github.com/Vincentwei1021/mg-styles-15). Bấm vào ảnh để đọc cách làm, mở nguồn hoặc phối với phim mẫu. Các mục có sẵn của Lemo giữ mô tả tiếng Việt. Tìm theo tên gốc, mã hoặc từ khóa như “gỗ” và “đất sét”.
+
+- `node ph.mjs sources status` xem số mục, phiên bản và thời điểm kiểm tra của từng nguồn.
+- `node ph.mjs sources sync` tải ngay một lần. Tải lại trang để xem kết quả.
+- `node ph.mjs sources disable` tắt tự cập nhật và giữ các ảnh đã tải.
+
+Tự cập nhật mặc định tắt. Khi đã bật, PH kiểm tra nguồn đến hạn sau 24 giờ lúc mở máy chủ và mỗi giờ trong lúc chạy. PH đọc danh mục và poster công khai, giữ bản hợp lệ gần nhất nếu mất mạng. Dữ liệu này dùng chung cho các bản cài của cùng tài khoản máy tại `~/.cache/production-house/style-sources/`. PH không tải phim hay chạy mã của các repo. Kiểm tra điều kiện sử dụng tại nguồn trước khi phát hành.
+
+## Ảnh repo trong Kinh nghiệm
+
+PH dùng được ngay khi ngoại tuyến với hình minh họa có sẵn. Nếu muốn xem ảnh từ GitHub, hãy nhờ AI đọc [danh sách nguồn](shared/video/repo-covers.json) và chạy lệnh sau trên máy đã có Chrome và Playwright.
+
+```sh
+node tools/capture-repo-covers.mjs cpp-3d-styles
+```
+
+Bỏ tên cuối để lấy tất cả ảnh trong danh sách. Lệnh chỉ tải ảnh công khai từ GitHub hoặc trang được README của dự án dẫn tới. Ảnh động được chụp tại khung đã chọn. Một số repo dùng thẻ chia sẻ của GitHub. Ảnh lưu ở `~/.cache/production-house/repo-covers/`, riêng trên máy. Tải lại Kinh nghiệm sau khi chạy. Nếu thiếu ảnh, PH vẫn mở được bài học.
+
 ## Kiểm tra trước khi chia sẻ
 
 - `npm test` kiểm tra luồng khởi tạo, phối mẫu, máy chủ, kênh và lịch. Lệnh này chỉ cần Node.js.
