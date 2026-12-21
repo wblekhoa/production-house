@@ -1509,7 +1509,7 @@ function renderOverview() {
   const statusCard = phCard(workspace.production.title || workspace.production.slug || 'Video', [workspace.recipe.title, formatText(c.format, '×'), engine].filter(Boolean).join(' · '), 'overview-status');
   // The badge is where the video is (posts first, then the declared status); the raw video.json word stays a fact below.
   const stage = STAGES[videoStatus?.stage];
-  statusCard.titles.replaceChildren(stage ? badge(stage.label, stage.tone) : badge(c.status ?? 'Chưa khai báo', statusTones[c.status] ?? ''), ...statusCard.titles.children);
+  statusCard.actions.append(stage ? badge(stage.label, stage.tone) : badge(c.status ?? 'Chưa khai báo', statusTones[c.status] ?? ''));
   const facts = node('dl', undefined, 'ph-hovercard-facts');
   const declaredText = value => typeof value === 'string' ? value : value && typeof value === 'object' ? Object.entries(value).map(([k, v]) => `${k}: ${v}`).join(' · ') : null;
   for (const [k, v] of [['Khai báo trong video.json', c.status ?? 'Chưa khai báo'], ['Master', declaredText(c.master) ?? 'Chưa có'], ['Bản ứng viên', declaredText(c.candidate) ?? 'Chưa có'], ['Đường dẫn', workspace.production.ownerPath]]) facts.append(node('dt', k), node('dd', v));

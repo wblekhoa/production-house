@@ -244,7 +244,11 @@ main { min-width: 0; padding: 0; width: 100%; margin: 0; container: ph-main / in
 .overview-caption { color: var(--body); font-size: var(--text-body-md); line-height: 20px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .overview-post-side { display: flex; flex-direction: column; align-items: flex-end; gap: var(--spacing-1); flex: 0 0 auto; }
 .overview-post[data-open="true"] { background: var(--hover); box-shadow: inset 0 0 0 2px var(--action); }
-.overview-status .ph-card-body .ph-hovercard-facts dd { overflow-wrap: anywhere; }
+.overview-status .ph-card-body .ph-hovercard-facts dd,
+.overview-status .ph-card-head :is(h2, .ph-card-hint) { overflow-wrap: anywhere; }
+.overview-status .ph-card-head .ph-card-actions { margin-inline-start: auto; max-width: 40%; }
+.overview-status .ph-card-actions .ph-status { white-space: normal; overflow-wrap: anywhere; }
+.overview-status .ph-card-head .ph-card-hint { margin-top: var(--spacing-1); text-wrap: balance; }
 @container ph-main (max-width: 900px) { .overview-grid { grid-template-columns: 1fr; } }
 .button { border: 1px solid var(--line); padding: 0 var(--spacing-4); border-radius: var(--control-radius); background: var(--surface); font-weight: 500; white-space: nowrap; }
 .button:hover { border-color: var(--border-color-neutral-emphasis); background: var(--hover); }
