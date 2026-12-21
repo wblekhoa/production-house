@@ -137,7 +137,7 @@ export function createPostDetail({ document, clipboard = globalThis.navigator?.c
     const editor = editPost?.(p, { onSaved: onEdited }) ?? null;
     // "Dời lịch" (MF-PUB-052): null unless this post waits in Buffer with time to spare, or was just moved.
     const mover = movePost?.(p, { onMoved: onEdited }) ?? null;
-    text.append(channelLine, title, el('p', mover ? 'Dời giờ đăng ngay trong khung này. Nội dung đã duyệt và gửi sang Buffer thì không sửa ở đây.' : editor ? 'Sửa caption, giờ đăng và duyệt ngay trong khung này.' : 'Chỉ đọc. Duyệt và đổi giờ vẫn làm bằng lệnh publish:*.', 'ph-card-hint'));
+    text.append(channelLine, title, el('p', mover ? 'Dời giờ đăng ngay trong khung này. Nội dung đã duyệt và gửi sang Buffer thì không sửa ở đây.' : editor ? 'Sửa caption, giờ đăng và duyệt ngay trong khung này.' : 'Chỉ đọc. Mở Quản lý kênh để lập lịch hoặc chỉnh sửa bản nháp.', 'ph-card-hint'));
     const closeButton = button('', close, 'button schedule-detail-close'); closeButton.setAttribute('aria-label', 'Đóng chi tiết bài đăng'); closeButton.append(uiIcon('close'));
     const actions = el('div', undefined, 'ph-card-actions'); actions.append(closeButton); head.append(text, actions);
     const body = el('div', undefined, 'ph-card-body');
@@ -145,19 +145,20 @@ export function createPostDetail({ document, clipboard = globalThis.navigator?.c
     fact('Nơi đăng', surfaceTag(p, true));
     fact(p.state === 'published' ? 'Đã đăng' : 'Giờ đăng', p.when ? `${longWhen(p.when)} (giờ VN)` : 'Chưa có giờ');
     fact('Duyệt', p.approval && approvalBadge(p.approval, p.state));
-    fact('Bản', [p.variant, p.mode === 'manual' ? 'đăng tay' : 'tự động'].filter(Boolean).join(' · '));
+    fact('Bản', [p.variant, p.mode === 'history' ? 'lịch sử' : p.mode === 'manual' ? 'đăng tay' : 'tự động'].filter(Boolean).join(' · '));
     if (p.metrics) fact('Số liệu', metricRow(document, { views: p.metrics.views ?? 0, likes: p.metrics.likes ?? 0, comments: p.metrics.comments ?? 0 }));
     const status = el('div', undefined, 'schedule-detail-status'); status.append(statusBadge(p));
     const poster = el('img', undefined, 'schedule-detail-poster'); poster.alt = `Ảnh video: ${p.title ?? ''}`; poster.decoding = 'async';
-    poster.src = '/__production-house/schedule-thumb?' + new URLSearchParams({ id: p.key, route: p.routeId });
+    if (!p.social) poster.src = '/__production-house/schedule-thumb?' + new URLSearchParams({ id: p.key, route: p.routeId });
     poster.addEventListener('error', () => poster.remove());
-    body.append(poster, status, facts);
+    if (!p.social) body.append(poster);
+    body.append(status, facts);
     if (needsReview(p)) body.append(el('p', 'Cần bạn duyệt caption và giờ đăng trước khi bài được gửi.', 'ph-hovercard-nudge'));
     for (const m of warnings) body.append(el('p', m, 'ph-hovercard-warning'));
     if (p.error) body.append(el('p', p.error, 'ph-hovercard-warning'));
     if (mover) body.append(mover);
     // Feedback basket (MF-PUB-045): a note for the AI about this post, right under its facts.
-    const note = noteFor?.(p); if (note) { const block = el('section', undefined, 'schedule-detail-block'); block.append(note); body.append(block); }
+    const note = !p.social && noteFor?.(p); if (note) { const block = el('section', undefined, 'schedule-detail-block'); block.append(note); body.append(block); }
     const feedback = el('p', '', 'schedule-detail-feedback'); feedback.setAttribute('role', 'status');
     const area = el('textarea'); area.readOnly = true; area.rows = 10; area.value = copy.content; area.setAttribute('aria-label', 'Nội dung bài đăng');
     const copyTo = (value, what, select = area) => async () => {
@@ -259,7 +260,7 @@ export function createPostDetail({ document, clipboard = globalThis.navigator?.c
     } else block.append(el('p', 'Bài này chưa có caption trong kế hoạch đăng.', 'ph-empty'));
     body.append(block, feedback);
     const foot = el('div', undefined, 'schedule-detail-foot');
-    if (onOpenVideo) foot.append(action('Mở video trong PH', 'video', () => onOpenVideo(p.key), 'ghost'));
+    if (!p.social && onOpenVideo) foot.append(action('Mở video trong PH', 'video', () => onOpenVideo(p.key), 'ghost'));
     if (p.url && /^https:\/\//.test(p.url)) {
       const link = el('a', 'Mở bài', 'schedule-detail-action'); link.dataset.variant = 'ghost'; link.href = p.url; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.referrerPolicy = 'no-referrer';
       link.append(uiIcon('external')); foot.append(link);
@@ -459,7 +460,7 @@ export function createScheduleCalendar({ root, sidebar = null, headerControls = 
       fact(p.state === 'published' ? 'Đã đăng' : 'Giờ đăng', p.when ? `${longWhen(p.when)} (giờ VN)` : 'Chưa có giờ');
       fact('Trạng thái', p.state && stateBadge(p));
       fact('Duyệt', p.approval && approvalBadge(p.approval, p.state));
-      fact('Bản', [p.variant, p.mode === 'manual' ? 'đăng tay' : 'tự động'].filter(Boolean).join(' · '));
+      fact('Bản', [p.variant, p.mode === 'history' ? 'lịch sử' : p.mode === 'manual' ? 'đăng tay' : 'tự động'].filter(Boolean).join(' · '));
       if (p.metrics) fact('Số liệu', metricRow(document, { views: p.metrics.views ?? 0, likes: p.metrics.likes ?? 0, comments: p.metrics.comments ?? 0 }, { icons: uiIcons }));
       const nodes = [head, el('p', p.title, 'ph-hovercard-title'), facts];
       if (needsReview(p)) nodes.push(el('p', 'Cần bạn duyệt caption và giờ đăng trước khi bài được gửi.', 'ph-hovercard-nudge'));
@@ -518,9 +519,10 @@ export function createScheduleCalendar({ root, sidebar = null, headerControls = 
       const mt = manualTag(p); if (mt) { tags.append(mt); item.dataset.manual = 'true'; }
       const row = el('span', undefined, 'schedule-post-row');
       const thumb = el('img', undefined, 'schedule-thumb'); thumb.alt = ''; thumb.loading = 'lazy'; thumb.decoding = 'async';
-      thumb.src = '/__production-house/schedule-thumb?' + new URLSearchParams({ id: p.key, route: p.routeId });
+      if (!p.social) thumb.src = '/__production-house/schedule-thumb?' + new URLSearchParams({ id: p.key, route: p.routeId });
       thumb.addEventListener('error', () => thumb.remove());
-      row.append(thumb, el('span', p.title, 'schedule-post-title'));
+      if (!p.social) row.append(thumb);
+      row.append(el('span', p.title, 'schedule-post-title'));
       item.append(head, tags, row);
       // MF-PUB-039: keep cards compact; status remains in details, hover and the accessible name.
       return item;

@@ -13,3 +13,62 @@
 }
 .ds-sidebar-rail--left { border-inline-end: var(--ds-sidebar-rail-edge, var(--border-width-default)) solid var(--border-color-neutral-subtle); }
 .ds-sidebar-rail--right { border-inline-start: var(--ds-sidebar-rail-edge, var(--border-width-default)) solid var(--border-color-neutral-subtle); }
+/* ---- Card: grey frame + head, white body (Kumo LayerCard shape) -------------------------------------- */
+.ds-card {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	overflow: hidden;
+	background: var(--ds-panel-frame, var(--surface-neutral-subtle));
+	border: var(--border-width-default) solid var(--ds-panel-edge, var(--border-color-neutral-subtle));
+	border-radius: var(--surface-xl);
+}
+.ds-card__head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--spacing-4);
+	padding: var(--spacing-5) var(--spacing-5) var(--spacing-3);
+}
+/* Head actions: a control up to 32px (sm) sits in the title line without growing the head, so cards in a row keep one
+ * head height (Card 2.1.1; the plan-picker benchmark showed the card with an IconButton 12px taller). */
+.ds-card__head > div + div { display: flex; align-items: center; gap: var(--spacing-2); margin-block: calc((var(--text-body-md--line-height) - var(--control-height-sm)) / 2); }
+.ds-card__title {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-2);
+	margin: 0;
+	font-size: var(--text-scale-base);
+	font-weight: var(--font-weight-scale-semibold);
+	color: var(--text-color-neutral-default);
+}
+.ds-card__hint {
+	margin: 0;
+	color: var(--text-color-neutral-secondary);
+}
+.ds-card__body {
+	min-width: 0;
+	margin: 0 calc(-1 * var(--border-width-default)) calc(-1 * var(--border-width-default));
+	padding: var(--spacing-5);
+	background: var(--surface-neutral-default);
+	border: var(--border-width-default) solid var(--ds-panel-edge, var(--border-color-neutral-subtle));
+	border-radius: var(--surface-xl);
+}
+/* 2.3.0 (owner audit "padding nó đều nhau"): 20px on every side. A table or list keeps 12px at the top or bottom: its
+   rows carry their own padding, so 20px would read as a larger gap. */
+.ds-card__body:has(> :first-child:is(.ds-table, .ds-table-region, .ds-list)) { padding-block-start: var(--spacing-3); }
+.ds-card__body:has(> :last-child:is(.ds-table, .ds-table-region, .ds-list)) { padding-block-end: var(--spacing-3); }
+/* 2.4.0 flat body (owner on JAK Hub cards 2026-12-07: the head is set apart by spacing only, no divider): head and body
+   share one white surface, the body loses its inset edge, 8px between head and body. */
+.ds-card[data-body="flat"] { background: var(--surface-neutral-default); }
+.ds-card[data-body="flat"] > .ds-card__body { margin: 0; background: none; border: 0; border-radius: 0; }
+.ds-card[data-body="flat"] > .ds-card__head + .ds-card__body { padding-block-start: var(--spacing-2); }
+/* Aside (2.4.0): side information under the body. On the grey frame it is secondary text; in a flat card it is the grey
+   band that hugs the sides and bottom (the inset look the body had). */
+.ds-card__aside { min-width: 0; padding: var(--spacing-4) var(--spacing-5); color: var(--text-color-neutral-secondary); }
+.ds-card[data-body="flat"] > .ds-card__aside {
+	margin: 0 calc(-1 * var(--border-width-default)) calc(-1 * var(--border-width-default));
+	background: var(--surface-neutral-subtle);
+	border: var(--border-width-default) solid var(--ds-panel-edge, var(--border-color-neutral-subtle));
+	border-radius: var(--surface-xl);
+}

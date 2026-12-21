@@ -43,7 +43,7 @@ export function connect(target,studio=false) {
   if (process.env.PH_DATA_DIR) throw Error('Unset PH_DATA_DIR before saving a profile.');
   const root=canonical(target);
   if (studio) {
-    for(const rel of ['projects','shared/video/knowledge.json','tooling/publish/review-server.mjs','tooling/production-house/workspace/publishing.mjs']) {
+    for(const rel of ['projects','shared/video/knowledge.json']) {
       if (!fs.existsSync(path.join(root,rel))) throw Error('Missing studio component '+rel);
     }
   } else init(root);

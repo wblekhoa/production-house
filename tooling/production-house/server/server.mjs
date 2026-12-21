@@ -1,3 +1,5 @@
+import {social,postingRules} from '../../../tools/social.mjs';
+import {calendarSocial} from '../../../tools/social-projection.mjs';
 import {APP,identity,toolRoot,trusted} from '../../../workspace.mjs';
 import {catalog as loadKnowledge} from '../../../tools/catalog.mjs';
 import {learnStyle, readLearned} from '../../video/learn-style.mjs';
@@ -78,6 +80,8 @@ const staticRoutes = new Map([
   ["/production-house/guides/sfx-library.json", { path: "universal-assets/sound-effect/index.json", contentType: "application/json; charset=utf-8" }],
   ["/production-house/guides/style-registry.json", { path: "shared/video/style-registry.json", contentType: "application/json; charset=utf-8" }],
   ["/production-house/assets/analytics-charts.mjs", { path: "tooling/production-house/projector/analytics-charts.mjs", contentType: "text/javascript; charset=utf-8" }],
+  ["/production-house/assets/channels.mjs", { path: "tooling/production-house/projector/channels.mjs", contentType: "text/javascript; charset=utf-8" }],
+  ["/production-house/assets/channels.css", { path: "tooling/production-house/projector/channels.css", contentType: "text/css; charset=utf-8" }],
   ["/production-house/assets/analytics-view.mjs", { path: "tooling/production-house/projector/analytics-view.mjs", contentType: "text/javascript; charset=utf-8" }],
   ["/production-house/assets/schedule-calendar.mjs", { path: "tooling/production-house/projector/schedule-calendar.mjs", contentType: "text/javascript; charset=utf-8" }],
   // One status vocabulary (MF-STA-001), shared by the server and every page.
@@ -426,7 +430,28 @@ export function createProductionHouseServer({
     if (requestedWorkspace && requestedWorkspace!==identity(realWorkspaceRoot)) {
       sendJson(response,method,409,{code:'workspace_changed'}); return;
     }
-    if (!publishStudio && method === 'POST' && !['/__production-house/feedback-queue','/__production-house/channel-target','/__production-house/workspace-feedback','/__production-house/workspace-learn','/__production-house/reference-link'].includes(request.url)) { sendJson(response,method,403,{code:'local_only',message:'Bản cục bộ chưa kết nối nhà cung cấp.'}); return; }
+    if (request.url === '/__production-house/channels') {
+      const host='127.0.0.1:'+request.socket.localPort;
+      if(method!=='POST'||!requestedWorkspace||request.headers.host!==host||request.headers.origin!=='http://'+host||
+        request.headers['x-ph-review-token']!==reviewToken||request.headers['content-type']!=='application/json'){
+        sendJson(response,method,403,{code:'review_session_required'});return;
+      }
+      const chunks=[];let size=0;
+      for await(const chunk of request){
+        size+=chunk.length;
+        if(size>2000000){sendJson(response,method,413,{code:'payload_too_large'});return;}
+        chunks.push(chunk);
+      }
+      try {
+        const input=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+        sendJson(response,method,200,await social(realWorkspaceRoot,input));
+      }catch(e){
+        const message=e.code||e instanceof SyntaxError?'Không đọc được dữ liệu. Kiểm tra tệp và thử lại.':e.message;
+        sendJson(response,method,400,{code:'channels_error',message});
+      }
+      return;
+    }
+    if (!publishStudio && method === 'POST' && !['/__production-house/workspace-file-action','/__production-house/feedback-queue','/__production-house/channel-target','/__production-house/workspace-feedback','/__production-house/workspace-learn','/__production-house/reference-link'].includes(request.url)) { sendJson(response,method,403,{code:'local_only',message:'Bản cục bộ chưa kết nối nhà cung cấp.'}); return; }
     const learnPost = method === 'POST' && request.url === '/__production-house/workspace-learn';
     const feedbackPost = method === 'POST' && request.url === '/__production-house/workspace-feedback';
     const linkPost = method === 'POST' && request.url === '/__production-house/reference-link';
@@ -1126,10 +1151,8 @@ export function createProductionHouseServer({
         productions.push({ key, productionId: production.productionId, ownerPath: production.ownerPath, title: production.title || production.slug,
           publishing: readPublishing({ ownerRoot }), master: readMaster(ownerRoot), status: readDeclaredStatus(ownerRoot) });
       }
-      // PH-UI-001. An empty local calendar has no posts to evaluate. Do not infer a policy for real posts.
-      const emptyLocal=!trusted(realWorkspaceRoot) && productions.every(p=>!p.publishing?.posts?.length);
-      sendJson(response, method, 200, buildSchedule({ productions, now: new Date(timestampFrom(now)),
-        ...(emptyLocal ? {rules:null} : {}) }));
+      productions.push(...calendarSocial(realWorkspaceRoot,productions));
+      sendJson(response, method, 200, buildSchedule({productions,now:new Date(timestampFrom(now)),rules:postingRules(realWorkspaceRoot)}));
       return;
     }
     // "Tất cả video" (MF-CAT-001): series, format, channels, stage, owner to-dos, cadence and campaigns in one read-only view.

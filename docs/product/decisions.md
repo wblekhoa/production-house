@@ -12,4 +12,6 @@ export: []
 
 # Quyết định kiến trúc
 
-**2026-12-21** · Bắt đầu lịch sử Git mới bằng danh sách tệp được rà soát. Tách thư mục dữ liệu để cập nhật ứng dụng mà không phải đồng bộ media, thông tin tài khoản hoặc lịch sử cá nhân. Giữ studio tương thích làm nguồn cho tích hợp và dữ liệu cũ, tránh sao chép hoặc di chuyển tài sản lớn. Hệ quả là các tính năng kết nối vẫn cần bản cài đó. Phát triển bộ kết nối độc lập theo [thứ tự ưu tiên](../COMMUNICATIONS.md).
+**2026-12-21** · Bắt đầu lịch sử Git mới bằng danh sách tệp được rà soát. Tách thư mục dữ liệu để cập nhật ứng dụng mà không phải đồng bộ media, thông tin tài khoản hoặc lịch sử cá nhân. Chỉ các công cụ video tùy chọn còn cần bản cài tương thích.
+
+**2026-12-21** · [Quản lý kênh](logic/channels.md) dùng mã trong ứng dụng cho cả kho mới và kho đã kết nối. Kế hoạch cũ chỉ đọc. Lịch mới có kho riêng để hai hệ thống không gửi cùng một lệnh.

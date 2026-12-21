@@ -37,6 +37,7 @@ Trong **Thư viện → Phong cách**, tìm BLOOM., mở phim rồi chọn **Dù
 | Phối hai phim | `node ph.mjs style mix "Quán cà phê" POP.=Camera "BLOOM.=Chất liệu"` |
 | Tạo thư mục, brief và bản nháp | `node ph.mjs new morning "Cà phê sáng"` |
 | Xây kênh hoặc lên kế hoạch truyền thông | `node ph.mjs guide channels` |
+| Xem hồ sơ, lịch và đề bài cho AI | `node ph.mjs channels list` |
 | Thử phát hiện lịch quá sát | `node ph.mjs channels review` |
 | Thống kê bản trùng, chỉ đọc | `node ph.mjs duplicates` |
 
@@ -52,8 +53,8 @@ Lần đầu mở hoặc chạy `doctor`, PH tạo **`~/Production House/Data`**
 
 ## Phạm vi bản cài
 
-Có sẵn giao diện desktop chạy qua trình duyệt, quản lý dự án, kiểm tra bản nháp, tìm kiếm, phối và học phong cách, hai phim kèm mã, 21 thẻ nguồn, hướng dẫn YouTube và rà lịch ngoại tuyến. Tra thêm 59 phong cách từ [Lemo OpusCar](https://github.com/lemomo-ai/lemo-opuscar), 1.858 kỹ thuật, 56 phong cách dựng và 22 mẫu từ [EditAtlas](https://edit.trysometh.ing/). Đây là chỉ mục tên và liên kết kèm gợi ý thực hành của PH. Nội dung đầy đủ nằm tại nguồn. Ví dụ, thử `node ph.mjs find "Limited animation"`. Mỗi công cụ có điều kiện cài đặt riêng.
+Có sẵn giao diện desktop chạy qua trình duyệt, quản lý dự án, kiểm tra bản nháp, tìm kiếm, phối và học phong cách, hai phim kèm mã, 21 thẻ nguồn, hướng dẫn YouTube và quản lý kênh. Tra thêm 59 phong cách từ [Lemo OpusCar](https://github.com/lemomo-ai/lemo-opuscar), 1.858 kỹ thuật, 56 phong cách dựng và 22 mẫu từ [EditAtlas](https://edit.trysometh.ing/). Đây là chỉ mục tên và liên kết kèm gợi ý thực hành của PH. Nội dung đầy đủ nằm tại nguồn. Ví dụ, thử `node ph.mjs find "Limited animation"`. Mỗi công cụ có điều kiện cài đặt riêng.
 
-Bản mới không mang theo tài khoản, lịch thật, media khách hàng hay bộ sưu tập riêng của studio. Render 3D cần công cụ bổ sung. Thu thập trực tiếp, lên lịch thật và tích hợp nhà cung cấp cần studio đã cấu hình. Xem [hướng dẫn AI và render thử](docs/AI.md), [bộ kỹ năng truyền thông và lộ trình](docs/COMMUNICATIONS.md) và [cấu trúc dữ liệu](docs/product/logic/workspace.md).
+Bản mới không mang theo tài khoản, lịch thật, media khách hàng hay bộ sưu tập riêng của studio. Render 3D cần công cụ bổ sung. Mở **Quản lý kênh** để nhập CSV, lập lịch và lấy đề bài cho AI. Tùy chọn kết nối YouTube để đọc số liệu và Buffer để theo dõi, đặt lịch, đối chiếu trạng thái. Mỗi người tự cấp quyền riêng. Xem [hướng dẫn AI và render thử](docs/AI.md), [cách kết nối và ví dụ nhập liệu](docs/COMMUNICATIONS.md) và [cấu trúc dữ liệu](docs/product/logic/workspace.md).
 
 **Phát triển** · Chạy `npm test`. Trước khi đẩy thay đổi, đọc `git diff --cached` và chạy `npm run privacy` để kiểm tra nội dung đã stage. Kiểm tra tự động chỉ phát hiện một số loại dữ liệu riêng. Giữ thông báo bản quyền trong [vendor](vendor) và [bộ YouTube](tooling/vendor/youtube-agent-skill/LICENSE).

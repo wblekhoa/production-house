@@ -1,3 +1,4 @@
+import {projectSocial} from '../../../tools/social-projection.mjs';
 import {buildChannelGrowth} from './analytics-growth.mjs';
 // MF-ANA-001: identity, quality and deduplication.
 // MF-ANA-002: one read-only projection for PH and AI; counters remain observations, never inferred audience growth.
@@ -84,8 +85,8 @@ function metaPeriods(history){
 function facebookDaily(history){
  const series=[];
  for(const metric of ['views','interactions','netFollowers']){
-  const rows=history.filter(r=>r.channel==='facebook:demo'&&r.source?.scope==='whole-profile'&&
-   r.period&&r.period.start===r.period.end&&r.period.timezone==='platform-local'&&Number.isSafeInteger(r.metrics[metric]));
+  const rows=history.filter(r=>r.channel?.startsWith('facebook:')&&r.source?.scope==='whole-profile'&&
+   r.period&&r.period.start===r.period.end&&r.period.timezone==='platform-local'&&Number.isSafeInteger(r.metrics?.[metric]));
   if(!rows.length)continue;
   const dates=rows.map(r=>r.period.end).sort(),latest=rows.at(-1);
   series.push({kind:'channel-series',aggregation:'daily-flow',metric,channel:latest.channel,measuredAt:latest.measuredAt,
@@ -96,10 +97,11 @@ function facebookDaily(history){
 }
 export function loadAnalytics({root,productions=analyticsProductions(root),now=new Date()}) {
  const time=new Date(now).getTime();if(!Number.isFinite(time))throw new Error('Invalid analytics clock');
- const nativeRows=readNativeObservations(root);
- const posts=[],seen=new Set(),globalRows=rowsAt(root,'shared/publishing/performance-log.jsonl');let excludedFutureSamples=0,excludedPrepublicationSamples=0;
- for(const production of analyticsPlans(root,productions)){
-  const localRows=rowsAt(root,`${production.ownerPath}/publish/logs/performance.jsonl`),plan=production.plan;
+ const existing=analyticsPlans(root,productions), social=projectSocial(root,existing,time);
+ const nativeRows=[...readNativeObservations(root),...social.daily];
+ const posts=[],seen=new Set(),globalRows=[...rowsAt(root,'shared/publishing/performance-log.jsonl'),...social.rows];let excludedFutureSamples=0,excludedPrepublicationSamples=0;
+ for(const production of [...existing,...social.plans]){
+  const localRows=production.social?[]:rowsAt(root,`${production.ownerPath}/publish/logs/performance.jsonl`),plan=production.plan;
   for(const post of plan.posts){
    if(post.publishStatus!=='posted')continue;
    const effectiveUrl=post.url||post.providerStatusLatest?.url||null;
@@ -132,11 +134,11 @@ export function loadAnalytics({root,productions=analyticsProductions(root),now=n
    const previous=history.filter(s=>s.quality==='measured'&&s.metrics.views!==null).slice(-2);
    const change=previous.length===2?{from:previous[0].measuredAt,to:previous[1].measuredAt,views:previous[1].metrics.views-previous[0].metrics.views,kind:'observed-cumulative-change',evidence:previous.map(s=>s.evidence)}:null;
    const retention=nativeRows.filter(o=>o.kind==='retention'&&o.ownerPath===production.ownerPath&&o.routeId===post.routeId&&o.channel===`${post.platform}:${post.account}`&&youtubeVideoId(effectiveUrl)&&o.nativeId===youtubeVideoId(effectiveUrl)&&stamp(o.measuredAt)!==null&&stamp(o.measuredAt)<=time).sort((a,b)=>stamp(a.measuredAt)-stamp(b.measuredAt)).at(-1)||null;
-   posts.push({retention,provider:post.provider||'unknown',id:identity,productionKey:production.key,routeId:post.routeId||'',title:production.title||plan.videoSlug,videoSlug:plan.videoSlug,platform:post.platform||'unknown',account:post.account||'unknown',channel:`${post.platform||'unknown'}:${post.account||'unknown'}`,variant:post.variant||'unknown',surface:post.postSurface||'',language:plan.variants?.[post.variant]?.language||post.language||'unknown',topic:production.publishing?.topic||scheduleTopic(production.ownerRoot,{root}),url:effectiveUrl,postedAt:post.postedAt||null,metrics,metricEvidence:latest?.metricEvidence||{},measuredAt:latest?.measuredAt||null,quality,stale:!latest||time-Date.parse(latest.measuredAt)>7*DAY,history,change,source:{path:`${production.ownerPath}/publish/publish-plan.json`,routeId:post.routeId},ownerPath:production.ownerPath});
+   posts.push({retention,provider:post.provider||'unknown',id:identity,productionKey:production.key,routeId:post.routeId||'',title:production.title||plan.videoSlug,videoSlug:plan.videoSlug,platform:post.platform||'unknown',account:post.account||'unknown',channel:`${post.platform||'unknown'}:${post.account||'unknown'}`,variant:post.variant||'unknown',surface:post.postSurface||'',language:plan.variants?.[post.variant]?.language||post.language||'unknown',topic:production.publishing?.topic||scheduleTopic(production.ownerRoot,{root}),url:effectiveUrl,postedAt:post.postedAt||null,metrics,metricEvidence:latest?.metricEvidence||{},measuredAt:latest?.measuredAt||null,quality,stale:!latest||time-Date.parse(latest.measuredAt)>7*DAY,history,change,source:{path:production.social?'.local/social/state.json':`${production.ownerPath}/publish/publish-plan.json`,routeId:post.routeId},ownerPath:production.ownerPath});
   }
  }
  posts.sort((a,b)=>(stamp(b.postedAt)||0)-(stamp(a.postedAt)||0)||a.id.localeCompare(b.id));
- const channels=[...new Set(posts.map(p=>p.channel))].map(id=>{
+ const channels=[...new Set([...posts,...social.daily].map(p=>p.channel))].map(id=>{
   const items=posts.filter(p=>p.channel===id),measured=items.filter(p=>p.quality==='measured'),insights=[];
   const sum=k=>{const values=items.map(p=>p.metrics[k]).filter(v=>v!==null);return values.length?values.reduce((a,b)=>a+b,0):null;};
   const missing=items.length-measured.length,stale=items.filter(p=>p.stale).length;
@@ -151,7 +153,7 @@ export function loadAnalytics({root,productions=analyticsProductions(root),now=n
   for(const observation of audienceHistory){
    for(const [key,value] of Object.entries(observation.metrics||{})){if(numeric(value)===null&&!(key==='netFollowers'&&Number.isSafeInteger(value)))continue;audienceEvidence[key]={value,measuredAt:observation.measuredAt,period:key==='followers'?null:observation.period||null,source:observation.source,evidence:observation.evidence};}
   }
-  return {growth:buildChannelGrowth([...nativeRows.filter(o=>o.channel===id),...facebookDaily(audienceHistory)],{now:new Date(time).toISOString()}),capabilities:channelCapabilities(items[0].platform,audienceHistory),id,label:id,platform:items[0].platform,account:items[0].account,published:items.length,measured:measured.length,coverage:items.length?measured.length/items.length:0,views:sum('views'),impressions:sum('impressions'),interactions:sum('interactions'),followers:audienceEvidence.followers?.value??null,audience:audienceEvidence.uniqueViewers?.value??null,audienceEvidence,audienceHistory,lastMeasuredAt:measured.map(p=>p.measuredAt).sort().at(-1)||null,trend:{status:enough.length?'measured':'unknown',comparisons:cohorts},insights};
+  return {growth:buildChannelGrowth([...nativeRows.filter(o=>o.channel===id),...facebookDaily(audienceHistory)],{now:new Date(time).toISOString()}),capabilities:channelCapabilities((items[0]?.platform??id.split(':')[0]),audienceHistory),id,label:id,platform:(items[0]?.platform??id.split(':')[0]),account:(items[0]?.account??id.split(':')[1]),published:items.length,measured:measured.length,coverage:items.length?measured.length/items.length:0,views:sum('views'),impressions:sum('impressions'),interactions:sum('interactions'),followers:audienceEvidence.followers?.value??null,audience:audienceEvidence.uniqueViewers?.value??null,audienceEvidence,audienceHistory,lastMeasuredAt:measured.map(p=>p.measuredAt).sort().at(-1)||null,trend:{status:enough.length?'measured':'unknown',comparisons:cohorts},insights};
  });
  const refresh=analyticsJson(root,'.cache/production-house/analytics-refresh.json',null);
  const collection=collectionReport(channels,posts,analyticsJson(root,YOUTUBE_STATE),time);
@@ -184,7 +186,7 @@ function collectionReport(channels,posts,youtube,time){
    if(last.length===1&&!last[0].provisional&&Number.isSafeInteger(last[0].followers)&&last[0].followers>=0)
     exportedFollowers={date:net.through,value:last[0].followers};
   }
-  if(channel.id==='youtube-shorts:demo'&&youtube?.status==='error'&&stamp(youtube.at)!==null&&stamp(youtube.at)<=time)
+  if(['youtube','youtube-shorts'].includes(channel.platform)&&youtube?.channel===channel.id&&youtube.status==='error'&&stamp(youtube.at)!==null&&stamp(youtube.at)<=time)
    actions.push(/invalid_grant/i.test(youtube.error)?'reconnect-youtube':'check-youtube-collector');
   const nativePeriods=metaPeriods(channel.audienceHistory);
   if(history==='missing')actions.push(nativePeriods.days30?'period-only':'check-native-access');

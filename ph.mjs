@@ -17,7 +17,7 @@ function run(file,flags) {
 }
 try {
   switch(action){
-    case 'help': case '--help': console.log('Production House · README.md · docs/AI.md\nopen | doctor | init [--empty] | use <absolute folder> | list --summary | new <slug> <title> | style list|suggest|show|mix|learn | find <text> | duplicates [--deep] | channels overview|example|review | guide | serve');break;
+    case 'help': case '--help': console.log('Production House · README.md · docs/AI.md\nopen | doctor | init [--empty] | use <absolute folder> | list --summary | new <slug> <title> | style list|suggest|show|mix|learn | find <text> | duplicates [--deep] | channels overview|example|review|list|profile|draft|import|track|sync|cancel|approve|schedule|reconcile | guide | serve');break;
     case 'guide': console.log(fs.readFileSync(path.join(APP,'docs',args[0]==='channels'?'COMMUNICATIONS.md':'AI.md'),'utf8'));break;
     case 'init': {
       const p=profile();

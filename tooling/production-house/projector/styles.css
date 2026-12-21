@@ -1643,8 +1643,6 @@ body:has(> .feedback-bar:not([hidden])) main { padding-bottom: calc(var(--spacin
 .analytics-actions { margin-left:auto; display:flex; gap:var(--spacing-2); }
 #analytics-view button { white-space:nowrap; }
 .analytics-summary { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:var(--spacing-4); margin-bottom:var(--spacing-6); }
-.analytics-summary > div { padding:var(--pad-card-compact); min-width:0; overflow-wrap:anywhere; border-radius:var(--control-lg-sub); background:var(--surface); border:var(--border-width-default) solid var(--line); }
-.analytics-summary > div > span { font-weight:var(--text-label-md--font-weight); }
 @container ph-main (max-width: 940px) { .analytics-summary { grid-template-columns:repeat(2, minmax(0,1fr)); gap:var(--spacing-3); } }
 .analytics-summary span { font-size: var(--text-body-md); color:var(--muted); }
 .analytics-summary strong { display:block; margin:var(--spacing-1-5) 0; font:var(--text-headline-sm--font-weight) var(--text-headline-sm)/var(--text-headline-sm--line-height) var(--font-family-heading); color:var(--ink); font-variant-numeric:tabular-nums; letter-spacing:-.8px; }
@@ -1768,3 +1766,27 @@ body:has(> .feedback-bar:not([hidden])) main { padding-bottom: calc(var(--spacin
 .app-shell .rail-footer { border-top:var(--border-width-default) dotted var(--line); }
 .app-shell .status-dot { background:var(--fill-success-default); }
 :where(.app-shell) :is(a, button, input, textarea, select):focus-visible { outline:var(--focus-ring-width-md) solid var(--focus-ring-color); outline-offset:var(--focus-ring-offset); }
+
+
+#channels-open { --nav-icon: url(/production-house/ui-icons/folder.svg); }
+.ph-card.ds-card > .ph-card-head, .analytics-summary .ds-card__head {
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  gap: var(--spacing-3);
+  padding: var(--spacing-5) var(--spacing-5) var(--spacing-3);
+}
+.ph-card.ds-card > .ph-card-head > div:first-of-type { flex: 1; min-width: 0; }
+.ph-card.ds-card h2, .analytics-summary .ds-card__title { font-size: var(--text-title-md); }
+.ph-card.ds-card > .ds-card__body { padding-bottom: var(--spacing-5); }
+.ph-card-symbol {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--control-height-md);
+  height: var(--control-height-md);
+  border: var(--border-width-default) solid var(--line);
+  border-radius: var(--control-md);
+  color: var(--muted);
+}
+.analytics-summary .ds-card { overflow-wrap: anywhere; }
+.analytics-summary .ds-card__aside { margin-top: auto; }

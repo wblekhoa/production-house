@@ -5,12 +5,16 @@ product: production-house
 title: "Lịch sử phiên bản"
 status: active
 updated: 2026-12-21
-summary: "Khởi tạo ứng dụng độc lập với hai mẫu và công cụ truyền thông ngoại tuyến."
+summary: "Khởi tạo ứng dụng độc lập với hai mẫu và quản lý kênh."
 tags: [area/video, area/publish]
 export: []
 ---
 
 # Lịch sử phiên bản
+
+## 2026-12-21 · Quản lý kênh và thẻ tổng quan
+
+PH-COM-002 · [Giao diện](ux/channels.md) và [quy tắc dữ liệu](logic/channels.md) cho hồ sơ riêng, nhập CSV/JSON, so sánh cùng tuổi bài, lịch duyệt, YouTube và Buffer. Dùng WAVE Card 2.4 dạng phẳng cho tổng quan và số liệu. Kế hoạch cũ chỉ đọc. Không di chuyển dữ liệu, không tự chạy thu thập hay gửi bài.
 
 ## 2026-12-21 · Giao diện WAVE
 

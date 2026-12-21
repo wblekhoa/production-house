@@ -1,9 +1,7 @@
+import {social} from './social.mjs';
 // PH-COM-001. Forecasts and observations are separate. A draft never reserves a slot or contacts a provider.
 import fs from 'node:fs';
-import {trusted} from '../workspace.mjs';
 import {analyticsProductions,loadAnalytics} from '../tooling/production-house/workspace/analytics.mjs';
-import {pathToFileURL} from 'node:url';
-import path from 'node:path';
 
 export function example() {
   return {
@@ -63,8 +61,13 @@ export function review({posts,observations=[],timeZone,minGapHours=0}) {
 export async function channels(root,[action='overview',file]) {
   if(action==='example') return example();
   if(action==='review') return review(file ? JSON.parse(fs.readFileSync(file,'utf8')) : example());
-  if(action!=='overview') throw Error('channels overview | example | review [plan.json]');
-  const source=trusted(root)?await import(pathToFileURL(path.join(root,'tooling/production-house/workspace/analytics.mjs'))):{analyticsProductions,loadAnalytics};
-  const report=source.loadAnalytics({root,productions:source.analyticsProductions(root),now:new Date()});
+  if(action==='list'||action==='sync')return social(root,{action,channel:file});
+  if(['profile','draft','import','track','cancel','approve','schedule','reconcile'].includes(action)&&file){
+    const input=JSON.parse(fs.readFileSync(file,'utf8'));
+    if(action==='import'&&input.file)input.data=fs.readFileSync(input.file,'utf8');
+    return social(root,{...input,action});
+  }
+  if(action!=='overview')throw Error('node ph.mjs guide channels');
+  const report=loadAnalytics({root,productions:analyticsProductions(root),now:new Date()});
   return {readOnly:true,refresh:false,coverage:report.coverage,channels:report.channels.map(({id,platform,published,measured,lastMeasuredAt})=>({id,platform,published,measured,lastMeasuredAt}))};
 }

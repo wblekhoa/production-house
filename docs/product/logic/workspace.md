@@ -28,10 +28,10 @@ Một bản xem thử cho mỗi mẫu trong Git. Khởi tạo sao chép sang kho
 
 ### PH-COM-001 · Lịch và số liệu
 
-Xem [hợp đồng đầu vào](../../COMMUNICATIONS.md). So khoảng cách theo nền tảng, tài khoản và bề mặt đăng. Mỗi bài có ID duy nhất trong nhóm. Bản đo cần nguồn và thời điểm hợp lệ của một bài đã đăng. Giữ lần đo gần nhất, phân biệt thiếu với số không. Không gọi nhà cung cấp. `npm test` kiểm các luồng này và máy chủ mẫu.
+Xem [hợp đồng đầu vào](../../COMMUNICATIONS.md). So khoảng cách theo nền tảng, tài khoản và bề mặt đăng. Mỗi bài có ID duy nhất trong nhóm. Bản đo cần nguồn và thời điểm hợp lệ của một bài đã đăng. Giữ lần đo gần nhất, phân biệt thiếu với số không. Lệnh review chỉ phân tích, xem [kết nối và lịch mới](channels.md). `npm test` kiểm các luồng này và máy chủ mẫu.
 
 ### PH-UI-001 · WAVE trên máy
 
-Máy chủ phục vụ WAVE Core 0.23.0 và hai mẫu CSS toolbar, sidebar rail trước CSS của PH. Giữ dòng nguồn gốc của tệp Core sinh từ fdb7ff13. Đã đối chiếu với WAVE 137369c8, các giá trị token không đổi, hai mô tả bề mặt và viền đã cập nhật. Dùng bề mặt mặc định và viền trung tính cho bảng. Không cần checkout WAVE cho chế độ độc lập. Dùng font hệ thống khi máy không có Google Sans Flex hoặc Plus Jakarta Sans. Bộ biểu tượng đầy đủ phụ thuộc studio đã kết nối.
+Máy chủ phục vụ WAVE Core 0.23.0 và các mẫu CSS Card, toolbar và sidebar rail trước CSS của PH. Giữ dòng nguồn gốc của tệp Core sinh từ fdb7ff13. Đã đối chiếu với WAVE 137369c8, các giá trị token không đổi, hai mô tả bề mặt và viền đã cập nhật. Dùng bề mặt mặc định và viền trung tính cho bảng. Không cần checkout WAVE cho chế độ độc lập. Dùng font hệ thống khi máy không có Google Sans Flex hoặc Plus Jakarta Sans. Bộ biểu tượng đầy đủ có thể đọc từ WAVE_ROOT.
 
-Khi chưa có bài ở chế độ cục bộ, dựng lịch trống mà không đọc quy tắc đăng của studio. Có bài thật vẫn cần quy tắc hợp lệ. Kiểm bằng smoke.test.mjs, rà WAVE trên CSS và các tệp giao diện sản phẩm đã thay đổi, thử hai chế độ ở 1.100 và 1.440 px. Kiểm cả máy không có mạng, tên video dài và vai trò sau khi phục hồi công thức.
+Khi chưa có bài ở chế độ cục bộ, dựng lịch trống mà không đọc quy tắc đăng của studio. Nếu kho có quy tắc riêng, tệp phải hợp lệ. Kiểm bằng smoke.test.mjs, rà WAVE trên CSS và các tệp giao diện sản phẩm đã thay đổi, thử hai chế độ ở 1.100 và 1.440 px. Kiểm cả máy không có mạng, tên video dài và vai trò sau khi phục hồi công thức.

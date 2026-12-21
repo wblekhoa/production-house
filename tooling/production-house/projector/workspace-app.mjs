@@ -1,3 +1,4 @@
+import {openChannels} from './channels.mjs';
 import {scopedStorage,workspaceId} from './knowledge-library.mjs';
 const draftStorage=scopedStorage();
 import { createAnalyticsView } from './analytics-view.mjs';
@@ -63,6 +64,16 @@ function phCard(title, hint, cls = '', withBody = true) {
   const heading = node('h2', title); titles.append(heading); if (hint) titles.append(node('p', hint, 'ph-card-hint'));
   const actions = node('div', undefined, 'ph-card-actions'); head.append(titles, actions); card.append(head);
   const body = withBody ? node('div', undefined, 'ph-card-body') : null; if (body) card.append(body);
+  if(cls.startsWith('overview-')||cls.endsWith('-overview')){
+    card.classList.add('ds-card');card.dataset.body='flat';
+    head.classList.add('ds-card__head');body?.classList.add('ds-card__body');
+    const symbol=({'overview-status':'video','overview-next':'note','overview-posts':'note','overview-video':'video'})[cls];
+    if(symbol){
+      const icon=node('span',undefined,'ph-icon');icon.dataset.icon=symbol;
+      const frame=node('span',undefined,'ph-card-symbol');frame.setAttribute('aria-hidden','true');
+      frame.append(icon);head.prepend(frame);
+    }
+  }
   return { card, titles, heading, actions, body };
 }
 // Lifecycle tones (owner 2026-10-15): grey not started, blue waiting/working, green done, amber needs attention.
@@ -106,35 +117,8 @@ async function api(path, options = {}) {
   if (!response.ok) throw Object.assign(new Error(data.message ?? data.code ?? `HTTP ${response.status}`), { status: response.status, code: data.code ?? '', said: Boolean(data.message), detail: typeof data.detail === 'string' ? data.detail : '' });
   return data;
 }
-// "Kiểm lại" (MF-STA-006): one quiet line wherever posts wait for confirmation. The button asks Buffer through the
-// server, which picks the posts (a capped number per click) and lets tooling/publish write the answer; `after` re-reads
-// the page showing the line. The last answer stays on the line, with its time, until the next click.
-let recheckSaid = null; // { scope: 'all' | production key, text }
-function recheckControl(count, { only = null, after = () => {} } = {}) {
-  const scope = only ?? 'all', said = recheckSaid?.scope === scope ? recheckSaid.text : '';
-  if (!count && !said) return null;
-  const line = node('div', undefined, 'ph-recheck'); line.setAttribute('role', 'group'); line.setAttribute('aria-label', 'Bài chờ xác nhận đã đăng');
-  const say = node('span', said, 'ph-recheck-say'); say.setAttribute('role', 'status');
-  if (!count) { line.append(say); return line; }
-  const run = button('Kiểm lại', async () => {
-    run.disabled = true; run.textContent = 'Đang hỏi Buffer…'; say.textContent = '';
-    let text;
-    try {
-      const session = await api('/__production-house/workspace-session');
-      const found = await api('/__production-house/publish-recheck', { method: 'POST', headers: { 'content-type': 'application/json', 'x-ph-review-token': session.token }, body: JSON.stringify(only ? { productionKey: only } : {}) });
-      text = `${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} · ${recheckSummary(found)}`;
-    } catch (e) { text = `Không kiểm được: ${e.message}`; }
-    recheckSaid = { scope, text };
-    say.textContent = text; run.disabled = false; run.textContent = 'Kiểm lại';
-    // A run can take minutes. Re-read the page only if this line is still the one on screen and no open post editor
-    // holds unsaved text (a closed detail panel is hidden, not removed); otherwise the answer waits in `recheckSaid`.
-    const typing = [...document.querySelectorAll('.schedule-editor[data-dirty]')].some(editor => editor.offsetParent !== null);
-    if (!line.isConnected || line.offsetParent === null || typing) return;
-    try { await after(); } catch { /* the answer is already on the line; the page keeps its last read */ }
-  });
-  run.title = 'Hỏi Buffer từng bài (mỗi lần bấm một số bài có hạn) rồi ghi "đã đăng" vào kế hoạch đăng.';
-  line.append(node('span', recheckLine(count), 'ph-recheck-text'), run, say);
-  return line;
+function recheckControl(count) {
+  return count ? node('p',count+' bài của lịch cũ chờ xác nhận · chỉ đọc','ph-recheck') : null;
 }
 function renderCatalogRecheck() {
   const line = catalogView ? recheckControl(catalogView.unconfirmed ?? 0, { after: () => loadCatalog() }) : null;
@@ -221,7 +205,7 @@ async function loadCatalog(refresh = false) {
 }
 function shortDate(iso) { const d = iso ? new Date(iso) : null; return d && !Number.isNaN(d.getTime()) ? d.toLocaleString('vi-VN', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''; }
 function renderPublishing(parent) {
-  const p = workspace.publishing, shell = phCard('Đăng bài', 'Đọc từ publish/publish-plan.json · duyệt và đổi lịch ở Media Studio.', 'publishing-overview');
+  const p = workspace.publishing, shell = phCard('Đăng bài', 'Lịch sử của video · chỉ đọc. Tạo kế hoạch mới trong Quản lý kênh.', 'publishing-overview');
   shell.card.id = 'workflow-publishing'; parent.append(shell.card);
   const section = shell.body;
   if (!p) { section.append(node('p', 'Video này chưa có kế hoạch đăng bài.', 'ph-empty')); return; }
@@ -1501,7 +1485,7 @@ function renderOverview() {
   const posts = (workspace.publishing?.posts ?? []).filter(p => p.state !== 'rejected').map(overviewPost);
   const detail = createPostDetail({ document, logos: overviewLogos ?? new Set(), feedback: p => postNote({ ...p, productionId: workspace.production.ownerPath }),
     // After a move the page is read again; the same post's detail reopens so the result stays in front of the owner.
-    movePost: (p, options) => postMover?.(p, options) ?? null, onEdited: async () => { overviewReopen = detail.openKey; try { await restoreRoute(true); } finally { overviewReopen = null; } },
+    movePost: null, onEdited: async () => { overviewReopen = detail.openKey; try { await restoreRoute(true); } finally { overviewReopen = null; } },
     onChange: () => { for (const n of root.querySelectorAll?.('[data-post]') ?? []) n.dataset.open = String(n.dataset.post === detail.openKey); },
     findTrigger: key => [...(root.querySelectorAll?.('[data-post]') ?? [])].find(n => n.dataset.post === key) });
 
@@ -1582,7 +1566,7 @@ function renderOverview() {
   const grid = node('div', undefined, 'overview-grid'); grid.append(video.card, side);
 
   // Posts and captions: one row per post; a click opens the shared read-only post detail (read and copy).
-  const postsCard = phCard('Bài đăng và caption', 'Bấm một bài để đọc đủ và sao chép nội dung. Duyệt và đổi giờ vẫn làm bằng lệnh publish:*.', 'overview-posts'); postsCard.card.id = 'overview-posts';
+  const postsCard = phCard('Bài đăng và caption', 'Bấm một bài để đọc đủ và sao chép nội dung. Lập lịch mới trong Quản lý kênh.', 'overview-posts'); postsCard.card.id = 'overview-posts';
   const pub = workspace.publishing;
   if (posts.length) postsCard.heading.append(node('span', String(posts.length), 'ph-badge'));
   if (!pub) postsCard.body.append(node('p', 'Video này chưa có kế hoạch đăng bài.', 'ph-empty'));
@@ -1713,19 +1697,8 @@ for (const g of LIBRARY_GROUPS) $('library-group-' + g.id).addEventListener('cli
   if (g.id === 'craft') { const back = new URLSearchParams(libraryEntryRoute(location.hash, workspace ? {production:productionKey,view,category,item:itemId} : null).slice(1)).get('return'); if (back) route.set('return', back); }
   location.hash = routeHash(route).slice(1);
 });
-const scheduleCalendar = createScheduleCalendar({ root: $('schedule-view'), sidebar: $('schedule-sidebar'), headerControls: $('library-header-controls'), document, onNavigate: hash => { location.hash = hash; }, postEditor: (p, options) => postEditor?.(p, options) ?? null, postMover: (p, options) => postMover?.(p, options) ?? null, feedback: p => postNote(p), recheck: (count, after) => recheckControl(count, { after }) });
-// Loaded lazily: a PH server started before post-editor.mjs existed answers 404, and the detail then stays read-only.
-let postEditor = null;
-import('./post-editor.mjs').then(m => { postEditor = m.createPostEditor({ document }); }, () => {});
-// "Dời lịch" (MF-PUB-052): the owner moves a Buffer-queued post to a new time; the server runs publish:reschedule. Lazy
-// like the editor: an older server has no such file and the detail simply shows no control.
-let postMover = null;
-import('./post-reschedule.mjs').then(m => {
-  postMover = m.createPostReschedule({ document, send: async body => {
-    const session = await api('/__production-house/workspace-session');
-    return api('/__production-house/publish-reschedule', { method: 'POST', headers: { 'content-type': 'application/json', 'x-ph-review-token': session.token }, body: JSON.stringify(body) });
-  } });
-}, () => {});
+const scheduleCalendar = createScheduleCalendar({ root: $('schedule-view'), sidebar: $('schedule-sidebar'), headerControls: $('library-header-controls'), document, onNavigate: hash => { location.hash = hash; },  feedback: p => postNote(p), recheck: (count, after) => recheckControl(count, { after }) });
+$('channels-open').addEventListener('click', () => openChannels(api, () => restoreRoute(true)));
 // Feedback basket (MF-PUB-045, owner 2026-11-11): notes on posts and videos, copied as one prompt for an AI. One basket
 // for the whole app, saved in the server's queue (MF-PUB-051) or, without one, kept in this browser. Lazy for the same reason as the editor: an older server answers 404 and PH
 // then simply has no basket.

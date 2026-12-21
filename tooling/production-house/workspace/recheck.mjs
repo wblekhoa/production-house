@@ -1,13 +1,6 @@
-// "Kiểm lại" (MF-STA-006, owner 2026-11-11). A post in "Chờ xác nhận đã đăng" was sent to the provider and is past its
-// time, but nobody has asked the provider since. One click asks. PH only picks which posts; the answer is written by
-// tooling/publish's own collector (`collect-metrics.mjs --write`), which also logs each post's metrics and refreshes that
-// video's publish reports. Nothing here takes a path, a route or a flag from the browser. The server holds the publish
-// lock (`publish-run-due`) for the whole run, because the collector reads a plan, waits on the provider and writes the
-// whole file back.
-import { execFile } from 'node:child_process';
+// Compatibility helpers for historical records. No provider commands run from data folders.
 import fs from 'node:fs';
 import path from 'node:path';
-import { promisify } from 'node:util';
 import { acquireLock, ROOT as PUBLISH_ROOT } from '../../publish/lib/core.mjs';
 import { NEVER_POST } from './publishing.mjs';
 
@@ -60,17 +53,8 @@ export function recheckTargets(productions, { only = null, limit = RECHECK_LIMIT
   return { targets, picked: targets.reduce((sum, t) => sum + t.routes.length, 0), waiting: waiting.length, unreachable };
 }
 
-/**
- * Ask the provider about one video's routes through the publish tool. Fixed arguments; the plan is written by the tool.
- * The tool exits 1 when a post could not be asked but still prints its report, so the report is read either way.
- */
-export async function runCollector({ root, projectDir, routes }) {
-  const args = [path.join(root, 'tooling/publish/collect-metrics.mjs'), projectDir, '--route', routes.join(','), '--write', '--json'];
-  let stdout;
-  try { ({ stdout } = await promisify(execFile)(process.execPath, args, { cwd: root, timeout: 120_000, maxBuffer: 4 * 1024 * 1024 })); }
-  catch (error) { if (typeof error?.stdout !== 'string' || !error.stdout.trim()) throw error; stdout = error.stdout; }
-  return JSON.parse(stdout);
-}
+// Historical plans are read-only. Only the independent channels route contacts providers.
+export async function runCollector() { throw Error('Use channels sync.'); }
 
 /**
  * Run one click. `read(target)` re-reads that video's posts after the tool wrote (readPublishing), so the counts are the
