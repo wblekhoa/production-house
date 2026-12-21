@@ -5,6 +5,7 @@ import {APP} from '../workspace.mjs';
 
 const git=(...args)=>execFileSync('git',args,{cwd:APP,maxBuffer:24*1024*1024});
 const approved=new Map([
+  ['tooling/production-house/projector/live-testimonial.webp','28d16f7bea2a525678d3b9e680a4fd815509f91bb4a59f2b993507f204cbc954'],
   ['examples/projects/demo/pop/output/POP.mp4','4474215e9b4aef6273f104309caa0a4a7c3c8c7567fa5c768d77d4bdf9c64ff6'],
   ['examples/projects/demo/bloom/output/BLOOM.mp4','f357803b2171e0aa8e33caa37a806cd37cde806ad63a7c9c5c839db135a99f7d'],
   ['shared/video/film-styles/posters/brick-toy.jpg','3b235532c2f04bce8f231b0e1056e6cede2e376a036edbb72e227d84d8d0d17c'],

@@ -1,4 +1,5 @@
 // PH-UI-001. Only reviewed adapters can select public paths. Never execute upstream code.
+import {feedLabels,readFeed} from './repo-feeds.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -8,7 +9,7 @@ import {repoSources} from '../tooling/production-house/server/repo-covers.mjs';
 const home = path.join(os.homedir(), '.cache', 'production-house', 'style-sources');
 const day = 86400000;
 const cpp = 'cpp-3d-styles', lemo = 'lemo-opuscar', mg = 'mg-styles-15';
-const labels = new Map([[cpp,'C++ 3D Styles'],[lemo,'Lemo Opuscar'],[mg,'MG Styles']]);
+const labels = new Map([[cpp,'C++ 3D Styles'],[lemo,'Lemo Opuscar'],[mg,'MG Styles'],...feedLabels]);
 const hash = /^[a-f0-9]{40}$/;
 const title = (v, max=300) => {
   if (typeof v !== 'string' || !v.trim() || v.length > max || /[\x00-\x08\x0e-\x1f]/.test(v)) throw Error('Invalid style text');
@@ -87,7 +88,7 @@ export async function parseStyles(source, files, json, poster) {
     const key=slug(film.slug);
     if (source===mg) {
       if(film.poster!=='videos/'+key+'.jpg') throw Error('Poster mismatch');
-      return {key,name:film.name_en,group:'Motion design',summary:film.about_en,detail:[film.work_en,film.how_en].join('\n'),
+      return {key,name:film.name_en,group:'Motion design',summary:film.about_en,prompt:film.prompt,detail:[film.work_en,film.how_en].join('\n'),
         file:'demos/'+key,poster:await poster(film.poster)};
     }
     return {key,name:film.en,group:film.cat_en,summary:film.line,detail:film.uses.join(' · '),
@@ -99,6 +100,17 @@ function validate(source, snapshot) {
   if (!hash.test(snapshot.ref) || !Array.isArray(snapshot.rows) || !snapshot.rows.length || snapshot.rows.length>1500) throw Error('Invalid snapshot');
   for(const row of snapshot.rows) {
     const key=slug(row.key);
+    if(row.prompt!==undefined) title(row.prompt,8000);
+    if(feedLabels.has(source)) {
+      if(ids.has(key) || key.length+source.length>79 || !['style','move','recipe'].includes(row.kind)
+        || !/^(?:camera|transition|text|sound|vfx|color|graphics|recipe|material|graphic|shots|cinema)$/.test(row.job)
+        || !/^[a-zA-Z0-9._/-]{1,230}$/.test(row.file) || row.file.split('/').some(part=>!part||part==='..'||part==='.')
+        || (row.poster!==undefined && !/^[a-f0-9]{40}\.(jpg|webp)$/.test(row.poster))) throw Error('Invalid feed entry '+key);
+      ids.add(key);
+      title(row.name);title(row.group,100);title(row.summary,3500);
+      if(row.detail!==undefined) title(row.detail,3500);
+      continue;
+    }
     const validPath=source===cpp ? /^skills\/code-to-video-cpp\/library\/recipes\/[1-9]\d*\.json$/.test(row.file)
       : row.file===(source===mg?'demos/'+key:'styles/'+key+'/STYLE.md');
     if (ids.has(key) || !validPath || !/^[a-f0-9]{40}\.(jpg|webp)$/.test(row.poster)) throw Error('Duplicate or invalid reference');
@@ -144,7 +156,8 @@ export async function refreshSource(source,dir=home,get=download) {
     if(ext==='jpg' ? bytes.readUInt16BE(0)!==0xffd8 : bytes.toString('ascii',8,12)!=='WEBP') throw Error('Bad poster '+file);
     return key;
   }
-  const rows=await parseStyles(source,files,json,poster);
+  const text=async file=>(await blob(file,'data')).bytes.toString('utf8');
+  const rows=feedLabels.has(source)?await readFeed(source,{files,json,text,poster,pool}):await parseStyles(source,files,json,poster);
   if(rows.some(r=>!files.has(r.file))) throw Error('Missing style source');
   const snapshot=validate(source,{ref:tree.sha,checked:Date.now(),rows});
   const previous=snapshotFor(source,dir);
@@ -171,10 +184,11 @@ function jobFor(source,group) {
 }
 
 // Only enrich a matching upstream entry. An unrelated local slug or a learned style wins.
-export function mergeStyles(data,dir=home) {
+export function mergeStyles(data,dir=home,existing=[]) {
   const styles=new Map(data.items.filter(i=>i.kind==='style').map(i=>[i.id,i]));
   const knownTags=new Set(data.tags.map(t=>t.id));
   for(const [source,label] of labels) {
+    if(feedLabels.has(source)) continue;
     const snapshot=snapshotFor(source,dir);
     if(!snapshot) continue;
     const base='https://github.com/'+repoSources.get(source).repo+'/';
@@ -190,7 +204,7 @@ export function mergeStyles(data,dir=home) {
       const meta=label+' · '+row.group;
       const hints=keywords.filter(([re])=>re.test([row.name,row.group,row.summary].join(' '))).map(([,vi])=>vi);
       const card=[meta,row.name,row.summary,row.detail,...hints,url].join('\n');
-      pending.push({item,local,fields:{open,meta:[meta,...hints].join(' · '),extra:meta,card,styleSource:source,sourceLabel:label,
+      pending.push({item,local,fields:{open,...(row.prompt?{promptText:row.prompt}:{}),meta:[meta,...hints].join(' · '),extra:meta,card,styleSource:source,sourceLabel:label,
         image:'/production-house/source-poster?key='+row.poster}});
     }
     // A growing feed must not take the existing knowledge viewer over its safety limit.
@@ -200,6 +214,62 @@ export function mergeStyles(data,dir=home) {
       if(!local) { styles.set(item.id,item); data.items.push(item); }
     }
   }
+  return mergeFeeds(data,dir,existing);
+}
+
+// Unify case, separators and editorial labels. Do not guess from common words alone.
+const canonical = s => String(s??'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+const route = url => url.replace(/^(https:\/\/github\.com\/[^/]+\/[^/]+)\/(?:blob|tree)\/[^/]+\//i,'$1/').toLowerCase();
+function mergeFeeds(data,dir,existing) {
+  const names=new Set(), bodies=new Set(), urls=new Set(), keys=new Set();
+  // A sound recipe and a visual effect may share a title. A production prompt
+  // and a technique with the same name serve different purposes as well.
+  const identity=(it,value)=>{
+    const type=it.promptText || it.prompt || it.sample?.prompt || it.kind==='prompt'?'prompt':
+      it.job==='sound'||it.kind==='sfx'||it.kind==='music'?'sound':'visual';
+    return type+':'+canonical(value);
+  };
+  const remember=(it,key)=>{
+    keys.add(it.id);
+    for(const value of [it.id,key,it.title,it.title?.split(' · ')[0]]) if(value) names.add(identity(it,value));
+    for(const body of [it.summary,it.card]) if(body?.length>=45) bodies.add(canonical(body));
+    for(const body of [it.promptText,it.sample?.prompt]) if(body) bodies.add(canonical(body));
+    for(const url of it.open??[]) if(url.startsWith('https://github.com/')) urls.add(route(url));
+  };
+  for(const it of data.items) remember(it);
+  for(const it of existing) remember(it,it.english);
+  const stats=[];
+  for(const [source,label] of feedLabels) {
+    const snapshot=snapshotFor(source,dir);
+    if(!snapshot) continue;
+    const result={source,total:snapshot.rows.length,added:0,duplicates:0,overLimit:0};
+    stats.push(result);
+    const base='https://github.com/'+repoSources.get(source).repo+'/blob/'+snapshot.ref+'/';
+    // A chapter or a prompt may share its file with other distinct entries.
+    const counts=new Map();
+    for(const row of snapshot.rows) counts.set(row.file,(counts.get(row.file)??0)+1);
+    for(const row of snapshot.rows) {
+      const id=source+'-'+row.key, url=base+row.file;
+      if(keys.has(id) || names.has(identity(row,row.name)) || names.has(identity(row,row.key))
+        || (counts.get(row.file)===1 && urls.has(route(url)))
+        || (row.prompt && bodies.has(canonical(row.prompt)))
+        || (row.summary.length>=45 && bodies.has(canonical(row.summary)))) {
+        result.duplicates++;
+        continue;
+      }
+      if(data.items.length>=5000) {result.overLimit++;continue;}
+      const meta=label+' · '+row.group;
+      const card=[meta,row.detail].filter(Boolean).join('\n');
+      const it={kind:row.kind,id,title:row.name,summary:row.summary,job:row.job,meta,...(row.detail?{card}:{}),
+        styleSource:source,sourceLabel:label,open:[url],tags:[],needs:[],sourceOnly:true};
+      if(row.prompt) it.promptText=row.prompt;
+      if(row.poster) it.image='/production-house/source-poster?key='+row.poster;
+      data.items.push(it);
+      remember(it,row.key);
+      result.added++;
+    }
+  }
+  if(stats.length) data.feedStats=stats;
   return data;
 }
 

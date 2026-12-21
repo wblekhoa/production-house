@@ -122,3 +122,33 @@ test('Repository previews match both repository and lesson and fall back offline
     assert.ok(url.startsWith('https://github.com/'+repo+'/blob/'+ref+'/'),id);
   }
 });
+
+// PH-UI-001. Neither the style nor its recipe may use a linked participant's frame.
+test('Live Testimonial uses bundled artwork even with a matching local movie',async t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'ph-interview-'));
+  const write=(file,data)=>{
+    const target=path.join(root,file);
+    fs.mkdirSync(path.dirname(target),{recursive:true});
+    fs.writeFileSync(target,JSON.stringify(data));
+  };
+  const ref='media-forge.live-testimonial@0.1.0',recipe='live-testimonial-clip';
+  write('shared/video/style-registry.json',{styles:[{ref},{ref:'media-forge.live-testimonial@2.0.0'}]});
+  write('shared/video/knowledge.json',{items:[{kind:'recipe',id:recipe}]});
+  write('projects/interview/video.json',{styleRef:ref,recipeRef:'media-forge.recipe.'+recipe+'@1',master:'output/sample.mp4'});
+  write('projects/interview/output/sample.mp4','private frame must never be read');
+  const server=createProductionHouseServer({workspaceRoot:root,autoSync:false});
+  const {port}=await server.listen();
+  t.after(()=>server.close());
+  const get=route=>fetch('http://127.0.0.1:'+port+route);
+  const data=await (await get('/production-house/library-covers.json')).json();
+  const poster=fs.readFileSync(new URL('./tooling/production-house/projector/live-testimonial.webp',import.meta.url));
+  for(const [kind,id] of [['look',ref],['look','media-forge.live-testimonial@2.0.0'],['recipe',recipe]]) {
+    const [url]=coverSources({kind,id},{covers:new Set(data.keys),artwork:new Set(data.artworkKeys)});
+    const image=await get(url);
+    assert.equal(image.status,200);
+    assert.equal(image.headers.get('content-type'),'image/webp');
+    assert.ok(poster.equals(Buffer.from(await image.arrayBuffer())));
+    assert.equal((await get(url+'&extra=1')).status,400);
+  }
+  assert.equal(fs.existsSync(path.join(root,'.cache','library-covers')),false);
+});

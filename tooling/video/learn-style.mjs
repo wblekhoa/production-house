@@ -116,7 +116,7 @@ export async function learnStyle(root, rel, {good,keep='',expected}={}) {
 
 export async function styleCommand(root,[action='list',...args]) {
   if (action==='learn') return learnStyle(root,args[0],{good:args.includes('--good'),keep:args.includes('--keep')?args[args.indexOf('--keep')+1]:''});
-  const items = catalog(root,readLearned(root)).items;
+  const {items,feedStats=[]} = catalog(root,readLearned(root));
   const art = json(toolRoot(root),'shared/video/art-styles.json').styles ?? [];
   for (const a of art) items.push({kind:'art',id:a.id,title:a.title||a.name||a.id,summary:a.summary||a.description||'',tags:[],open:['shared/video/art-styles.json']});
   const key = i=>i.kind+':'+i.id;
@@ -130,7 +130,11 @@ export async function styleCommand(root,[action='list',...args]) {
     if (found.length!==1) throw Error('Cần một mã thẻ duy nhất cho '+q);
     return found[0];
   }
-  if (action==='list' && args[0]==='--sources') return items.filter(i=>i.styleSource).map(i=>({key:key(i),title:i.title,source:i.sourceLabel}));
+  if (action==='list' && args[0]==='--sources') {
+    if(args[1]==='--stats') return feedStats;
+    return items.filter(i=>i.styleSource && (args[1]==='--all' || (args[1]==='--prompts'?i.promptText:i.kind==='style')))
+      .map(i=>({key:key(i),title:i.title,source:i.sourceLabel}));
+  }
   if (action==='list') return items.filter(i=>i.sample).map(i=>({key:key(i),title:i.title,format:i.sample.format}));
   if (action==='suggest') return directions(items,args.join(' '),5).map(({it,role,match,note})=>({key:key(it),title:it.title,role,match,note}));
   if (action==='show') return lookup(args[0]);

@@ -126,6 +126,7 @@ const staticRoutes = new Map([
     path: "tooling/production-house/projector/styles.css",
     contentType: "text/css; charset=utf-8",
   }],
+  ["/production-house/assets/production-house.svg", { path: "tooling/production-house/projector/production-house.svg", contentType: "image/svg+xml" }],
   ["/production-house/assets/empty-inbox.svg", { path: "tooling/production-house/projector/empty-inbox.svg", contentType: "image/svg+xml" }],
   ["/production-house/assets/empty-search.svg", { path: "tooling/production-house/projector/empty-search.svg", contentType: "image/svg+xml" }],
   ["/production-house/assets/empty-runs.svg", { path: "tooling/production-house/projector/empty-runs.svg", contentType: "image/svg+xml" }],
@@ -863,13 +864,25 @@ export function createProductionHouseServer({
       const read = rel => { try { const f = resolveStaticFile({ workspaceRoot: realWorkspaceRoot, requestedPath: rel }); return f ? JSON.parse(fs.readFileSync(f, 'utf8')) : null; } catch { return null; } };
       const items = [...(read('shared/video/knowledge.json')?.items ?? []).filter(i => i.kind === 'recipe' || i.kind === 'move'),
         ...(read('shared/video/style-registry.json')?.styles ?? []).map(s => ({ kind: 'look', id: s.ref, open: [] }))];
-      const links = linkCovers(realWorkspaceRoot, items);
-      if (url.pathname.endsWith('.json')) { sendJson(response, method, 200, { schemaVersion: 1, keys: [...links.keys()], artworkKeys, repos: cachedRepos() }); return; }
+      // PH-UI-001. Never derive testimonial covers from participant footage, even after a new render.
+      const interviews = new Set(items.filter(it =>
+        (it.kind === 'look' && /^media-forge\.live-testimonial(?:@|$)/.test(it.id)) ||
+        (it.kind === 'recipe' && it.id === 'live-testimonial-clip')
+      ).map(it => it.kind + ':' + it.id));
+      const links = linkCovers(realWorkspaceRoot, items.filter(it => !interviews.has(it.kind + ':' + it.id)));
+      if (url.pathname.endsWith('.json')) { sendJson(response, method, 200, { schemaVersion: 1, keys: [...links.keys(), ...interviews], artworkKeys, repos: cachedRepos() }); return; }
       const kind = url.searchParams.get('kind') ?? '', id = url.searchParams.get('id') ?? '';
-      const render = /^[A-Za-z0-9][A-Za-z0-9._@-]{0,100}$/u.test(id) && [...url.searchParams.keys()].length === 2 ? links.get(`${kind}:${id}`) : undefined;
-      if (render === undefined && !(['look', 'recipe', 'move'].includes(kind) && /^[A-Za-z0-9][A-Za-z0-9._@-]{0,100}$/u.test(id) && [...url.searchParams.keys()].length === 2)) {
+      if (!['look', 'recipe', 'move'].includes(kind) || !/^[A-Za-z0-9][A-Za-z0-9._@-]{0,100}$/u.test(id) || [...url.searchParams.keys()].length !== 2) {
         sendJson(response, method, 400, { schemaVersion: 1, code: 'invalid_library_cover' }); return;
       }
+      const key = kind + ':' + id;
+      if (interviews.has(key)) {
+        const file = resolveStaticFile({ workspaceRoot: realWorkspaceRoot, requestedPath: 'tooling/production-house/projector/live-testimonial.webp' });
+        if (!file) { sendJson(response, method, 404, { schemaVersion: 1, code: 'not_found' }); return; }
+        streamFile(request, response, method, { file, size: fs.statSync(file).size, mime: 'image/webp' });
+        return;
+      }
+      const render = links.get(key);
       const file = render ? await coverFrame(realWorkspaceRoot, render, (cmd, args) => promisify(execFile)(cmd, args, { timeout: 30_000 })) : null;
       if (!file) { sendJson(response, method, 404, { schemaVersion: 1, code: 'not_found' }); return; }
       streamFile(request, response, method, { file, size: fs.statSync(file).size, mime: 'image/jpeg' });

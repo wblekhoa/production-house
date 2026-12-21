@@ -4,13 +4,25 @@ type: releases
 product: production-house
 title: "Lịch sử phiên bản"
 status: active
-updated: 2026-12-21
+updated: 2026-12-22
 summary: "Khởi tạo ứng dụng độc lập với hai mẫu và quản lý kênh."
 tags: [area/video, area/publish]
 export: []
 ---
 
 # Lịch sử phiên bản
+
+## 2026-12-22 · Ảnh bìa phỏng vấn
+
+PH-UI-001 · Live Testimonial và công thức clip dùng chung ảnh minh họa ngoại tuyến. Thẻ tên và phụ đề mẫu co giãn theo khung hình. Các thẻ này không lấy khung hình từ video của người dùng.
+
+## 2026-12-22 · Thư viện và logo Production House
+
+PH-UI-001 · [Phong cách và kỹ thuật](ux/workspace.md) căn hàng ảnh, tiêu đề và thao tác. Tiêu đề nhóm theo sát thanh lọc khi cuộn. Chi tiết phim mẫu tách prompt, công thức và hướng dẫn. Thanh bên và tab trình duyệt dùng logo chữ P có nút phát.
+
+## 2026-12-21 · Kỹ thuật và prompt theo nguồn
+
+PH-UI-001 · [Thư viện GitHub](logic/workspace.md#nguon-github) nhận thêm 19 nguồn. Tìm, sao chép và phối prompt gốc từ DirectorSKILL, OpenAI Skills, OpenMontage và MG Styles. Mẫu MG gắn vào thẻ hiện có. Các mục xung đột với kho trên máy được lọc trước khi hiển thị.
 
 ## 2026-12-21 · Cập nhật phong cách từ GitHub
 

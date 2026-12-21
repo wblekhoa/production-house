@@ -55,6 +55,60 @@ async function badge(page) {
   await check();
 }
 
+// PH-UI-001. Exercise the real grid even when the offline library has no square clips.
+async function libraryLayout(page) {
+  const logo=page.locator('.brand img.brand-mark');
+  assert.ok(await logo.isVisible());
+  assert.equal(await logo.getAttribute('alt'),'');
+  await logo.evaluate(img=>img.decode());
+  assert.equal(await logo.getAttribute('src'),await page.locator('link[rel="icon"]').getAttribute('href'));
+  const grid=page.locator('.knowledge-list:has([data-kind="editstyle"])').first();
+  const first=grid.locator('.knowledge-media').first();
+  await first.evaluate(el=>el.classList.add('knowledge-square'));
+  for(const width of [1520,1100]) {
+    await page.setViewportSize({width,height:800});
+    const geometry=await grid.evaluate(async list=>{
+      await document.fonts.ready;
+      list.scrollIntoView({block:'start',behavior:'instant'});
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      const box=el=>el.getBoundingClientRect();
+      const bar=box(document.querySelector('.knowledge-bar'));
+      const heading=box(list.closest('.knowledge-group').querySelector('h3'));
+      const row=[...list.children].slice(0,2).map(card=>{
+        const media=box(card.querySelector('.knowledge-media'));
+        return [media.height,box(card.querySelector('.knowledge-title')).top,box(card.querySelector('.knowledge-row')).top];
+      });
+      const proposals=[...document.querySelectorAll('.mix-choice')].map(card=>{
+        const media=box(card.querySelector('.knowledge-media'));
+        const {width,height,top}=box(card);
+        return {ratio:media.width/media.height,width,height,top,button:box(card.querySelector('.button')).top};
+      });
+      return {row,gap:heading.top-bar.bottom,pinned:bar.top,proposals};
+    });
+    assert.ok(Math.abs(geometry.pinned)<1 && Math.abs(geometry.gap)<1,JSON.stringify(geometry));
+    const {proposals}=geometry;
+    assert.equal(proposals.length,3);
+    assert.ok(proposals.every(p=>Math.abs(p.ratio-16/9)<.01));
+    for(const key of ['top','width','height','button']) {
+      assert.ok(proposals.every(p=>Math.abs(p[key]-proposals[0][key])<1),width+'px '+JSON.stringify(proposals));
+    }
+    assert.ok(geometry.row[0].every((n,i)=>Math.abs(n-geometry.row[1][i])<1),'Preview, title and footer must align');
+  }
+  await first.evaluate(el=>el.classList.remove('knowledge-square'));
+  await page.locator('.mix-choice .knowledge-title').filter({hasText:'BLOOM.'}).first().click();
+  const dialog=page.locator('dialog.knowledge-detail');
+  await layout(page,'sample detail','.sample-overview');
+  assert.equal(await dialog.locator('.sample-section dl').first().locator('dt').count(),5);
+  assert.ok(await dialog.getByRole('button',{name:'Phối lại 5 thẻ'}).isEnabled());
+  assert.ok(await dialog.locator('details:not([open])').count());
+  await dialog.locator('summary').first().click();
+  assert.ok(await dialog.locator('code').first().isVisible());
+  await dialog.evaluate(el=>el.scrollTop=el.scrollHeight);
+  assert.ok(await dialog.evaluate(el=>Math.abs(el.getBoundingClientRect().top-el.querySelector('.dialog-head').getBoundingClientRect().top)<2));
+  await page.keyboard.press('Escape');
+  console.log('PASS brand, mixed grid, sticky filters and sample hierarchy');
+}
+
 async function exercise(page,base) {
   const visit=async hash=>{
     // A fresh document prevents the previous library scope satisfying the next check.
@@ -121,6 +175,31 @@ async function exercise(page,base) {
   })));
   assert.ok(urls.length>=56 && new Set(urls).size===urls.length);
   console.log('PASS distinct editing previews',urls.length);
+  // PH-UI-001. Graphics scale with the fictional interview still on both surfaces.
+  const interview=page.locator('.knowledge-list article[data-kind="look"]').filter({hasText:'Live Testimonial'});
+  const checkInterview=async container=>{
+    const overlay=container.locator('.interview-graphics');
+    await overlay.waitFor();
+    const fits=await overlay.evaluate(layer=>{
+      const frame=layer.getBoundingClientRect();
+      const name=layer.querySelector('.interview-name').getBoundingClientRect();
+      const caption=layer.querySelector('.interview-subtitle').getBoundingClientRect();
+      return Math.abs(frame.width/frame.height-16/9)<.02 && name.top>frame.top && name.left>frame.left
+        && name.right<frame.left+frame.width*.42 && name.bottom<caption.top
+        && caption.left>frame.left && caption.right<frame.right && caption.bottom<frame.bottom;
+    });
+    assert.ok(fits,'Interview name and subtitle must fit the frame without covering the face');
+  };
+  await interview.scrollIntoViewIfNeeded();
+  await checkInterview(interview);
+  await interview.locator('.knowledge-media').click();
+  await checkInterview(page.locator('.knowledge-detail'));
+  await page.setViewportSize({width:1100,height:600});
+  await checkInterview(page.locator('.knowledge-detail'));
+  await page.keyboard.press('Escape');
+  assert.equal(await cards.locator('.interview-graphics').count(),0);
+  console.log('PASS interview overlay');
+  await libraryLayout(page);
   // PH-UI-001. Test a real portrait source so the video's intrinsic height affects layout.
   await page.locator('.knowledge-list button:has(img[src*="style-sample"])').first().click();
   const video=page.locator('.reference-lightbox-video');
@@ -166,6 +245,9 @@ try {
   const manifest=path.join(root,'projects','demo','bloom','video.json');
   const sample=JSON.parse(fs.readFileSync(manifest,'utf8'));
   fs.writeFileSync(manifest,JSON.stringify({...sample,contentType:'explainer-infographic'}));
+  fs.writeFileSync(path.join(root,'shared/video/style-registry.json'),JSON.stringify({
+    schemaVersion:1,styles:[{ref:'media-forge.live-testimonial@1.0.0',title:'Live Testimonial',family:'live-testimonial',status:'candidate'}]
+  }));
   server=createProductionHouseServer({workspaceRoot:root,...await studioOptions(root),autoSync:false});
   const {port}=await server.listen();
   const site='http://127.0.0.1:'+port;

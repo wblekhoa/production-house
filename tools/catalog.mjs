@@ -11,11 +11,25 @@ import {resolveContained} from '../tooling/production-house/lib/paths.mjs';
 // Workspace consumers pass their learned rows (possibly empty) and include synced sources.
 export function catalog(root,learned=null) {
   const read = rel=>json(resolveContained(root,rel));
+  // The client attaches art and look cards separately. Reserve their names before importing.
+  const includeFeeds=data=>{
+    const existing=[];
+    for(const name of ['art-styles','style-registry']) {
+      const file='shared/video/'+name+'.json';
+      try {
+        const store=trusted(root)?read(file):json(path.join(APP,file));
+        for(const row of store.styles) if(typeof row.title==='string') {
+          existing.push({id:row.id??row.ref,title:row.title,english:row.english});
+        }
+      } catch { /* Optional libraries can be absent in a connected studio. */ }
+    }
+    return mergeStyles(data,undefined,existing);
+  };
   if(trusted(root)) {
     const data=read('shared/video/knowledge.json');
     if(!learned) return data;
     data.items.push(...learned);
-    return mergeStyles(data);
+    return includeFeeds(data);
   }
   const data=json(path.join(APP,'shared/video/knowledge.json'));
   const pending=read('shared/video/references/references.json').pending ?? [];
@@ -75,5 +89,5 @@ export function catalog(root,learned=null) {
     base.sample.keywords=[entry.id,...new Set([...base.sample.keywords,...entry.sample.keywords])].slice(0,40);
     base.card=[base.sample.keep,base.sample.vary,base.sample.test,base.sample.prompt].join('\n');
   }
-  return validateKnowledge(mergeStyles(data));
+  return validateKnowledge(includeFeeds(data));
 }

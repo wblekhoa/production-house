@@ -4,13 +4,15 @@ type: ux
 product: production-house
 title: "Kho làm việc trên máy"
 status: active
-updated: 2026-12-21
+updated: 2026-12-22
 summary: "Lần đầu mở PH, đổi kho, xem mẫu, giữ công thức và rà lịch."
 tags: [area/video, area/publish]
 export: []
 ---
 
 # Kho làm việc trên máy
+
+- **PH-UI-001** · Vào Kỹ thuật, mở Nguồn GitHub và chọn OpenMontage. Bật Có prompt mẫu, mở Product Comparison, kiểm tra prompt gốc rồi chọn Sao chép prompt hoặc Dùng làm mẫu. Thêm một phong cách từ thẻ khác và chọn Phối phong cách. Nguồn có ảnh thật hiện trên lưới, hướng dẫn chữ hiện trong Tra cứu bằng tên.
 
 - **PH-UI-001** · Bật bằng `node ph.mjs sources enable` và mở lại PH. Vào Phong cách, chọn một hoặc nhiều mục ở Nguồn phong cách, tìm theo mã hoặc chất liệu, mở poster để xem công thức rồi chọn Dùng làm mẫu. Thêm thẻ khác để phối. Tải lại trang sau khi đồng bộ. Khi ngoại tuyến, các mục đã tải vẫn xem được.
 
@@ -23,6 +25,12 @@ export: []
 Tên studio hiển thị ngay dưới Production House để phân biệt chế độ chạy. Trên máy tính, mở Tất cả video, Lịch đăng, [Quản lý kênh](channels.md), Hiệu quả nội dung hoặc Phong cách từ thanh bên. Khi nhóm chỉ có hai dự án mẫu hoặc một trong hai, ảnh bìa lớn và nút Khám phá phong cách dẫn thẳng tới thư viện. Các nhóm sản xuất vẫn dùng lưới nhiều cột. Thống kê hiển thị bốn chỉ số riêng, chuyển thành hai cột khi không đủ chiều rộng. Lịch mới trống khi chưa có bài.
 
 Khi thu gọn thanh bên, rê chuột hoặc dùng Tab để đọc tên mục. Nhấn Esc để ẩn nhãn. Trong Tổng quan, biểu tượng, tên và định dạng nằm bên trái. Trạng thái nằm bên phải và tên dài tự xuống dòng. Bàn làm việc, Trao đổi và Quy trình dùng cùng kiểu thẻ phẳng.
+
+Biểu tượng chữ P có nút phát đưa bạn về **Tất cả video**. Khi cuộn thư viện, tên nhóm nằm sát dưới các bộ lọc. Các thẻ gợi ý đặt ảnh ở trên, tên và mô tả ở dưới. Video vuông và phim dọc hiện đủ khung hình.
+
+Mở **BLOOM.** để xem phim và thời lượng cạnh phần mô tả. Dùng **Sao chép prompt** ngay trong phần **Prompt mẫu** hoặc **Phối lại 5 thẻ** ở **Công thức gốc**. Phần **Khi dựng lại** cho biết yếu tố cần giữ, có thể thay và cách kiểm tra. Mở **Thông tin kỹ thuật và đường dẫn cho AI** ở cuối để lấy mã phiên bản và tệp nguồn.
+
+Ảnh bìa Live Testimonial và Live Testimonial Clip là minh họa AI với nhân vật hư cấu. Thẻ tên, vai trò và phụ đề nhấn từ khóa minh họa cách dựng. Tên và lời thoại chỉ xuất hiện trên bìa. Khi bạn dựng phim mới, thư viện vẫn giữ ảnh mẫu để bảo vệ người tham gia phỏng vấn.
 
 Trong Phong cách, chọn **Dùng làm mẫu** để mở trình phối và sửa yêu cầu. Các bộ lọc cho biết lựa chọn hiện tại. Kho chưa có tài liệu hiển thị hướng dẫn bắt đầu. Khi chưa có kênh hoặc bài đăng, từ Hiệu quả nội dung hoặc Lịch đăng có thể mở Quản lý kênh.
 

@@ -133,6 +133,7 @@ export function validateKnowledge(data) {
     if (!Array.isArray(it.tags) || it.tags.some(t => !tagIds.has(t))) throw Error(`Unknown tag on ${it.id}`);
     if (!Array.isArray(it.open) || it.open.length > 6 || !it.open.every(o => str(o, 400))) throw Error(`Invalid links on ${it.id}`);
     if (!str(it.summary ?? '') || (it.card !== undefined && !str(it.card, 20000))) throw Error(`Invalid text on ${it.id}`);
+    if (it.promptText !== undefined && !str(it.promptText,8000)) throw Error('Invalid prompt text');
     if (it.sample !== undefined && !validSample(it)) throw Error('Invalid style sample');
     if (it.kinetic !== undefined && (!kineticPreview(it) || !it.extra || !str(it.extra, 240))) throw Error(`Invalid token cue on ${it.id}`);
     if (it.preview !== undefined && !previewUrl(it.preview)) throw Error(`Invalid preview on ${it.id}`);
@@ -313,8 +314,8 @@ export function searchKnowledge(data, query = '', need = '', kind = '', tag = ''
       const repo = it.open.find(o => o.startsWith('https://github.com/'))?.split('/blob/')[0];
       if ([it.id, it.title, it.card, repo].some(value => normalize(value).includes(phrase))) return true;
     }
-    if (namedTag) return it.tags.includes(namedTag) || normalize([it.title, it.summary, it.useWhen ?? '', it.card ?? ''].join(' ')).includes(phrase);
-    const words = normalize([it.title, it.summary, ...(it.sample ? [it.id,...it.sample.keywords,...it.sample.mix] : []), ...(it.kinetic ? ['Kinetic UI', it.id, it.extra] : []), it.useWhen ?? '', it.card ?? '', ...it.tags.map(t => tagNames.get(t)), ...it.needs.map(n => needNames.get(n))].join(' ')).split(/[^a-z0-9]+/).filter(Boolean);
+    if (namedTag) return it.tags.includes(namedTag) || normalize([it.title, it.summary, it.useWhen ?? '', it.card ?? '', it.promptText ?? '', it.sourceLabel ?? ''].join(' ')).includes(phrase);
+    const words = normalize([it.title, it.summary, it.promptText, it.sourceLabel, it.meta, ...(it.sample ? [it.id,...it.sample.keywords,...it.sample.mix] : []), ...(it.kinetic ? ['Kinetic UI', it.id, it.extra] : []), it.useWhen ?? '', it.card ?? '', ...it.tags.map(t => tagNames.get(t)), ...it.needs.map(n => needNames.get(n))].join(' ')).split(/[^a-z0-9]+/).filter(Boolean);
     return tokens.every(t => words.some(w => w.startsWith(t)));
   });
 }
@@ -405,9 +406,11 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
     });
     wrap.append(menu); return wrap;
   };
-  let generation = 0, data = null, detailDialog = null;
+  let generation = 0, data = null, detailDialog = null, barSize;
   function dispose() {
     generation++;
+    barSize?.disconnect();
+    root.style.removeProperty('--anchor-top');
     closeVideoLightbox(document); if (detailDialog?.open) detailDialog.close();
     if (sidebar) { sidebar.replaceChildren(); sidebar.hidden = true; }
     if (headerControls) { headerControls.replaceChildren(); headerControls.hidden = true; }
@@ -496,23 +499,24 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
     let allFams = false; const moreFams = button('', () => { allFams = !allFams; update(); }, 'knowledge-filter-more'); famGroup.fs.append(moreFams);
     const availability = [];
     if (data.items.some(i => i.sample)) availability.push(['sample','Phim đã dựng']);
-    if (data.items.some(i => i.kind === 'technique' || i.sample)) availability.push(['prompt','Có prompt mẫu']);
+    if (data.items.some(i => i.kind === 'technique' || i.sample || i.promptText)) availability.push(['prompt','Có prompt mẫu']);
     if (scope === 'styles') availability.push(['art','Nghiên cứu hình'],['other','Phong cách khác']);
     const readySel = new Set(ids('ready').filter(id => availability.some(([v]) => v === id)));
     const readyGroup = checkGroup('Tài nguyên',availability,readySel);
-    const readyFor = (it,id) => id === 'sample' ? !!it.sample : id === 'prompt' ? !!it.sample || !!it.promptIndex
+    const readyFor = (it,id) => id === 'sample' ? !!it.sample : id === 'prompt' ? !!it.sample || !!it.promptIndex || !!it.promptText
       : id === 'art' ? it.kind === 'art' : !it.sample && it.kind !== 'art';
-    const traits = new Map(scope === 'styles' ? data.items.map(it => [it, styleTraits(it)]) : []);
+    const traits = new Map(data.items.map(it => [it, scope==='styles'?styleTraits(it):new Set()]));
     const sources = new Map();
     for (const [it,values] of traits) if (it.styleSource) {
       sources.set(it.styleSource,it.sourceLabel);
       values.add(it.styleSource);
     }
-    const facets = sources.size ? [['repo','Nguồn phong cách',[...sources]],...styleFacets] : styleFacets;
-    const styleGroups = (scope === 'styles' ? facets : []).map(([key,legend,entries]) => {
+    const facets = scope==='styles' ? [...styleFacets] : [];
+    if(sources.size) facets.unshift(['repo',scope==='styles'?'Nguồn phong cách':'Nguồn GitHub',[...sources]]);
+    const styleGroups = facets.map(([key,legend,entries]) => {
       const visible = entries.filter(([id]) => data.items.some(it => traits.get(it).has(id)));
       const selected = new Set(ids(key).filter(id => visible.some(([value]) => value === id)));
-      const group = createCheckGroup(document,{legend, entries:visible, selected, open:key==='repo' || !!selected.size, onChange:() => update()});
+      const group = createCheckGroup(document,{legend, entries:visible, selected, open:(key==='repo' && scope==='styles') || !!selected.size, onChange:() => update()});
       return {key,selected,group};
     });
     const inFacets = (i, skip) => styleGroups.every(({key,selected}) =>
@@ -601,7 +605,19 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
     }
     // MF-KNOWLEDGE-004. Suggestions use only the active facets. A mix can span libraries.
     const sampleUrl = (it,as) => '/production-house/style-sample?' + new URLSearchParams({id:it.id,as});
-    function previewImage(box, sources, { playable = false, onQuiet, frames } = {}) {
+    // PH-UI-001. Fictional graphics belong to the sample poster, never to the video or AI prompt.
+    function interviewGraphics(box) {
+      const layer = el('span', undefined, 'interview-graphics');
+      layer.setAttribute('aria-hidden','true');
+      const name = el('span',undefined,'interview-name');
+      name.append(el('span','Học viên'),el('strong','Minh Anh'));
+      const subtitle = el('span',undefined,'interview-subtitle');
+      subtitle.append('Lúc đầu mình ',el('strong','ngại nói'),' lắm.');
+      layer.append(name,subtitle);
+      box.append(layer);
+      box.title = 'Minh họa AI với tên và lời thoại hư cấu';
+    }
+    function previewImage(box, sources, { playable = false, onQuiet, frames, item } = {}) {
       const img = el('img', undefined, 'knowledge-poster');
       img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
       const next = () => {
@@ -624,6 +640,9 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
         if (onQuiet || (sources.length && img.src.includes('/library-cover?'))) {
           if (flatFrame(img)) { next(); return; }
         }
+        if (item && ((item.kind === 'look' && /^media-forge\.live-testimonial(?:@|$)/.test(item.id)) ||
+          (item.kind === 'recipe' && item.id === 'live-testimonial-clip')) &&
+          img.getAttribute('src') === libraryCoverUrl(item.kind, item.id)) interviewGraphics(box);
         if (!frames || !img.src.includes('/reference-media?')) return;
         if (img.naturalWidth !== 1440 || Math.abs(img.naturalHeight - 1708) > 4) return;
         box.classList.add('lesson-strip');
@@ -666,15 +685,27 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
       proposed.append(el('h3', anchor ? 'Bắt đầu từ ' + anchor.title.split(' · ')[0] : 'Gợi ý theo ý tưởng'), list);
       for (const {it,note,role,match} of options) {
         const entry = el('article',undefined,'knowledge-card mix-choice');
-        if(it.styleSource) entry.classList.add('mix-source');
         const preview = button('',() => openDetail(it),'knowledge-media');
         preview.setAttribute('aria-label','Chi tiết ' + it.title);
         const sources = it.sample ? [sampleUrl(it, 'poster')] : coverSources(it, data);
-        if (sources.length) { entry.append(preview); previewImage(preview, sources); }
+        if (sources.length) {
+          entry.append(preview);
+          previewImage(preview, sources, {item:it});
+          // Extend a vertical sample's own colours behind the intact poster.
+          if (it.sample?.format.includes('9:16')) {
+            const poster = preview.querySelector('img');
+            poster.addEventListener('load', () => {
+              const wash = poster.cloneNode();
+              wash.className = 'mix-backdrop';
+              wash.setAttribute('aria-hidden', 'true');
+              preview.append(wash);
+            }, {once:true});
+          }
+        }
         const label = it.sample ? 'Phim đã dựng · ' + it.sample.format.split(' · ')[0] : role + (match ? ' · ' + match : '');
         const title = button(it.title.split(' · ')[0],() => openDetail(it),'knowledge-title');
         const info = el('div',undefined,'knowledge-head');
-        info.append(el('span',label,'muted'),title);
+        info.append(title,el('span',label,'muted'));
         const withBase = anchor && anchor !== it && !it.sample;
         const use = button(withBase ? 'Phối với ' + anchor.title.split(' · ')[0] : 'Dùng làm mẫu',
           () => useItems(withBase ? [anchor,it] : [it]), it.sample ? 'button primary' : 'button');
@@ -761,7 +792,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
         if (value) { it.promptIndex = normalize(it.title + ' ' + value); total++; }
       }
       indexed = true; reading = false;
-      promptStatus.textContent = total ? '' : 'Thiếu dữ liệu prompt. Tải lại để thử lại.';
+      promptStatus.textContent = total || data.items.some(it=>it.promptText) ? '' : 'Thiếu dữ liệu prompt. Tải lại để thử lại.';
       update();
     }
     function update() {
@@ -951,7 +982,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
             box.addEventListener('click', () => openDetail(it));
           }
           a.append(box);
-          previewImage(box, sources, { frames: it.kind === 'practice' && lessonFrames.get(it.id) });
+          previewImage(box, sources, { item: it, frames: it.kind === 'practice' && lessonFrames.get(it.id) });
         }
       }
       // 2. what it is: title, then one quiet meta line (the group heading already names the store)
@@ -959,27 +990,49 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
       // the title opens the whole card in place (every tag, the full text, paths and study card); the list stays put
       // the list shows only what a person scans (owner 2026-11-10: tối giản); ids, notes and paths are in the detail,
       // whose dialog heading is the title
-      if (full) head.append(el('p', `${it.sample ? 'Phim mẫu đã dựng' : kindName(it.kind)} · ${it.meta ?? it.id}`, 'knowledge-meta'));
+      if (full) head.append(el('p', it.sample ? it.sample.format : `${kindName(it.kind)} · ${it.meta ?? it.id}`, 'knowledge-meta'));
       else { const h4 = el('h4'), t = button(it.title, () => openDetail(it), 'knowledge-title'); t.setAttribute('aria-haspopup', 'dialog'); h4.append(t); head.append(h4); }
-      a.append(head);
+      const overview = full && it.sample ? el('div',undefined,'sample-overview') : a;
+      if (overview !== a) {
+        const intro = el('div',undefined,'sample-intro');
+        const media = a.querySelector('.knowledge-media');
+        if (media) intro.append(media);
+        intro.append(overview);
+        a.append(intro);
+      }
+      overview.append(head);
       // the list card is title + one tag (owner 2026-11-10: "bỏ luôn mô tả… chỉ để lại 1 tag chính kèm '+'"); the rest is in the detail
       if (full && motion) a.append(el('p', it.extra, 'knowledge-summary'));
-      if (full && it.summary) a.append(el('p', it.summary, 'knowledge-summary'));
-      if (full && it.useWhen) { const p = el('p', undefined, 'knowledge-note'); p.append(el('strong', 'Dùng khi '), it.useWhen); p.title = it.useWhen; a.append(p); }
-      if (full && (isStyle(it) || it.kind === 'technique' || it.kind === 'move')) {
+      if (full && it.summary) overview.append(el('p', it.summary, 'knowledge-summary'));
+      if (full && it.useWhen) { const p = el('p', undefined, 'knowledge-note'); p.append(el('strong', 'Dùng khi '), it.useWhen); p.title = it.useWhen; overview.append(p); }
+      if (full && (isStyle(it) || it.kind === 'technique' || it.kind === 'move' || it.styleSource)) {
         const actions = el('div',undefined,'knowledge-actions'), status = el('span','','muted');
         status.setAttribute('role','status');
         actions.append(button('Dùng làm mẫu', () => useItems([it]), 'button primary'));
         if (it.sample) {
-          a.append(el('p',it.sample.format,'muted'),el('pre',it.sample.prompt,'knowledge-card-text'));
-          actions.append(button('Sao chép prompt', () => copyText(it.sample.prompt, t => {status.textContent = t;})));
+          overview.append(actions);
+          const section = (name, content, action) => {
+            const block = el('section',undefined,'sample-section');
+            const header = el('div',undefined,'sample-heading');
+            header.append(el('h3',name));
+            if (action) header.append(action);
+            block.append(header,content);
+            a.append(block);
+          };
+          const field = (dl,label,value) => dl.append(el('dt',label),el('dd',value));
+          const copy = button('Sao chép prompt', () => {
+            copy.after(status);
+            copyText(it.sample.prompt, t => {status.textContent = t;});
+          });
+          section('Prompt mẫu',el('pre',it.sample.prompt,'knowledge-card-text'),copy);
+          copy.after(status);
           const recipe = it.sample.ingredients ?? [];
           if (recipe.length) {
-            const listing = el('div',undefined,'knowledge-fold');
-            listing.append(el('strong','Công thức gốc'));
+            const listing = el('dl');
             const restore = button('Phối lại ' + recipe.length + ' thẻ', () => {
               // Never replace a different mix or discard a draft silently.
               if ([...basket.keys()].some(k => !recipe.some(r => r.key === k))) {
+                restore.after(status);
                 status.textContent = 'Giỏ có thẻ khác. Hãy sao chép bản nháp và bỏ chọn trong giỏ trước khi phối lại.';
                 return;
               }
@@ -994,16 +1047,21 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
             for (const {role,key} of recipe) {
               const source = inventory.get(key);
               if (!source) restore.disabled = true;
-              listing.append(el('p',role + ' · ' + (source?.title ?? 'Thiếu thẻ ' + key)));
+              field(listing,role,source?.title ?? 'Thiếu thẻ ' + key);
             }
-            a.append(listing); actions.append(restore);
+            section('Công thức gốc',listing,restore);
           }
-          a.append(actions, status);
+          const guide = el('dl');
           for (const [label,text] of [['Giữ lại',it.sample.keep],['Có thể đổi',it.sample.vary],['Kiểm tra',it.sample.test]]) {
-            const line = el('p'); line.append(el('strong',label + ' · '),text); a.append(line);
+            if (text) field(guide,label,text);
           }
-          if (it.sample.mix.length) a.append(el('p',it.sample.mix.join(' + '),'muted'));
-          if (it.sample.sha256) a.append(el('p','Phiên bản · ' + it.sample.sha256.slice(0,12),'muted'));
+          if (guide.childElementCount) section('Khi dựng lại',guide);
+        } else if(it.promptText) {
+          const d=el('details',undefined,'knowledge-fold');
+          d.open=true;
+          d.append(el('summary','Prompt gốc · '+it.sourceLabel),el('pre',it.promptText,'knowledge-card-text'));
+          actions.append(button('Sao chép prompt',()=>copyText(it.promptText,t=>{status.textContent=t;})));
+          a.append(actions,status,d);
         } else a.append(actions);
       }
       if (full && it.kind === 'technique' && !it.sourceOnly) {
@@ -1029,7 +1087,13 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
       labels.slice(0, shown).forEach(([t, cls]) => chips.append(chip(t, cls)));
       if (labels.length > shown) { const more = el('span', `+${labels.length - shown}`, 'knowledge-tag'); more.title = labels.slice(shown).map(([t]) => t).join(' · '); chips.append(more); }
       if (full && it.autoTags) { const auto = el('span', 'tự gắn', 'knowledge-auto'); auto.title = 'Tag đoán theo từ khóa, chưa được duyệt'; chips.append(auto); }
-      if (full && chips.children.length) a.append(chips);
+      if (full && chips.children.length) {
+        if (it.sample) {
+          const tags = el('section',undefined,'sample-section');
+          tags.append(el('h3','Chủ đề và kỹ thuật'),chips);
+          a.append(tags);
+        } else a.append(chips);
+      }
       // 4. where to go. In the list: icon links (full page in PH, the source outside) and one icon that copies what the
       // AI needs (id + file paths), on the label row. In the detail: the same links as text, paths and the study card unfolded.
       const links = [], paths = [];
@@ -1062,7 +1126,20 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
       const foot = el('div', undefined, 'knowledge-foot');
       const actions = el('div', undefined, 'knowledge-actions'); links.forEach(to => actions.append(linkEl(to)));
       if (actions.children.length) foot.append(actions);
-      if (paths.length) { const d = el('details', undefined, 'knowledge-fold'); d.open = true; const ul = el('ul'); paths.forEach(x => { const li = el('li'); li.append(el('code', x)); ul.append(li); }); d.append(el('summary', `Đường dẫn cho AI · ${paths.length}`), ul); foot.append(d); }
+      if (it.sample || paths.length) {
+        const d = el('details', undefined, 'knowledge-fold');
+        d.open = !it.sample;
+        d.append(el('summary', it.sample ? 'Thông tin kỹ thuật và đường dẫn cho AI' : `Đường dẫn cho AI · ${paths.length}`));
+        if (it.sample) {
+          d.append(el('p','Phim mẫu đã dựng · ' + (it.meta ?? it.id)));
+          if (it.sample.mix.length) d.append(el('p',it.sample.mix.join(' + ')));
+          if (it.sample.sha256) d.append(el('p','Phiên bản · ' + it.sample.sha256.slice(0,12)));
+        }
+        const ul = el('ul');
+        paths.forEach(x => { const li = el('li'); li.append(el('code', x)); ul.append(li); });
+        if (paths.length) d.append(ul);
+        foot.append(d);
+      }
       if (it.card && !it.sample) { const d = el('details', undefined, 'knowledge-fold'); d.open = true; d.append(el('summary', it.sourceLabel ? 'Tư liệu từ ' + it.sourceLabel : 'Thẻ phân tích (lời của studio)'), el('pre', it.card, 'knowledge-card-text')); foot.append(d); }
       if (foot.children.length) { const dot = el('div', undefined, 'knowledge-divider'); dot.setAttribute('aria-hidden', 'true'); a.append(dot, foot); }
       return a;
@@ -1083,6 +1160,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
       const head = el('div', undefined, 'dialog-head'); head.append(title, button('Đóng', () => detailDialog.close()));
       detailDialog.replaceChildren(head, card(it, true));
       if (!detailDialog.open) detailDialog.showModal();
+      detailDialog.scrollTop = 0;
     }
     search.addEventListener('input', update);
     if (headerControls) { headerControls.hidden = false; headerControls.append(search, count); } else root.append(search, count);
@@ -1094,6 +1172,11 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
     const intro=libraryHead(scope ? KNOWLEDGE_SCOPES[scope].title : 'Tìm trong thư viện',badge,hint);
     intro.querySelector('.ph-card-head').append(tools);
     root.append(intro, ...missing, bar, editor, proposed, results, basketBar); update(); syncBasket();
+    // PH-UI-001. The filter chips wrap as counts, fonts or the sidebar change.
+    barSize = new ResizeObserver(() => {
+      if (bar.isConnected) root.style.setProperty('--anchor-top', bar.getBoundingClientRect().height + 'px');
+    });
+    barSize.observe(bar, {box:'border-box'});
   }
   return { show, dispose };
 }

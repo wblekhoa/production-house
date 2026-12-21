@@ -81,18 +81,99 @@ test('No automatic network until enabled. Fresh feeds skip, expired feeds refres
   const refresh=async id=>{calls.push(id);if(id!==mg)throw Error('offline');return refreshSource(id,dir,fixture(mgFiles([film])).fetch);};
   await syncStyles('due',dir,refresh);
   assert.equal(calls.length,0);
+  const n=sourceStatus(dir).sources.length;
+  assert.ok(n>=3);
   const enabled=await syncStyles('enable',dir,refresh);
-  assert.equal(enabled.errors.length,2);
-  assert.equal(calls.length,3);
+  assert.equal(enabled.errors.length,n-1);
+  assert.equal(calls.length,n);
   await syncStyles('due',dir,refresh);
-  assert.equal(calls.length,5);
+  assert.equal(calls.length,2*n-1);
   const file=path.join(dir,mg+'.json');
   fs.writeFileSync(file,JSON.stringify({...JSON.parse(fs.readFileSync(file)),checked:1}));
   await syncStyles('due',dir,refresh);
-  assert.equal(calls.length,8);
+  assert.equal(calls.length,3*n-1);
   await syncStyles('disable',dir,refresh);
   await syncStyles('due',dir,refresh);
-  assert.equal(calls.length,8);
+  assert.equal(calls.length,3*n-1);
   assert.equal(sourceStatus(dir).auto,false);
   assert.equal(mergeStyles(data(),dir).items.length,1);
+});
+
+// PH-UI-001. Names, aliases, Git links and original prompt bodies are separate collision cases.
+function snapshot(dir,source,rows) {
+  fs.writeFileSync(path.join(dir,source+'.json'),JSON.stringify({ref:'b'.repeat(40),checked:1,
+    rows:rows.map(r=>({kind:'move',name:r.key,job:'graphics',group:'Demo',summary:'An example',
+      file:'examples/'+r.key+'.md',...r}))}));
+}
+test('Merged feeds preserve existing material, skip duplicate names and bodies and separate sound from visuals',()=>{
+  const dir=temp();
+  snapshot(dir,'motion-skills',[
+    {key:'analog',name:'Lens-Flare'}, {key:'linked'}, {key:'a',name:'Test One'},
+    {key:'another',name:'Picture',job:'sound'}, {key:'repeat',name:'Test one'},
+    {key:'p1',kind:'recipe',prompt:'Try A.'},{key:'p2',kind:'recipe',prompt:'try   a'},
+    {key:'p3',name:'Image prompt',kind:'recipe',prompt:'Saved prompt.'},
+    {key:'style',kind:'style',name:'Blue Glass',job:'material'}
+  ]);
+  const originals=[
+    {id:'flare',title:'Lens flare'},
+    {id:'link',title:'Original',open:['https://github.com/iart-ai/motion-skills/tree/main/examples/linked.md']},
+    {id:'picture',title:'Picture',kind:'style',sample:{prompt:'Saved prompt'}}
+  ];
+  const reserved=[{id:'glass',title:'Kính xanh',english:'Blue glass'}];
+  const d={...data(),items:structuredClone(originals)};
+  mergeStyles(d,dir,reserved);
+  assert.deepEqual(d.items.slice(0,3),originals);
+  assert.deepEqual(d.items.slice(3).map(x=>x.id),['motion-skills-a','motion-skills-another','motion-skills-p1']);
+  assert.deepEqual(d.feedStats,[{source:'motion-skills',total:9,added:3,duplicates:6,overLimit:0}]);
+  mergeStyles(d,dir,reserved);
+  assert.equal(d.items.length,6);
+  assert.equal(d.feedStats[0].added,0);
+});
+test('Real prompt samples stay searchable and quoted in a mix, with a direct link to the upstream file',async()=>{
+  const dir=temp();
+  const file='skills/.system/imagegen/references/sample-prompts.md';
+  const content='### Product\n```\nShow the ocean beside the package.\n```\n### Food\n```\nTry an overhead shot.\n```';
+  await refreshSource('openai-skills',dir,fixture({[file]:Buffer.from(content)}).fetch);
+  const d=mergeStyles(data(),dir);
+  assert.equal(d.items.length,2);
+  const [it]=searchKnowledge(d,'ocean');
+  assert.equal(it.id,'openai-skills-product');
+  assert.ok(it.open[0].endsWith('/'+file));
+  assert.equal(it.promptText,'Show the ocean beside the package.');
+  assert.match(composePrompt([{it,role:'Tham khảo'}],'Pack').text,/> Show the ocean/);
+  const empty=fixture({[file]:Buffer.from('No samples here')});
+  await assert.rejects(refreshSource('openai-skills',dir,empty.fetch));
+  assert.deepEqual(mergeStyles(data(),dir).items,d.items);
+});
+test('Registry references must be public and included in the same Git tree',async()=>{
+  const dir=temp();
+  const item={name:'ripple',title:'Ripple',description:'A UI click.',files:[{path:'components/ripple.tsx'}]};
+  const registry={items:[item,{...item,name:'locked'}]};
+  await refreshSource('snapcn',dir,fixture({'public/r/registry.json':Buffer.from(JSON.stringify(registry)),
+    'public/r/ripple.json':Buffer.from('{}'),'components/ripple.tsx':Buffer.from('not executable')}).fetch);
+  assert.deepEqual(mergeStyles(data(),dir).items.map(i=>i.id),['snapcn-ripple']);
+  snapshot(dir,'snapcn',[{key:'invalid',file:'../local'}]);
+  assert.equal(mergeStyles(data(),dir).items.length,0);
+});
+test('New entries cannot displace a full local library',()=>{
+  const dir=temp();
+  snapshot(dir,'earshot',[{key:'new'}]);
+  const d={...data(),items:Array.from({length:5000},(_,id)=>({id:String(id),title:'Item '+id}))};
+  mergeStyles(d,dir);
+  assert.equal(d.items.length,5000);
+  assert.equal(d.feedStats[0].overLimit,1);
+});
+
+test('Named tag searches include original prompts and mixes quote their content only once',()=>{
+  const library=data();
+  library.tags.push({id:'camera',label:'Camera'});
+  const it={kind:'recipe',id:'test-prompt',title:'Editorial',tags:[],needs:[],open:[],
+    sourceLabel:'Demo',styleSource:'demo',summary:'Float the camera',promptText:'Float the camera above a table.\nHold.'};
+  library.items.push(it);
+  assert.deepEqual(searchKnowledge(library,'camera',[], '',[], true),[it]);
+  const {text}=composePrompt([{it,role:'Camera'}],'Demo');
+  assert.equal(text.split('Float the camera').length,2);
+  assert.ok(text.includes('> Float the camera above a table.\n> Hold.'));
+  const custom=composePrompt([{it,role:'Camera',note:'Close up.'}],'Demo');
+  assert.ok(custom.text.includes('Close up.')&&!custom.text.includes(it.summary));
 });

@@ -4,7 +4,7 @@ type: logic
 product: production-house
 title: "Tách dữ liệu và tích hợp"
 status: active
-updated: 2026-12-21
+updated: 2026-12-22
 summary: "Ranh giới dữ liệu, quyền chạy công cụ, nhận diện phim và bằng chứng lịch."
 tags: [area/video, area/publish]
 export: []
@@ -42,14 +42,43 @@ Nhãn nổi của thanh bên dùng chung một phần tử bên ngoài vùng cu�
 
 **PH-UI-001 · Live** · `tools/check-ui.mjs` chạy Chrome với kho mẫu tạm, kiểm tra hai độ rộng, khoảng cách trạng thái, nhãn khi dùng bàn phím, phối mẫu và các kiểu kết nối kênh. Chỉ cho phép yêu cầu đọc tới máy chủ thử nghiệm.
 
+**PH-UI-001 · Live** · Trong thư viện, khung xem trước chung dùng tỷ lệ 16:9, căn giữa và giữ đủ ảnh. Nhóm dọc riêng và trình phát giữ tỷ lệ gốc. Vị trí ghim tiêu đề nhóm lấy từ chiều cao thực của thanh lọc, kể cả khi xuống dòng hoặc ẩn. Chi tiết phim mẫu giữ tiêu đề khi cuộn, tách prompt, công thức và hướng dẫn. Thanh bên và tab trình duyệt dùng chung tệp SVG của PH theo bảng màu WAVE. Liên kết lấy tên từ chữ cạnh logo. Kiểm tra bằng `tools/check-ui.mjs`.
+
 **PH-UI-001 · Live** · WAVE Card 2.4.1 dùng viền trên 1 px ở thân thẻ khi có văn bản. Nhóm gợi ý có mô tả dùng `data-card-text`, thông báo chờ dùng `role="status"`. Kiểm tra bằng `tools/check-ui.mjs` trên gợi ý, thông tin phiên bản và video.
 
 **PH-UI-001 · Live** · `tooling/production-house/server/thumbnail-art.mjs` khai báo minh họa theo loại và mã, trả danh sách qua `library-covers.json`. Khi bổ sung phong cách, kiểm tra chủ thể ở chiều rộng 300 px. Chỉ dùng minh họa khi thiếu ảnh phù hợp. Kiểm tra cả khung ngang và dọc. Tuyến `thumbnail.svg` chỉ chọn hình có sẵn, không đọc đường dẫn từ tham số. Ảnh thật của studio thuộc kho riêng.
 
 `tooling/production-house/projector/knowledge-library.mjs` dùng chung thứ tự chọn ảnh cho thẻ, gợi ý phối và chi tiết. Ảnh gốc, poster phim hoặc demo và khung hình liên kết đứng trước minh họa. Khung mở đầu gần như đơn sắc của video liên kết có thể dùng minh họa thay thế. Prompt có độ lệch chuẩn độ sáng dưới 10 trên thang 255 ở cỡ 48 × 27 px chuyển sang tra cứu gọn khi ảnh tải xong. Phép đo này chỉ phát hiện ảnh gần như đồng màu. Kiểm tra bằng `npm test` và `npm run test:ui` trên kho mẫu.
 
+**PH-UI-001 · Live** · Máy chủ dùng ảnh phỏng vấn do AI tạo trong `projector/live-testimonial.webp` cho các phiên bản Live Testimonial và công thức Live Testimonial Clip. Bỏ qua video liên kết khi chọn bìa, kể cả khi ảnh mẫu bị thiếu. Lớp minh họa gồm nhãn, thẻ tên và phụ đề theo tỷ lệ ảnh. Chỉ hiển thị khi ảnh phỏng vấn tải thành công. Kiểm tra vị trí chữ trong thẻ và hộp thoại bằng `tools/check-ui.mjs`. `smoke.test.mjs` kiểm tra nội dung ảnh trả về và việc không tạo bộ nhớ đệm khung hình. `tools/verify-repo.mjs` kiểm tra đúng mã SHA-256 của ảnh.
+
 **PH-UI-001 · Live** · Kinh nghiệm lấy ba khung từ bảng ảnh 6 × 4 của video liên kết nếu đã chọn được khung phù hợp. Với tài liệu thiếu hình, dùng sơ đồ trong `tooling/production-house/server/lesson-art.mjs`. Trình phát chung giới hạn cả hai chiều theo vùng còn lại dưới tiêu đề, căn giữa và giữ nguyên tỷ lệ. Kiểm tra trong `smoke.test.mjs` và `tools/check-ui.mjs`.
 
 **PH-UI-001 · Live** · `tools/capture-repo-covers.mjs` đọc danh sách nguồn và khung hình trong `shared/video/repo-covers.json` khi người dùng chạy lệnh. Với kho có ảnh trong README, ưu tiên khung mô tả rõ công cụ ở kích thước thẻ. Nếu chỉ có chữ, có thể dùng thẻ chia sẻ của GitHub. Mở Kinh nghiệm không tự tải ảnh bên ngoài. `tooling/production-house/server/repo-covers.mjs` chỉ phục vụ JPEG đã lưu trên máy theo mã nguồn đã khai báo. Giao diện so khớp mã tài nguyên và đường dẫn repo, chuyển về minh họa khi thiếu ảnh. Kiểm tra bằng `smoke.test.mjs` và `tools/check-ui.mjs`.
 
 **PH-UI-001 · Live** · `tools/style-sources.mjs` đọc cây Git theo HEAD từng nguồn được hỗ trợ, tải các tệp theo cùng phiên bản và so mã Git từng tệp. Chỉ phân tích dữ liệu, kể cả mảng JSON của MG. Ghi nguyên tử theo từng nguồn sau khi kiểm tra mã, liên kết và ảnh. Nguồn lỗi giữ bản trước. Mặc định tắt, `sources enable` bật kiểm tra lúc mở máy chủ và mỗi giờ cho nguồn đã quá 24 giờ. `sources sync` chạy một lần. Kho có mã trùng được bảo toàn. Lemo ghép theo mã và đường dẫn repo. Kiểm chứng bằng `test/style-sources.test.mjs` và `npm run test:ui`.
+
+<a id="nguon-github"></a>
+
+### Nguồn GitHub
+
+**PH-UI-001 · Live** · `tools/repo-feeds.mjs` và `tools/style-sources.mjs` đọc các phần đã chọn từ những repo trong `shared/video/repo-covers.json`. Kiểm tra bằng `test/style-sources.test.mjs`, `node ph.mjs sources sync`, `node ph.mjs style list --sources --stats` và `npm run test:ui`. Dữ liệu mẫu dưới đây là phạm vi tích hợp, số lượng thực lấy theo phiên bản đang lưu.
+
+| Kho | Dữ liệu nhận |
+|---|---|
+| C++ 3D Styles, Lemo Opuscar, MG Styles | Ba danh mục gốc, poster và liên kết. Prompt MG gắn vào chính thẻ phim. |
+| DirectorSKILL | Phong cách đạo diễn từ chỉ mục và mẫu khung hình, chuyển động từ tệp mẫu. |
+| OpenAI Skills, OpenMontage | Mẫu ảnh, brief sản xuất, ví dụ video và phong cách. Đọc một bản của hướng dẫn có nhiều bản sao. |
+| Everything AI Filmmaking, REA Video | Quy trình đạo diễn và phân tích cảnh có storyboard. |
+| Video Shotcraft, Open Design | Thẻ cú máy và phim motion mẫu. Dùng poster trong repo nếu có. |
+| Three.js, Spark, ManimGL | Ví dụ WebGL, Gaussian splatting và cảnh toán học. Giữ liên kết tới mã nguồn. |
+| Blender Skills, Taste Skill | Hình ảnh 3D, kỹ thuật, hiệu ứng và mở cảnh chọn từ chỉ mục. |
+| iArt Motion Skills, LottieFiles, Motionmaxxing | Chuyển động, nhịp, chữ, phản hồi và chuyển cảnh. |
+| Remotion, Snapcn, HyperFrames | Hướng dẫn dựng, thành phần UI có tệp công khai và danh mục khối HTML. |
+| Earshot | Công thức âm thanh theo lớp, không tải mẫu âm thanh. |
+
+**Bảy kho tiếp tục tra cứu tại nguồn** trong đợt rà soát 29 repo. Codex và OpenAI Plugins chủ yếu phục vụ vận hành hoặc đóng gói tích hợp có sẵn. Blender MCP và Sculta cần môi trường dựng hình. ComfyUI có workflow kèm yêu cầu model và node riêng. Motion và GSAP là thư viện chạy animation, các ví dụ rời chưa được ánh xạ thành thẻ hướng dẫn. Giữ liên kết gốc để tra cứu.
+
+**Tránh lặp**. Kho hiện tại, phim đã học, registry, bộ art và ba danh mục gốc được xét trước 19 nguồn bổ sung. So mã, tên chuẩn hóa theo công dụng, liên kết GitHub bỏ phiên bản đối với tệp một mục, prompt và mô tả đủ dài. Các mục cùng tệp vẫn có thể là những công thức khác nhau. Tên hiệu ứng âm thanh có thể giống tên hiệu ứng hình. Phương pháp này không nhận ra mọi cách diễn đạt đồng nghĩa. Không ghi ngược vào kho riêng. Chỉ mục chính giới hạn 5.000 thẻ, trường `overLimit` báo phần chưa đưa vào. Xem `sources status` để biết số mục gốc trước khi lọc.
+
+**Dữ liệu ngoài**. Mỗi lần đồng bộ đọc tệp theo phiên bản cụ thể. Không chạy JavaScript, Python, plugin hoặc lệnh trong prompt của repo. Bản lỗi không thay bản hợp lệ. Kiểm tra điều kiện sử dụng của từng dự án khi dùng tư liệu.

@@ -69,7 +69,7 @@ Có sẵn giao diện desktop chạy qua trình duyệt, quản lý dự án, ki
 
 Bản mới không mang theo tài khoản, lịch thật, media khách hàng hay bộ sưu tập riêng của studio. Render 3D cần công cụ bổ sung. Mở **Quản lý kênh** để nhập CSV, lập lịch và lấy đề bài cho AI. Tùy chọn kết nối YouTube để đọc số liệu và Buffer để theo dõi, đặt lịch, đối chiếu trạng thái. Mỗi người tự cấp quyền riêng. Xem [hướng dẫn AI và render thử](docs/AI.md), [cách kết nối và ví dụ nhập liệu](docs/COMMUNICATIONS.md) và [cấu trúc dữ liệu](docs/product/logic/workspace.md).
 
-## Đồng bộ phong cách từ GitHub
+## Đồng bộ phong cách, kỹ thuật và prompt từ GitHub
 
 Nhờ AI “Bật đồng bộ phong cách, tìm mẫu đất sét và thử phối với POP.” hoặc chạy lệnh dưới đây. Cần mạng cho lần tải đầu tiên.
 
@@ -84,6 +84,21 @@ Mở lại PH, vào **Thư viện → Phong cách → Nguồn phong cách**. Ch�
 - `node ph.mjs sources disable` tắt tự cập nhật và giữ các ảnh đã tải.
 
 Tự cập nhật mặc định tắt. Khi đã bật, PH kiểm tra nguồn đến hạn sau 24 giờ lúc mở máy chủ và mỗi giờ trong lúc chạy. PH đọc danh mục và poster công khai, giữ bản hợp lệ gần nhất nếu mất mạng. Dữ liệu này dùng chung cho các bản cài của cùng tài khoản máy tại `~/.cache/production-house/style-sources/`. PH không tải phim hay chạy mã của các repo. Kiểm tra điều kiện sử dụng tại nguồn trước khi phát hành.
+
+### Tra cứu và phối nhiều nguồn
+
+Trong **Kỹ thuật → Nguồn GitHub**, chọn một hoặc nhiều repo. Bật **Có prompt mẫu** để tìm theo nội dung prompt. Mở thẻ để sao chép bản gốc hoặc bấm **Dùng làm mẫu** để phối. Trong **Phong cách**, dùng bộ lọc **Nguồn phong cách**. Thẻ chỉ có hướng dẫn chữ được liệt kê trong **Tra cứu bằng tên**.
+
+Ví dụ, nhờ AI “Dùng POP. làm mẫu chính, lấy bố cục so sánh sản phẩm từ OpenMontage, chọn một chuyển cảnh từ Video Shotcraft và tìm hiệu ứng âm thanh phù hợp.” AI có thể tra cứu như sau.
+
+```sh
+node ph.mjs style list --sources --prompts
+node ph.mjs find "product comparison"
+node ph.mjs style show directorskill-video-text-to-video
+node ph.mjs style mix "So sánh hai sản phẩm" POP. recipe:openmontage-product-comparison
+```
+
+Xem [danh sách nguồn và quy tắc tránh trùng](docs/product/logic/workspace.md#nguon-github). `node ph.mjs style list --sources --stats` cho biết từng nguồn bổ sung có bao nhiêu mục mới, trùng hoặc vượt giới hạn. Số lượng có thể khác nhau giữa các kho cá nhân.
 
 ## Ảnh repo trong Kinh nghiệm
 

@@ -12,6 +12,8 @@ export: []
 
 # Quyết định kiến trúc
 
+**2026-12-21** · Tích hợp kỹ thuật và prompt qua cùng cơ chế đồng bộ phong cách. Ưu tiên dữ liệu đang có trong kho và ghép lúc đọc. Mỗi nguồn có bộ đọc giới hạn ở phần đã rà soát. Thư viện hiển thị ảnh có nguồn, mục chỉ có chữ nằm ở danh sách tra cứu. Có thể ngừng cập nhật bằng `sources disable`.
+
 **2026-12-21** · Thư viện phong cách dùng bộ đọc riêng cho từng nguồn công khai theo yêu cầu đồng bộ của người dùng. Kho mã chỉ giữ bộ đọc và danh sách nguồn. Dữ liệu tải về ở bộ nhớ đệm của tài khoản máy, độc lập với dự án cá nhân. Có thể tắt kiểm tra mạng bằng `sources disable`.
 
 **2026-12-21** · Bắt đầu lịch sử Git mới bằng danh sách tệp được rà soát. Tách thư mục dữ liệu để cập nhật ứng dụng mà không phải đồng bộ media, thông tin tài khoản hoặc lịch sử cá nhân. Chỉ các công cụ video tùy chọn còn cần bản cài tương thích.
