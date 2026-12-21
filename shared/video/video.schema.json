@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://media-forge.local/schemas/video-v2.json",
+  "title": "media-forge video manifest v2",
+  "type": "object",
+  "additionalProperties": true,
+  "properties": {
+    "schemaVersion": { "const": 2 },
+    "slug": { "type": "string", "minLength": 1 },
+    "title": { "type": "string" },
+    "engine": { "enum": ["hyperframes", "remotion", "external"] },
+    "contentType": {
+      "enum": ["product-onboarding", "design-tutorial", "concept-explainer", "social-story", "brand-motion", "legacy"]
+    },
+    "format": { "$ref": "#/$defs/format" },
+    "language": { "enum": ["vi", "en"] },
+    "voiceRef": { "type": "string" },
+    "status": {
+      "enum": ["planning", "draft", "draft-review", "review", "approved", "rendered", "published", "rendered-legacy", "archived"]
+    },
+    "styleRef": { "$ref": "#/$defs/versionedRef" },
+    "conceptBoardRef": { "$ref": "#/$defs/versionedRef" },
+    "recipeRef": { "type": "string", "pattern": "^media-forge\\.recipe\\.[a-z0-9-]+@\\d+\\.\\d+\\.\\d+$", "description": "Recipe from shared/video/recipe-registry.json (kind of video for a purpose)." },
+    "briefRef": { "type": "string", "description": "Path (relative to the video folder) of the intake brief, e.g. source/brief.json." },
+    "composition": { "type": "string", "minLength": 1 },
+    "renderProfile": { "$ref": "#/$defs/renderProfile" },
+    "master": { "type": "string", "pattern": "^output/.+\\.mp4$" },
+    "primaryVariant": { "type": "string", "pattern": "^(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?(vi|en)-(9x16|1x1|16x9)$" },
+    "variants": {
+      "type": "object",
+      "propertyNames": { "pattern": "^(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?(vi|en)-(9x16|1x1|16x9)$" },
+      "additionalProperties": { "$ref": "#/$defs/variant" }
+    },
+    "qa": { "$ref": "#/$defs/qa" }
+  },
+  "required": ["schemaVersion", "slug", "engine", "format", "status"],
+  "$defs": {
+    "format": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "w": { "type": "integer", "minimum": 1 },
+        "h": { "type": "integer", "minimum": 1 },
+        "fps": { "type": "number", "exclusiveMinimum": 0 },
+        "ratio": { "enum": ["9:16", "1:1", "16:9"] }
+      },
+      "required": ["w", "h", "fps", "ratio"]
+    },
+    "renderProfile": {
+      "enum": ["draft", "review", "master-ui", "master-general"]
+    },
+    "versionedRef": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*@[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "qa": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "baselinePolicy": {
+          "enum": ["existing-master", "new-project"],
+          "description": "Use new-project only when no production master exists; candidate media and audio gates remain mandatory."
+        },
+        "captionZone": {
+          "type": "array",
+          "prefixItems": [
+            { "type": "number", "minimum": 0, "maximum": 1 },
+            { "type": "number", "minimum": 0, "maximum": 1 },
+            { "type": "number", "minimum": 0, "maximum": 1 },
+            { "type": "number", "minimum": 0, "maximum": 1 }
+          ],
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "reviewTimestamps": {
+          "type": "array",
+          "items": { "type": "number", "minimum": 0 },
+          "minItems": 5
+        },
+        "staticTimestamps": {
+          "type": "array",
+          "items": { "type": "number", "minimum": 0 }
+        }
+      }
+    },
+    "variant": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "language": { "enum": ["vi", "en"] },
+        "format": { "$ref": "#/$defs/format" },
+        "styleRef": { "$ref": "#/$defs/versionedRef" },
+        "conceptBoardRef": { "$ref": "#/$defs/versionedRef" },
+        "voiceRef": { "type": "string" },
+        "composition": { "type": "string", "minLength": 1 },
+        "renderProfile": { "$ref": "#/$defs/renderProfile" },
+        "master": { "type": "string", "pattern": "^output/.+\\.mp4$" },
+        "qa": { "$ref": "#/$defs/qa" }
+      },
+      "required": ["language", "format", "composition", "master"]
+    }
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "needs": [
+    {
+      "id": "product-feature",
+      "label": "Giới thiệu tính năng sản phẩm",
+      "need": "Ra mắt hoặc giới thiệu app: mỗi lợi ích một từ khoá, kèm mảnh UI đang được dùng.",
+      "match": "product-feature"
+    },
+    {
+      "id": "product-promo-3d",
+      "label": "Quảng cáo sản phẩm fancy, glow, 3D",
+      "need": "Video hype/launch: hạt, phát sáng, cảnh 3D, chữ 3D.",
+      "match": "product-promo-3d"
+    },
+    {
+      "id": "ui-showcase",
+      "label": "Showcase UI design (mockup, screenshot)",
+      "need": "Khoe màn hình sản phẩm: mockup thiết bị, phối cảnh 3D, nền theo chủ đề sản phẩm.",
+      "match": "ui-showcase"
+    },
+    {
+      "id": "explainer-infographic",
+      "label": "Giải thích khái niệm, infographic tối giản",
+      "need": "Video dịch vụ/giáo dục: một ý mỗi cảnh, icon, số, biểu đồ tối giản.",
+      "match": "explainer-infographic"
+    },
+    {
+      "id": "kinetic-explainer",
+      "label": "Giải thích bằng chữ động có lời đọc",
+      "need": "Video có voice giải thích một chủ đề: chữ hiện đúng lúc nói, vật minh hoạ theo câu, nhịp đổi chữ nhanh.",
+      "match": "kinetic-explainer"
+    },
+    {
+      "id": "story-transition",
+      "label": "Chuyển cảnh liền mạch kể chuyện",
+      "need": "Muốn cả video là một dòng chảy, không cắt cứng; vật cảnh trước sinh ra cảnh sau.",
+      "match": "story-transition"
+    },
+    {
+      "id": "meme-fun",
+      "label": "Meme, vui nhộn, giải trí",
+      "need": "Nội dung for fun: gài kỳ vọng rồi lật, nhịp hài.",
+      "match": "meme-fun"
+    },
+    {
+      "id": "motion-reel",
+      "label": "Reel kỹ thuật motion",
+      "need": "Học kỹ thuật thuần (easing, đổi chữ, hạt, nhịp), không gắn sản phẩm.",
+      "match": "motion-reel"
+    },
+    {
+      "id": "lyric-video",
+      "label": "Lyric video (chữ theo nhạc)",
+      "need": "Video bài hát hoặc nhạc có lời: mỗi dòng lời là một cảnh chữ, chuyển động bám nhịp nhạc, không có voice giải thích.",
+      "match": "lyric-video"
+    },
+    {
+      "id": "real-person",
+      "label": "Người thật nói hoặc kể chuyện",
+      "need": "Video có người thật: testimonial, phỏng vấn, người nói trước camera, câu chuyện đóng diễn; chọn khung, giữ máy, cắt phản ứng.",
+      "match": "real-person"
+    },
+    {
+      "id": "voice-essay",
+      "label": "Cinematic explainer · giải thích tri thức trên hình điện ảnh (id voice-essay)",
+      "need": "Cinematic explainer (owner đặt tên 14/10): một giọng đọc giải thích một khái niệm tri thức (tâm lý, lịch sử, nghiên cứu) - khái niệm, bằng chứng, vì sao, ví dụ - trên hình điện ảnh nhìn qua một khung tối, ảnh đứng yên, vài cảnh có hành động nhẹ, phụ đề tô từng chữ giữa khung, chữ trên hình mang thuật ngữ/con số/nguồn. Gốc từ ref bài nói tâm lý (voice essay).",
+      "match": "voice-essay"
+    },
+    {
+      "id": "mascot-explainer",
+      "label": "Mascot dẫn chuyện",
+      "need": "Video có nhân vật vẽ hoặc linh vật cố định dẫn chuyện (không phải người thật, không phải nhân vật AI tả thực): một nhân vật dẫn và một linh vật phản ứng bằng nét mặt, diễn theo từng câu trên một sân khấu chung, dùng lại được cho cả series.",
+      "match": "mascot-explainer"
+    },
+    {
+      "id": "ai-character",
+      "label": "Giữ nhân vật AI nhất quán",
+      "need": "Video có nhân vật do AI tạo xuất hiện nhiều cảnh: character sheet, một khuôn mặt tham chiếu, gắn sheet mỗi lần tạo cảnh hoặc clip.",
+      "match": "ai-character"
+    },
+    {
+      "id": "ai-scene-direction",
+      "label": "Dàn dựng cảnh AI nhiều người",
+      "need": "Cảnh AI có nhiều nhân vật và đồ vật: ai ngồi đâu, bao nhiêu món, góc máy đổi mà chỗ ngồi không đổi, cắt cảnh không lộ.",
+      "match": "ai-scene-direction"
+    },
+    {
+      "id": "sound-design",
+      "label": "Âm thanh: SFX và nhịp tiếng",
+      "need": "Chọn, đặt và tiết chế hiệu ứng âm thanh: tiếng hook mở đầu, tiếng theo hành động, mật độ để không mệt tai.",
+      "match": "sound-design"
+    }
+  ]
+}

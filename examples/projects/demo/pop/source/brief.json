@@ -1,0 +1,12 @@
+{
+  "idea": "Robot lên dây cót thả viên bi sọc. Mỗi va chạm mở một cảnh, từ đường ray qua đàn gõ đến làn sóng màu và chữ POP.",
+  "durationSeconds": 35,
+  "mix": [
+    "toy-3d",
+    "surface",
+    "impact",
+    "type"
+  ],
+  "narration": "music-only",
+  "format": "9:16"
+}

@@ -1,0 +1,65 @@
+{
+  "format": "35 giây · 360×640 · 30 fps · bản xem thử từ 35 giây · 9:16 · 60 fps · Three.js",
+  "keep": "Một nhân vật xuyên suốt, va chạm kích hoạt biến đổi. Tách chuyển động mềm của hạt khỏi nhịp lắp gạch và lưới chữ.",
+  "vary": "Đổi hạt, bối cảnh, vật được lắp, bảng màu và chữ kết theo câu chuyện mới.",
+  "test": "Thử đoạn hạt chạm chậu rồi thành mầm. So từng khung tiếp xúc, vị trí bóng và nhịp gõ. Chừa khoảng trống trước khi đặt chữ.",
+  "prompt": "Lên ba phương án cho phim dọc 35 giây về [chủ đề] theo BLOOM. Cho [linh vật] bằng đất nặn nảy qua bậc gạch, mỗi lần chạm lắp một phần của [sản phẩm]. Giữ vân tay mờ, máy bám sát rồi chuyển góc từ trên cao. Dùng chữ Swiss theo lưới, 96 BPM, kết bằng [thông điệp]. Chia mốc giây và chọn cảnh thử khó nhất.",
+  "keywords": [
+    "bloom",
+    "vườn hoa",
+    "hạt giống",
+    "đất nặn",
+    "đất sét",
+    "clay",
+    "soft clay",
+    "brick toy",
+    "ball bounce",
+    "swiss motion",
+    "đồ chơi",
+    "lắp ghép",
+    "nảy",
+    "stop motion",
+    "flower",
+    "garden",
+    "hoa nở",
+    "camera bám theo"
+  ],
+  "parts": {
+    "Tạo hình": "Dùng gạch bo cạnh có mấu tròn, ráp chậu theo tầng. Giữ mặt cười của hạt làm nhụy hoa.",
+    "Chất liệu": "Đất sét mờ có vân tay và hạt li ti. Giữ khe tối giữa gạch và bóng tiếp xúc dưới hạt.",
+    "Bảng màu": "Vàng bơ cho hạt, đỏ cam cho cánh hoa, nền pastel hồng, xanh ngọc và kem.",
+    "Camera": "Cận mặt ở 0 giây, bám đường nảy từ giây 5, nhìn thẳng xuống ở giây 10, xoay quanh chậu rồi mở rộng toàn vườn.",
+    "Chuyển động": "Hạt đi theo cung parabol, bẹt khi chạm và giảm độ cao mỗi lần nảy còn khoảng 60% lúc dừng. Gạch và lá mọc theo bước 12 fps, máy chạy 60 fps.",
+    "Chữ": "Chữ đậm căn trái theo lưới 90 px ở khổ 1080. Trượt qua mặt nạ theo nhịp, dừng gọn, không nảy theo hạt.",
+    "Âm thanh": "Nhạc không lời 96 BPM. Tiếng gõ ngắn cho mấu gạch, âm lò xo cho hạt, chuỗi nốt cao dần khi bung cánh."
+  },
+  "mix": [
+    "toy-3d",
+    "surface",
+    "impact",
+    "type"
+  ],
+  "ingredients": [
+    {
+      "role": "Camera",
+      "key": "style:toy-pop-35-20261221"
+    },
+    {
+      "role": "Tạo hình",
+      "key": "style:brick-toy"
+    },
+    {
+      "role": "Chất liệu",
+      "key": "art:soft-clay"
+    },
+    {
+      "role": "Chuyển động",
+      "key": "technique:motion-ball-bounce"
+    },
+    {
+      "role": "Chữ",
+      "key": "style:swiss-motion"
+    }
+  ],
+  "sha256": "f357803b2171e0aa8e33caa37a806cd37cde806ad63a7c9c5c839db135a99f7d"
+}

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "techniques": [
+    {
+      "slug": "motion-ball-bounce",
+      "prompt": "Giảm độ cao sau mỗi lần chạm. Nén khối đúng điểm chạm rồi trở lại thể tích ban đầu."
+    }
+  ]
+}

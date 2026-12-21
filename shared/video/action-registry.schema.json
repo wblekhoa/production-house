@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "media-forge/action-registry.schema.json",
+  "title": "Production House action registry",
+  "description": "Shared action definitions the PH runner may execute. Projects bind arguments (paths, ids) in video.json actionBindings; they never supply commands.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "actions"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "const": 1 },
+    "note": { "type": "string" },
+    "actions": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/action" }
+    }
+  },
+  "$defs": {
+    "argv": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+    "name": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9-]*$" },
+    "param": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "enum": ["path", "id", "text"] },
+        "default": { "type": "string" },
+        "passport": { "type": "string" },
+        "required": { "type": "boolean" },
+        "description": { "type": "string" }
+      }
+    },
+    "action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "stage", "mode", "adapter", "writes", "requires", "timeoutMs"],
+      "properties": {
+        "id": { "$ref": "#/$defs/name" },
+        "title": { "type": "string", "minLength": 1 },
+        "stage": { "type": "string", "minLength": 1 },
+        "mode": { "enum": ["report-only", "local-write", "external-spend"] },
+        "adapter": { "enum": ["spawn", "narrate", "promote-candidate"] },
+        "command": { "$ref": "#/$defs/argv" },
+        "engines": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": { "remotion": { "$ref": "#/$defs/argv" }, "hyperframes": { "$ref": "#/$defs/argv" } }
+        },
+        "params": { "type": "object", "additionalProperties": { "$ref": "#/$defs/param" } },
+        "inputs": { "type": "array", "items": { "type": "string" } },
+        "writes": { "type": "array", "items": { "type": "string" } },
+        "requires": { "type": "array", "items": { "$ref": "#/$defs/name" } },
+        "fixes": { "type": "array", "items": { "type": "string" } },
+        "timeoutMs": { "type": "integer", "minimum": 1000, "maximum": 7200000 },
+        "spend": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["unit", "estimate", "input"],
+          "properties": {
+            "unit": { "enum": ["characters", "credits"] },
+            "estimate": { "enum": ["lines-characters"] },
+            "input": { "type": "string" },
+            "provider": { "type": "string" }
+          }
+        },
+        "description": { "type": "string" }
+      }
+    }
+  }
+}

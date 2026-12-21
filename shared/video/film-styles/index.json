@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "entries": [
+    {
+      "id": "brick-toy",
+      "poster": "posters/brick-toy.jpg"
+    },
+    {
+      "id": "swiss-motion",
+      "poster": "posters/swiss-motion.jpg"
+    }
+  ]
+}

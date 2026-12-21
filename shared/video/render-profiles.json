@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "profiles": {
+    "draft": {
+      "quality": "draft",
+      "videoFrameFormat": "auto",
+      "normalizeAudio": false
+    },
+    "review": {
+      "quality": "standard",
+      "videoFrameFormat": "auto",
+      "normalizeAudio": false
+    },
+    "master-ui": {
+      "quality": "high",
+      "videoFrameFormat": "png",
+      "crf": 16,
+      "normalizeAudio": true,
+      "audio": {
+        "targetLufs": -16,
+        "targetLra": 8,
+        "targetTruePeakDbtp": -2,
+        "warnLufsMin": -17,
+        "warnLufsMax": -15,
+        "failLufsMin": -18,
+        "failLufsMax": -14,
+        "warnLraMax": 8,
+        "failLraMax": 10,
+        "warnTruePeakDbtp": -1.5,
+        "failTruePeakDbtp": -1
+      }
+    },
+    "master-general": {
+      "quality": "high",
+      "videoFrameFormat": "auto",
+      "crf": 18,
+      "normalizeAudio": true,
+      "audio": {
+        "targetLufs": -16,
+        "targetLra": 8,
+        "targetTruePeakDbtp": -2,
+        "warnLufsMin": -17,
+        "warnLufsMax": -15,
+        "failLufsMin": -18,
+        "failLufsMax": -14,
+        "warnLraMax": 8,
+        "failLraMax": 10,
+        "warnTruePeakDbtp": -1.5,
+        "failTruePeakDbtp": -1
+      }
+    }
+  }
+}

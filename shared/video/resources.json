@@ -1,0 +1,170 @@
+[
+  {
+    "id": "codex",
+    "title": "Codex CLI · Từ brief đến mã Remotion",
+    "summary": "Đưa brief, file sở hữu cảnh và ba mốc trước, trong, sau thay đổi. So kết quả tại cùng fps.",
+    "useWhen": "cần sửa một cảnh bằng mã và xem lại đúng frame.",
+    "url": "https://github.com/openai/codex/blob/c97bbfb31ff9580524d3d2f6441fe7e51f94825f/README.md",
+    "avoidWhen": "Agent hỗ trợ viết và kiểm mã. Chất lượng hình phụ thuộc cảnh và bộ dựng."
+  },
+  {
+    "id": "openai-plugins",
+    "title": "Codex Plugins · Kết nối tư liệu cho Remotion",
+    "summary": "Ghi nguồn, phạm vi đọc và file đầu ra. Ưu tiên ảnh chụp cục bộ đã duyệt để dựng lại được.",
+    "useWhen": "cần đưa dữ liệu từ ứng dụng vào video.",
+    "url": "https://github.com/openai/plugins/blob/9eb71b6f05d57134d5f7ec35875f9e6bf0338eb4/README.md",
+    "avoidWhen": "Kho mẫu plugin. Việc kết nối tài khoản và quyền gửi là những quyết định riêng."
+  },
+  {
+    "id": "openai-skills",
+    "title": "OpenAI Skills · Danh mục cũ",
+    "summary": "Đối chiếu tác vụ với skill studio và mẫu hiện hành ở openai/plugins.",
+    "useWhen": "gặp hướng dẫn cũ trỏ vào openai/skills.",
+    "url": "https://github.com/openai/skills/blob/49f948faa9258a0c61caceaf225e179651397431/README.md",
+    "avoidWhen": "README đánh dấu deprecated. Không dùng làm nguồn cài mới."
+  },
+  {
+    "id": "taste-skill",
+    "title": "Taste Skill · Bố cục cho motion UI",
+    "summary": "So hai khung tĩnh cùng nội dung, đổi tỉ lệ chủ thể và khoảng thở. Thu nhỏ về kích thước xem rồi chọn.",
+    "useWhen": "khung UI trông giống mẫu có sẵn hoặc thiếu điểm nhìn.",
+    "url": "https://github.com/Leonxlnx/taste-skill/blob/bada7b70eb0c0f0d59ebfeac5c3022d54646b0eb/README.md",
+    "avoidWhen": "Thiên về web. Nhịp đọc và vùng an toàn phải kiểm riêng trong video."
+  },
+  {
+    "id": "open-design",
+    "title": "Open Design · So phương án phong cách phim",
+    "summary": "Đặt hai style frame cạnh nhau trên cùng một brief. Ghi màu, tương phản, vật liệu và điều cần giữ qua cảnh.",
+    "useWhen": "cần chọn hướng mỹ thuật cùng người duyệt.",
+    "url": "https://github.com/nexu-io/open-design/blob/7f5c0c0d96313388847a0a3aa66a87b7fb6b020d/README.md",
+    "avoidWhen": "Giữ phản hồi trong PH. Mẫu đi kèm và dịch vụ tạo hình có điều kiện riêng."
+  },
+  {
+    "id": "hyperframes",
+    "title": "HyperFrames · Dựng HTML theo thời gian",
+    "summary": "Tách bố cục khỏi thời gian. So một frame khi tua tới và tua lùi rồi chạy lint và inspect.",
+    "useWhen": "video dùng HTML, CSS và animation cần tua được.",
+    "url": "https://github.com/heygen-com/hyperframes/blob/d60ce3794926a53bbc874e65ba7a9d714e182d22/README.md",
+    "avoidWhen": "Giữ engine đã khai báo. Chỉ dùng cho dự án HyperFrames hoặc khi được chọn."
+  },
+  {
+    "id": "remotion",
+    "title": "Remotion · Dựng React theo frame",
+    "summary": "Chia cảnh theo frame, đưa biến thể vào props. Kiểm đầu, cuối, điểm cắt và xuất thử ở fps đích.",
+    "useWhen": "muốn thay nội dung, thời lượng hoặc tỉ lệ mà vẫn giữ nhịp.",
+    "url": "https://github.com/remotion-dev/remotion/blob/f7bf0e882db6f7b06e0069bb418c6792f1ec2473/README.md",
+    "avoidWhen": "Dùng phiên bản đã ghim của studio. Kiểm điều khoản Remotion trước khi đổi phạm vi sử dụng."
+  },
+  {
+    "id": "rea-video",
+    "title": "REA Video · Bóc nhịp video mẫu",
+    "summary": "Ghi timecode, điểm cắt, hướng máy, chữ và nhịp âm. Tách quan sát khỏi suy đoán rồi dựng một cảnh mới.",
+    "useWhen": "có video mẫu được phép xem và muốn phân tích từng shot.",
+    "url": "https://github.com/JuneYaooo/rea-video/blob/951275620a906f2aa16bd071af1c50aecc89be0d/README.md",
+    "avoidWhen": "Lần thử cũ của PH có lỗi dấu tiếng Việt và nhãn AI/3D. So bằng mắt, không tự chạy remake."
+  },
+  {
+    "id": "openmontage",
+    "title": "OpenMontage · Theo dõi các bước sản xuất",
+    "summary": "Ghi đầu vào, đầu ra và mốc kiểm mỗi cảnh. Khi đổi lời, đánh dấu lại các cảnh phụ thuộc âm thanh.",
+    "useWhen": "brief có nhiều nguồn hình và nhiều lần sửa.",
+    "url": "https://github.com/OpenMontageInc/OpenMontage/blob/4daa0566053be270ee6109dee0b0c940bcce7301/README.md",
+    "avoidWhen": "Giữ manifest và phê duyệt của PH. Chỉ tham khảo cách tổ chức quy trình."
+  },
+  {
+    "id": "manimgl",
+    "title": "ManimGL · Motion cho hình học và công thức",
+    "summary": "Giữ trục và điểm neo cố định. Kiểm hai trạng thái số rồi ghép đoạn minh hoạ đúng fps. Với đồ thị đơn giản dùng grid-bars.",
+    "useWhen": "cần chứng minh một quan hệ toán học bằng biến đổi hình.",
+    "url": "https://github.com/3b1b/manim/blob/fafa083a4fb274bba9cabde0b6e2f50ba6da0622/README.md",
+    "avoidWhen": "Repo 3b1b là ManimGL. Ví dụ Manim Community có API khác."
+  },
+  {
+    "id": "comfyui",
+    "title": "ComfyUI · Tái lập ảnh và texture",
+    "summary": "Ghi graph, phiên bản model, seed và ảnh gốc. Đổi một thông số rồi so cặp khung dưới cùng ánh sáng.",
+    "useWhen": "cần nhiều biến thể chất liệu từ cùng bố cục.",
+    "url": "https://github.com/Comfy-Org/ComfyUI/blob/12bf1e33532edacf827724735dc40bfe3d306632/README.md",
+    "avoidWhen": "Phụ thuộc tài nguyên máy, model và node. Chưa duyệt chạy workflow bên ngoài."
+  },
+  {
+    "id": "three-js",
+    "title": "Three.js · Camera và ánh sáng cho khối đồ chơi 3D",
+    "summary": "Dựng hình khối trước. Khoá máy và đèn chính, so nhựa mờ với bề mặt bóng rồi mới thêm texture. Lấy thời gian từ frame.",
+    "useWhen": "cần thể tích thật, bóng đổ hoặc camera đi vòng sản phẩm 3D.",
+    "url": "https://github.com/mrdoob/three.js/blob/ef8cc6431ec0caea30aa9326dcf5d55d83f77391/README.md",
+    "avoidWhen": "Kiểm đường viền, nhiễu và chi phí render ở độ phân giải đích."
+  },
+  {
+    "id": "blender-mcp",
+    "title": "MCP for Blender · Điều khiển cảnh và camera",
+    "summary": "Mô tả thao tác theo tên object, thông số và ảnh kiểm. Có thể làm tay trên bản sao để xác nhận trước.",
+    "useWhen": "có file Blender cần thao tác lặp lại.",
+    "url": "https://github.com/ahujasid/mcp-for-blender/blob/4cae3ff6fd797c89a04a954a27f837d7dbcebc78/README.md",
+    "avoidWhen": "Tích hợp cộng đồng có thể chạy Python trong Blender. Chưa bật cầu nối hoặc chạy script."
+  },
+  {
+    "id": "blender-skills",
+    "title": "Blender Skills · Kiểm model trước khi ghép",
+    "summary": "Kiểm bóng dáng ở góc máy cuối, đơn vị, pivot, UV, vật liệu và hướng trục sau khi mở lại model.",
+    "useWhen": "cần chia việc dựng đạo cụ từ khối thô tới xuất file.",
+    "url": "https://github.com/arjun988/blender-skills/blob/7b6c2b12b00c9774d4e504f785db32ce9761f250/README.md",
+    "avoidWhen": "Chọn checklist phù hợp. Đọc checklist chưa chứng minh asset xuất đúng."
+  },
+  {
+    "id": "sculta",
+    "title": "Sculta · Model tham số và GLB cho motion 3D",
+    "summary": "Ghi kích thước và bán kính bo. Kiểm hình bóng, pháp tuyến, trục và bề mặt khi đọc lại GLB. Có thể dựng khối đơn giản bằng Three.js.",
+    "useWhen": "đạo cụ có nhiều kích thước, lỗ khoét hoặc cạnh vát.",
+    "url": "https://github.com/wrong-nebula/sculta/blob/b3771a1bf0fa4f49a01517f9fd2a080230b3bc8c/README.md",
+    "avoidWhen": "Kiểm đường chuyển vật liệu riêng. Model hình học chưa bao gồm diễn xuất hay máy quay."
+  },
+  {
+    "id": "spark",
+    "title": "Spark · Camera trong Gaussian splat",
+    "summary": "Thử quãng máy ngắn, kiểm vùng thiếu dữ liệu, mép che khuất và độ ổn định. Nếu chỉ có ảnh, thử tách lớp tạo parallax.",
+    "useWhen": "đã có dữ liệu splat của không gian thật và muốn ghép thêm khối 3D.",
+    "url": "https://github.com/sparkjsdev/spark/blob/99c8cfa7de41e0defa189397acca2e46071a9ddb/README.md",
+    "avoidWhen": "Cần dữ liệu splat phù hợp như SPZ. Một ảnh đơn không đủ cho quy trình render này."
+  },
+  {
+    "id": "cpp-3d-styles",
+    "title": "C++ 3D Styles · Phong cách phim đồ chơi và chất liệu",
+    "summary": "Chọn một nghiên cứu cảnh. Ghi tỉ lệ khối, độ nhám, hướng đèn và quỹ đạo rồi đổi chủ thể. Thử lại trong Three.js.",
+    "useWhen": "muốn tìm một look từ hình khối, gradient, texture hoặc pattern.",
+    "url": "https://github.com/petergpt/cpp-3d-styles/blob/21d98c164488e72c8a36d21b4824247d39ea9118/README.md",
+    "avoidWhen": "Kho có công thức và mã C++. Thời gian render cần đo trên cảnh và máy cụ thể."
+  },
+  {
+    "id": "motion",
+    "title": "Motion · Độ nảy và chuyển bố cục",
+    "summary": "Đánh dấu frame chạm, độ vượt đích và thời điểm dừng. Thử spring-land của studio trước khi thêm thư viện.",
+    "useWhen": "thao tác UI cần phản hồi chạm và ổn định nhanh.",
+    "url": "https://github.com/motiondivision/motion/blob/95c12c662dafdc03a923567d930a132b33e585f4/README.md",
+    "avoidWhen": "Đồng hồ tương tác ngoài trình duyệt có thể lệch khi tua. Dựng theo frame."
+  },
+  {
+    "id": "gsap",
+    "title": "GSAP · Timeline HTML và SVG",
+    "summary": "Đặt nhãn thời gian theo hành động. Dùng một timeline điều khiển bằng thời gian cảnh, thử tua lùi cả đoạn.",
+    "useWhen": "cần phối chữ, đường SVG và trạng thái trong HyperFrames.",
+    "url": "https://github.com/greensock/GSAP/blob/5e6c35ff8eedea12d4f229129def635277d8b0f2/README.md",
+    "avoidWhen": "Kiểm phiên bản dự án. Karaoke HyperFrames của studio chỉ đổi opacity."
+  },
+  {
+    "id": "motion-design-skill",
+    "title": "Motion Design Skill · Nhịp và thứ tự chú ý",
+    "summary": "Cho chủ thể khởi động trước, chi tiết đáp lại sau, chừa nhịp nghỉ để đọc. Tắt tiếng xem còn hiểu thứ tự không.",
+    "useWhen": "nhiều vật cùng chuyển động khiến mắt không biết nhìn đâu.",
+    "url": "https://github.com/LottieFiles/motion-design-skill/blob/d77a9fc8cb371cab1ba5420df5bfd232cd14c9bb/README.md",
+    "avoidWhen": "Nguyên lý timing và easing cần điều chỉnh theo nội dung, không áp một đường cong cho mọi cảnh."
+  },
+  {
+    "id": "motion-skills",
+    "title": "iArt Motion Skills · Chữ động và biểu đồ",
+    "summary": "Chốt một kết luận. Dựng trục và đơn vị trước, cho giá trị chuyển sau, giữ số cuối để đối chiếu.",
+    "useWhen": "cần kinetic typography, chart hoặc nhãn trên footage.",
+    "url": "https://github.com/iart-ai/motion-skills/blob/eaa73411fc299ef205c89ada88f0d74f018378d1/README.md",
+    "avoidWhen": "Tách bài học khỏi công cụ từng gói. Kiểm số liệu và nguồn trước khi dựng chart."
+  }
+]

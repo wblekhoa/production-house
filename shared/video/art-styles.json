@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "authority": "reference-only",
+  "styles": [
+    {
+      "id": "soft-clay",
+      "revision": "1",
+      "title": "Đất nặn mềm",
+      "group": "material",
+      "status": "exploration",
+      "english": "Soft clay",
+      "summary": "Khối tròn mờ, hơi bẹt khi chạm đất.",
+      "texture": "Hạt mịn",
+      "motion": "Nén và nảy",
+      "production": "Three.js",
+      "risks": "Tránh để khối xuyên sàn.",
+      "prompt": "Dùng đất nặn mờ, mép bo tròn và bóng tiếp xúc mềm.",
+      "palette": [
+        {
+          "hex": "#FFAE09",
+          "role": "Nhuỵ hoa"
+        }
+      ],
+      "fonts": [
+        "sans-serif"
+      ],
+      "bestFor": [
+        "personal"
+      ],
+      "effort": "M",
+      "frames": [
+        {
+          "file": "flower.jpg",
+          "model": "Three.js",
+          "note": "BLOOM.",
+          "reference": true
+        }
+      ],
+      "related": {
+        "higgsfieldPresets": [],
+        "upgradeOf": null
+      },
+      "references": [],
+      "checkedAt": "2026-12-21"
+    }
+  ]
+}

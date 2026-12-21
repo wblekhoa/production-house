@@ -1,0 +1,39 @@
+{
+  "format": "35 giây · 360×640 · 30 fps · bản xem thử từ 35 giây · 9:16 · 60 fps · Three.js",
+  "keep": "Một vật dẫn mắt xuyên suốt. Khớp điểm chạm với nốt nhạc, giảm dần độ nảy và dành một nhịp tĩnh cho chữ kết.",
+  "vary": "Đổi linh vật, chất liệu, bảng màu, đường đi, âm sắc và chữ kết theo sản phẩm.",
+  "test": "Thử 3 giây chuyển từ đường ray sang đàn gõ. Kiểm tra bóng tiếp xúc, bi không xuyên mặt đàn và nốt đầu trùng khung chạm.",
+  "prompt": "Lên ý tưởng phim dọc 35 giây giới thiệu [sản phẩm] theo mẫu POP. Dựng hình khối 3D bo tròn bằng [chất liệu], ánh sáng mềm và sọc màu tương phản. Cho một viên bi kích hoạt ba món đồ chơi theo nhạc. Kết bằng [tên thương hiệu] nổi khối. Đề xuất ba hướng, chia nhịp theo giây và chọn một cảnh khó để thử trước.",
+  "keywords": [
+    "playful",
+    "toy",
+    "toys",
+    "đồ chơi",
+    "robot",
+    "viên bi",
+    "marble",
+    "nhựa",
+    "plastic",
+    "độ nảy",
+    "lò xo",
+    "vui nhộn",
+    "theo nhạc",
+    "bounce"
+  ],
+  "parts": {
+    "Tạo hình": "Ghép robot từ khối bo tròn, hai mắt dọc trên màn hình tối và chìa lên dây cót. Dùng bi sọc để người xem theo dõi dễ dàng.",
+    "Chất liệu": "Phối nhựa sơn bóng với vòng gỗ mờ. Để sọc trên bi bắt sáng rõ hơn nền.",
+    "Bảng màu": "Đặt đỏ cà chua và vàng bơ trên nền xanh ngọc, dùng xanh lam đậm cho cảnh kết.",
+    "Camera": "Mở cận mặt robot, hạ máy theo viên bi rồi chuyển sang góc nhìn từ trên cao khi bi vào vòng tròn.",
+    "Chuyển động": "Cho viên bi đi theo đường cong, đổi hướng ở điểm chạm, giảm dần độ nảy và kích hoạt vật tiếp theo.",
+    "Chữ": "Dựng chữ nổi bo cạnh, cho từng ký tự rơi theo nhịp và giữ yên ở khung cuối.",
+    "Âm thanh": "Dùng tiếng lên dây cót để mở cảnh, mỗi lần bi chạm phím phát một nốt đàn gõ, dành hợp âm cuối cho chữ."
+  },
+  "mix": [
+    "toy-3d",
+    "surface",
+    "impact",
+    "type"
+  ],
+  "sha256": "4474215e9b4aef6273f104309caa0a4a7c3c8c7567fa5c768d77d4bdf9c64ff6"
+}

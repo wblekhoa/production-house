@@ -1,0 +1,17 @@
+---
+id: production-house-ux-workspace
+type: ux
+product: production-house
+title: "Kho làm việc trên máy"
+status: active
+updated: 2026-12-21
+summary: "Lần đầu mở PH, đổi kho, xem mẫu, giữ công thức và rà lịch."
+tags: [area/video, area/publish]
+export: []
+---
+
+# Kho làm việc trên máy
+
+- **PH-DATA-001** · Mở bằng lối tắt hoặc `npm start`. Người dùng thấy hai mẫu trừ khi đã chọn khởi tạo trống. `doctor` cho biết ứng dụng, kho và chế độ. Khi đổi kho, mở lại PH. Bản nháp trình duyệt được phân tách theo ứng dụng và kho. Ghi chú cũ chưa gửi vẫn thuộc trình duyệt trước khi đổi.
+- **PH-DATA-002** · Chọn BLOOM. trong Phong cách, xem phim, dùng năm vai trò cho một brief khác. Đánh giá tốt lưu công thức trong kho. Đánh giá lại cùng phim không tạo thẻ thứ hai. Báo cáo trùng chỉ giúp xem xét, không thay tệp.
+- **PH-COM-001** · `channels example` đưa mẫu, `channels review` chỉ ra hai bài quá sát cùng kênh. `overview` cho biết độ phủ của dữ liệu cục bộ. Xem [hướng dẫn](../../COMMUNICATIONS.md).

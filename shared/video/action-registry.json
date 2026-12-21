@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "actions": [
+    {
+      "id": "script-quality",
+      "title": "Kiểm kịch bản",
+      "stage": "Kịch bản",
+      "mode": "report-only",
+      "adapter": "spawn",
+      "command": [
+        "node",
+        "tooling/script-quality/audit.mjs",
+        "{script}",
+        "--format",
+        "json",
+        "--fail-on",
+        "error"
+      ],
+      "inputs": [
+        "script"
+      ],
+      "writes": [],
+      "requires": [],
+      "fixes": [
+        "script-quality"
+      ],
+      "timeoutMs": 120000
+    },
+    {
+      "id": "style-audit",
+      "title": "Kiểm hệ thống style",
+      "stage": "Minh họa & reference",
+      "mode": "report-only",
+      "adapter": "spawn",
+      "command": [
+        "node",
+        "tooling/video/style-system-audit.mjs",
+        "--strict"
+      ],
+      "inputs": [],
+      "writes": [],
+      "requires": [],
+      "fixes": [
+        "style-system"
+      ],
+      "timeoutMs": 120000,
+      "description": "Studio-wide audit; no owner inputs, so it is never skipped."
+    },
+    {
+      "id": "continuity-audit",
+      "title": "Kiểm continuity",
+      "stage": "Minh họa & reference",
+      "mode": "report-only",
+      "adapter": "spawn",
+      "command": [
+        "node",
+        "tooling/video/continuity-audit.mjs"
+      ],
+      "inputs": [],
+      "writes": [],
+      "requires": [],
+      "fixes": [
+        "continuity"
+      ],
+      "timeoutMs": 120000
+    }
+  ]
+}

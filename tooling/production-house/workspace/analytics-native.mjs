@@ -1,0 +1,4 @@
+export const YOUTUBE_STATE = '.cache/production-house/analytics-native.json';
+export const readNativeObservations = () => [];
+export async function collectNativeYoutube() { throw Error('No connected account'); }
+export function youtubeVideoId(value){try{const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password)return null;const id=u.hostname==='youtu.be'?u.pathname.slice(1):['youtube.com','www.youtube.com','m.youtube.com'].includes(u.hostname)?u.pathname==='/watch'?u.searchParams.get('v'):u.pathname.startsWith('/shorts/')?u.pathname.split('/')[2]:null:null;return /^[\w-]{11}$/.test(id||'')?id:null;}catch{return null;}}

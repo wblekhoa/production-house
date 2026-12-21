@@ -1,0 +1,218 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://media-forge.local/schemas/script-quality-profile.schema.json",
+  "title": "MediaForge Script Quality Profile",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "profileId",
+    "language",
+    "budgets",
+    "preferredVoice",
+    "protectedTerms",
+    "patterns"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "profileId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "language": {
+      "const": "vi"
+    },
+    "budgets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contentWordsPerSegment",
+        "voiceWordsPerSegment"
+      ],
+      "properties": {
+        "contentWordsPerSegment": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "voiceWordsPerSegment": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "preferredVoice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "firstPerson",
+        "secondPerson"
+      ],
+      "properties": {
+        "firstPerson": {
+          "type": "string",
+          "minLength": 1
+        },
+        "secondPerson": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "protectedTerms": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "patterns": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fillerOpeners",
+        "vagueIntensifiers"
+      ],
+      "properties": {
+        "fillerOpeners": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "vagueIntensifiers": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "naturalVietnamese": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional: Vietnamese AI-tell / translationese patterns (docs/VI-NATURAL-WRITING.md). Report-only.",
+      "required": [
+        "tells",
+        "density"
+      ],
+      "properties": {
+        "about": {
+          "type": "string"
+        },
+        "tells": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "kind",
+              "pattern",
+              "message",
+              "suggestion",
+              "source",
+              "severity"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "ai-tell",
+                  "calque",
+                  "translationese"
+                ]
+              },
+              "pattern": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "suggestion": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string"
+              },
+              "severity": {
+                "enum": [
+                  "preference",
+                  "warning"
+                ]
+              }
+            }
+          }
+        },
+        "density": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "pattern",
+              "per100Max",
+              "message",
+              "suggestion",
+              "source"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "pattern": {
+                "type": "string"
+              },
+              "per100Max": {
+                "type": "number",
+                "minimum": 0
+              },
+              "message": {
+                "type": "string"
+              },
+              "suggestion": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "chainOfMax": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "rhythm": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "minSegments": {
+              "type": "integer",
+              "minimum": 2
+            },
+            "minCoefficientOfVariation": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "voiceSymbols": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

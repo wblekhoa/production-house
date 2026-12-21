@@ -1,0 +1,345 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://media-forge.local/schemas/production-house/graph-v1.json",
+  "title": "media-forge Production House Wave 1 graph contract",
+  "oneOf": [
+    { "$ref": "#/$defs/graphRecord" },
+    { "$ref": "#/$defs/graphRecordEnvelope" }
+  ],
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "revision": {
+      "type": "string",
+      "pattern": "^source-sha256:[a-f0-9]{64}$"
+    },
+    "nonEmptyString": {
+      "type": "string",
+      "minLength": 1
+    },
+    "nullableString": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "null" }
+      ]
+    },
+    "owner": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scope": { "enum": ["project", "shared"] },
+        "canonicalSourcePath": { "$ref": "#/$defs/nonEmptyString" }
+      },
+      "required": ["scope", "canonicalSourcePath"]
+    },
+    "supersedes": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": { "$ref": "#/$defs/nonEmptyString" },
+            "revision": { "$ref": "#/$defs/revision" }
+          },
+          "required": ["id", "revision"]
+        }
+      ]
+    },
+    "rights": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source": { "$ref": "#/$defs/nullableString" },
+        "usageConstraints": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "type": "string" }
+            }
+          ]
+        },
+        "redistributionBoundary": { "$ref": "#/$defs/nullableString" }
+      },
+      "required": ["source", "usageConstraints", "redistributionBoundary"]
+    },
+    "adapter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/nonEmptyString" },
+        "version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        }
+      },
+      "required": ["id", "version"]
+    },
+    "declaredReviewSurfaceAdapter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": { "const": "media-forge.declared-ph-surface" },
+        "version": { "const": "1.0.0" }
+      },
+      "required": ["id", "version"]
+    },
+    "reviewSurfacePointer": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "role": { "enum": ["current", "previous"] },
+        "path": { "$ref": "#/$defs/nonEmptyString" },
+        "pathSha256": { "$ref": "#/$defs/sha256" },
+        "batchId": { "$ref": "#/$defs/nullableString" },
+        "status": { "$ref": "#/$defs/nullableString" },
+        "sourceVideoSha256": {
+          "oneOf": [
+            { "$ref": "#/$defs/sha256" },
+            { "type": "null" }
+          ]
+        },
+        "authoritative": { "const": false },
+        "limitations": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string" }
+        },
+        "adapter": { "$ref": "#/$defs/declaredReviewSurfaceAdapter" }
+      },
+      "required": [
+        "role",
+        "path",
+        "pathSha256",
+        "batchId",
+        "status",
+        "sourceVideoSha256",
+        "authoritative",
+        "limitations",
+        "adapter"
+      ]
+    },
+    "production": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "recordType": { "const": "Production" },
+        "id": { "$ref": "#/$defs/nonEmptyString" },
+        "revision": { "$ref": "#/$defs/revision" },
+        "status": {
+          "enum": ["draft", "candidate", "approved", "rejected", "superseded", "archived"]
+        },
+        "owner": { "$ref": "#/$defs/owner" },
+        "supersedes": { "$ref": "#/$defs/supersedes" },
+        "createdAt": { "$ref": "#/$defs/nullableString" },
+        "createdBy": { "$ref": "#/$defs/nullableString" },
+        "rights": { "$ref": "#/$defs/rights" },
+        "reuseScope": { "enum": ["project", "studio", "style", "production-only"] },
+        "slug": { "$ref": "#/$defs/nonEmptyString" },
+        "title": { "type": "string" },
+        "objective": { "$ref": "#/$defs/nullableString" },
+        "variantIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/nonEmptyString" }
+        },
+        "extensions": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mediaForge": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "passportPath": { "$ref": "#/$defs/nonEmptyString" },
+                "passportSha256": { "$ref": "#/$defs/sha256" },
+                "passportClassification": { "enum": ["valid-v2", "partial-v2", "legacy"] },
+                "reviewSurfaces": {
+                  "type": "array",
+                  "items": { "$ref": "#/$defs/reviewSurfacePointer" }
+                }
+              },
+              "required": [
+                "passportPath",
+                "passportSha256",
+                "passportClassification",
+                "reviewSurfaces"
+              ]
+            }
+          },
+          "required": ["mediaForge"]
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "recordType",
+        "id",
+        "revision",
+        "status",
+        "owner",
+        "supersedes",
+        "createdAt",
+        "createdBy",
+        "rights",
+        "reuseScope",
+        "slug",
+        "title",
+        "objective",
+        "variantIds",
+        "extensions"
+      ]
+    },
+    "variant": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "recordType": { "const": "Variant" },
+        "id": { "$ref": "#/$defs/nonEmptyString" },
+        "revision": { "$ref": "#/$defs/revision" },
+        "status": {
+          "enum": ["draft", "candidate", "approved", "rejected", "superseded", "archived"]
+        },
+        "owner": { "$ref": "#/$defs/owner" },
+        "supersedes": { "$ref": "#/$defs/supersedes" },
+        "createdAt": { "$ref": "#/$defs/nullableString" },
+        "createdBy": { "$ref": "#/$defs/nullableString" },
+        "rights": { "$ref": "#/$defs/rights" },
+        "reuseScope": { "enum": ["project", "studio", "style", "production-only"] },
+        "productionId": { "$ref": "#/$defs/nonEmptyString" },
+        "language": { "$ref": "#/$defs/nullableString" },
+        "ratio": { "$ref": "#/$defs/nullableString" },
+        "dimensions": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "width": { "type": "number", "exclusiveMinimum": 0 },
+                "height": { "type": "number", "exclusiveMinimum": 0 }
+              },
+              "required": ["width", "height"]
+            }
+          ]
+        },
+        "durationSeconds": {
+          "oneOf": [
+            { "type": "number", "minimum": 0 },
+            { "type": "null" }
+          ]
+        },
+        "engine": { "$ref": "#/$defs/nullableString" },
+        "distribution": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string" }
+        },
+        "extensions": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mediaForge": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "inferredFields": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": { "type": "string" }
+                }
+              },
+              "required": ["inferredFields"]
+            }
+          },
+          "required": ["mediaForge"]
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "recordType",
+        "id",
+        "revision",
+        "status",
+        "owner",
+        "supersedes",
+        "createdAt",
+        "createdBy",
+        "rights",
+        "reuseScope",
+        "productionId",
+        "language",
+        "ratio",
+        "dimensions",
+        "durationSeconds",
+        "engine",
+        "distribution",
+        "extensions"
+      ]
+    },
+    "graphRecord": {
+      "oneOf": [
+        { "$ref": "#/$defs/production" },
+        { "$ref": "#/$defs/variant" }
+      ]
+    },
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": { "$ref": "#/$defs/nonEmptyString" },
+        "path": { "$ref": "#/$defs/nullableString" },
+        "pointer": { "$ref": "#/$defs/nullableString" },
+        "keyword": { "$ref": "#/$defs/nullableString" },
+        "message": { "$ref": "#/$defs/nullableString" },
+        "blocking": { "type": "boolean" }
+      },
+      "required": ["code"]
+    },
+    "graphRecordEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "authoritative": { "const": false },
+        "record": { "$ref": "#/$defs/graphRecord" },
+        "sourcePath": { "$ref": "#/$defs/nonEmptyString" },
+        "sourceSha256": { "$ref": "#/$defs/sha256" },
+        "recordSha256": { "$ref": "#/$defs/sha256" },
+        "adapter": { "$ref": "#/$defs/adapter" },
+        "validation": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "status": { "enum": ["pass", "blocked"] },
+            "findings": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/finding" }
+            }
+          },
+          "required": ["status", "findings"]
+        },
+        "resolvedEdges": {
+          "type": "array",
+          "maxItems": 0
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "authoritative",
+        "record",
+        "sourcePath",
+        "sourceSha256",
+        "recordSha256",
+        "adapter",
+        "validation",
+        "resolvedEdges"
+      ]
+    }
+  }
+}

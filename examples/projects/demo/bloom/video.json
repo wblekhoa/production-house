@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 2,
+  "title": "BLOOM. · Vườn hoa đất nặn 3D",
+  "slug": "bloom",
+  "engine": "external",
+  "contentType": "brand-motion",
+  "language": "vi",
+  "composition": "source/scene.mjs",
+  "renderProfile": "draft",
+  "output": "output/BLOOM-master.mp4",
+  "productionRecipe": "character-narrative",
+  "status": "draft-review",
+  "format": {
+    "w": 360,
+    "h": 640,
+    "fps": 30,
+    "ratio": "9:16"
+  },
+  "candidate": "output/BLOOM.mp4"
+}

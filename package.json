@@ -1,0 +1,16 @@
+{
+  "name": "production-house",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node ph.mjs open",
+    "serve": "node ph.mjs serve",
+    "ph": "node ph.mjs",
+    "style": "node tooling/video/learn-style.mjs",
+    "test": "node --test smoke.test.mjs test/workspace.test.mjs test/launcher.test.mjs test/channels.test.mjs",
+    "privacy": "node tools/verify-repo.mjs"
+  }
+}

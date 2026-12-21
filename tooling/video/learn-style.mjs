@@ -1,0 +1,151 @@
+import {workspace,toolRoot} from '../../workspace.mjs';
+import {catalog} from '../../tools/catalog.mjs';
+// Local snapshots are outside shared/video. Only an explicit positive rating creates one.
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import {fileURLToPath} from 'node:url';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
+import {validSample, validIngredients, roles, defaultRole, directions, composePrompt} from '../production-house/projector/style-mix.mjs';
+import {itemJob} from '../production-house/projector/library-jobs.mjs';
+
+const run = promisify(execFile);
+const snapshot = /^ph-style-[a-f0-9]{64}$/;
+const trim = (v,n=1500) => typeof v === 'string' ? v.trim().slice(0,n) : '';
+function local(root, rel, dir=false) {
+  let file = root;
+  for (const part of rel.split('/')) {
+    if (!part || /^[.]/.test(part) || /[:\\%\x00-\x1f]/.test(part)) throw Error('Đường dẫn không hợp lệ.');
+    file = path.join(file,part);
+    if (fs.lstatSync(file).isSymbolicLink()) throw Error('Không dùng liên kết tượng trưng.');
+  }
+  const stat = fs.statSync(file);
+  if (dir ? !stat.isDirectory() : !stat.isFile()) throw Error('Sai loại tệp.');
+  return file;
+}
+function read(root, rel) {
+  try {
+    const f = local(root,rel);
+    if (fs.statSync(f).size <= 128*1024) return fs.readFileSync(f,'utf8');
+  } catch { /* missing or unsafe input */ }
+  return '';
+}
+function json(root,rel) { try { return JSON.parse(read(root,rel)) ?? {}; } catch { return {}; } }
+async function digest(file) {
+  const hash = crypto.createHash('sha256');
+  for await (const chunk of fs.createReadStream(file)) hash.update(chunk);
+  return hash.digest('hex');
+}
+export function readLearned(root, only) {
+  let names;
+  try { names = only ? [only] : fs.readdirSync(local(root,'output',true)); } catch { return []; }
+  const items = [];
+  for (const id of names.filter(name => snapshot.test(name))) {
+    const base = 'output/'+id+'/';
+    const {title,summary,sample} = json(root,base+'recipe.json');
+    if (!trim(title) || title.length>300 || typeof summary!=='string' || summary.length>4000 ||
+      !sample?.learned || 'ph-style-'+sample.sha256 !== id) continue;
+    const it = {kind:'style',id,title,summary,sample,needs:[],tags:[],open:[base+'film.mp4',base+'recipe.json']};
+    if (!validSample(it)) continue;
+    it.job = itemJob(it);
+    it.card = [sample.keep,sample.vary,sample.test,sample.prompt].join('\n');
+    items.push(it);
+  }
+  return items;
+}
+
+export async function learnStyle(root, rel, {good,keep='',expected}={}) {
+  if (good !== true || typeof keep !== 'string' || keep.length>500) throw Error('Cần đánh giá tốt và ghi chú tối đa 500 ký tự.');
+  if (!/^(?:projects\/.+\/output\/|output\/[^/]+\/).+\.mp4$/i.test(rel) || rel.startsWith('output/ph-style-')) throw Error('Chọn MP4 trong output.');
+  const source = local(root,rel);
+  const owner = rel.startsWith('projects/') ? rel.split('/output/')[0] : rel.split('/').slice(0,2).join('/');
+  const sha256 = await digest(source);
+  if (expected && sha256 !== expected) throw Error('Video đã thay đổi. Hãy tải lại.');
+  const id = 'ph-style-'+sha256;
+  fs.mkdirSync(path.join(root,'output'),{recursive:true});
+  const output = local(root,'output',true);
+  const target = path.join(output,id);
+  const existing = async () => {
+    local(root,'output/'+id+'/poster.jpg');
+    if (!readLearned(root,id).length || await digest(local(root,'output/'+id+'/film.mp4')) !== sha256)
+      throw Error('Bản lưu cũ không còn nguyên vẹn.');
+    return {id,created:false};
+  };
+  if (fs.existsSync(target)) return existing();
+  const brief = json(root,owner+'/source/brief.json');
+  const spec = json(root,owner+'/source/style-recipe.json');
+  const prompt = read(root,owner+'/source/prompt.txt').trim();
+  const manifest = json(root,owner+'/video.json');
+  const title = trim(manifest.title,200) || path.basename(source).slice(0,-4).slice(0,200) || 'Video';
+  const ingredients = spec.ingredients ?? Array.from(prompt.matchAll(/^• (.+?) · .+ \(([a-z]+:[\w.-]+)\)\s*$/gm),m=>({key:m[2],role:m[1]}));
+  const parts = Object.fromEntries(roles.filter(k=>trim(spec.parts?.[k])).map(k=>[k,trim(spec.parts[k],500)]));
+  const missing = [!trim(brief.idea) && 'ý tưởng', !prompt && !trim(spec.prompt) && 'prompt', !Object.keys(parts).length && 'chỉ dẫn từng vai trò'].filter(Boolean);
+  const mix = spec.mix ?? brief.mix;
+  const args = ['-v','error','-protocol_whitelist','file','-f','mov','-i',source];
+  const options = {timeout:30000,maxBuffer:1024*1024};
+  let info;
+  try {
+    info = JSON.parse((await run('ffprobe',[...args,'-select_streams','V:0','-show_entries','stream=width,height,avg_frame_rate:format=duration','-of','json'],options)).stdout);
+  } catch { throw Error('Cần ffprobe và tệp MP4 đọc được.'); }
+  const stream = info.streams?.[0], seconds = Number(info.format?.duration);
+  const [a,b] = (stream?.avg_frame_rate ?? '').split('/').map(Number);
+  if (!stream?.width || !stream.height || !(seconds>0) || !(a/b>0) || !Number.isFinite(a/b)) throw Error('Không đọc được hình trong MP4.');
+  const format = [Number(seconds.toFixed(2))+' giây',stream.width+'×'+stream.height,Number((a/b).toFixed(3))+' fps'].join(' · ');
+  const sample = {learned:true,sha256,format,parts,ingredients,mix:Array.isArray(mix)?mix:[],
+    keywords:[title.slice(0,80),trim(manifest.contentType,80),trim(keep,80)].filter(Boolean),
+    keep:trim(keep)||trim(spec.keep)||trim(brief.idea)||'Xem bản gốc và xác định chi tiết cần giữ trước khi dựng.',
+    vary:trim(spec.vary)||'Đổi chủ đề và thử một thay đổi mỗi lần.',
+    test:trim(spec.test)||'Thử đoạn 3 giây, đối chiếu hình và nhịp với bản đã lưu.',
+    prompt:trim(spec.prompt)||trim(prompt)||'Xem video tham chiếu, đề xuất ba cách áp dụng cho chủ đề mới. Nêu rõ phần suy đoán.'};
+  if (!validIngredients(ingredients) || !validSample({kind:'style',id,sample})) throw Error('Kiểm tra vai trò và nhóm kỹ thuật trong công thức.');
+  const summary = [trim(brief.idea,700),trim(keep),missing.length?'Thiếu '+missing.join(', ')+'.':''].filter(Boolean).join(' ') || format;
+  const recipe = {schemaVersion:1,id,title,summary,sample,source:rel,missing,originalPrompt:prompt.slice(0,16000),savedAt:new Date().toISOString()};
+  const stage = fs.mkdtempSync(path.join(output,'.ph-style-'));
+  const film = path.join(stage,'film.mp4');
+  await fs.promises.copyFile(source,film,fs.constants.COPYFILE_FICLONE);
+  if (await digest(film)!==sha256) throw Error('Video đã thay đổi khi lưu.');
+  try {
+    await run('ffmpeg',['-nostdin',...args.slice(0,-1),film,'-frames:v','1','-vf','scale=480:-2',path.join(stage,'poster.jpg')],options);
+  } catch { throw Error('Cần FFmpeg để tạo ảnh bìa.'); }
+  local(stage,'poster.jpg');
+  fs.writeFileSync(path.join(stage,'recipe.json'),JSON.stringify(recipe,null,2)+'\n');
+  try { fs.renameSync(stage,target); } catch (e) { if (fs.existsSync(target)) return existing(); throw e; }
+  return {id,created:true,missing};
+}
+
+export async function styleCommand(root,[action='list',...args]) {
+  if (action==='learn') return learnStyle(root,args[0],{good:args.includes('--good'),keep:args.includes('--keep')?args[args.indexOf('--keep')+1]:''});
+  const items = catalog(root,readLearned(root)).items;
+  const art = json(toolRoot(root),'shared/video/art-styles.json').styles ?? [];
+  for (const a of art) items.push({kind:'art',id:a.id,title:a.title||a.name||a.id,summary:a.summary||a.description||'',tags:[],open:['shared/video/art-styles.json']});
+  const key = i=>i.kind+':'+i.id;
+  function lookup(q) {
+    let found = items.filter(i=>key(i)===q || i.id===q || (i.learnedAlias && [i.learnedAlias,"style:"+i.learnedAlias].includes(q)));
+    if (!found.length) {
+      const named = items.filter(i=>i.sample && i.title.split(' · ')[0].toLowerCase()===q?.toLowerCase());
+      const original = named.filter(i=>!i.sample.learned);
+      found = original.length ? original : named;
+    }
+    if (found.length!==1) throw Error('Cần một mã thẻ duy nhất cho '+q);
+    return found[0];
+  }
+  if (action==='list') return items.filter(i=>i.sample).map(i=>({key:key(i),title:i.title,format:i.sample.format}));
+  if (action==='suggest') return directions(items,args.join(' '),5).map(({it,role,match,note})=>({key:key(it),title:it.title,role,match,note}));
+  if (action==='show') return lookup(args[0]);
+  if (action==='mix' && args.length>=2) {
+    const [idea,...refs] = args;
+    const rows = refs.map(ref=>{
+      const [name,role] = ref.split('='),it = lookup(name);
+      return {it,role:role??defaultRole(it)};
+    });
+    const ingredients = rows.map(({it,role})=>({key:key(it),role}));
+    if (!validIngredients(ingredients)) throw Error('Kiểm tra mã thẻ và vai trò. '+roles.join(', '));
+    return {ingredients,...composePrompt(rows,idea)};
+  }
+  throw Error('list | show <key> | suggest <brief> | mix <brief> <key>[=role] … | learn <path> --good [--keep <note>]');
+}
+if (process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
+  try { console.log(JSON.stringify(await styleCommand(workspace(),process.argv.slice(2)),null,2)); }
+  catch (e) { console.error(JSON.stringify({error:e.message})); process.exitCode=1; }
+}

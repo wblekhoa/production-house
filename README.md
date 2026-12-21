@@ -1,0 +1,59 @@
+# Production House
+
+Sản xuất video cùng AI trên máy của bạn. Xem hai phim 35 giây **POP.** và **BLOOM.**, tách từng kỹ thuật, phối thành ý tưởng mới rồi lưu công thức bạn thích. PH cũng giúp bạn xây kênh, rà lịch và đọc số liệu social.
+
+## Bắt đầu cùng AI
+
+Bạn cần quyền đọc repo riêng tư này, Git và [Node.js 22 trở lên](https://nodejs.org/). Có thể dùng nút **Code → Download ZIP** nếu bạn chưa dùng Git.
+
+```sh
+git clone https://github.com/wblekhoa/production-house.git
+cd production-house
+```
+
+Mở thư mục vừa tải trong công cụ AI có thể đọc tệp và chạy lệnh trên máy. Dán đoạn này vào chat.
+
+> Đọc README.md và docs/AI.md. Kiểm tra Node, chạy node ph.mjs doctor rồi mở Production House cho tôi. Chỉ tôi cách xem POP. và BLOOM., thử phối camera của POP. với chất liệu của BLOOM. để làm video dọc 35 giây về một quán cà phê. Cho tôi xem prompt và phương án thử 3 giây trước. Chỉ rõ dữ liệu sẽ lưu ở đâu. Chưa cài thêm công cụ, trả phí hay đăng bài.
+
+PH dùng AI mà bạn đang mở. Bạn có thể tự dùng giao diện và dòng lệnh mà không cần API key hay `npm install`.
+
+## Mở lại
+
+- **macOS** · bấm đúp `Production House.command`. Chạy `node ph.mjs open --desktop` một lần để đặt lối tắt lên Desktop.
+- **Windows** · bấm đúp `Production House.cmd`.
+- **Terminal** · chạy `npm start`. Muốn chủ động dừng máy chủ, dùng `npm run serve` rồi Ctrl+C. Mở địa chỉ PH in ra trên máy.
+
+Trong **Thư viện → Phong cách**, tìm BLOOM., mở phim rồi chọn **Dùng làm mẫu**. Đổi một vai trò và sao chép prompt cho AI. Bản xem thử là 360×640, 30 fps. Mã cảnh, âm nhạc và công thức nằm trong [hai dự án mẫu](examples/projects/demo).
+
+## Thử theo nhu cầu
+
+| Tôi muốn | Lệnh từ thư mục ứng dụng |
+|---|---|
+| Kiểm tra nơi lưu và công cụ | `node ph.mjs doctor` |
+| Xem dự án | `node ph.mjs list --summary` |
+| Tìm kỹ thuật hoặc kho mã trong 21 nguồn | `node ph.mjs find "Three.js"` |
+| Xem công thức gốc | `node ph.mjs style show BLOOM.` |
+| Gợi ý theo đề bài | `node ph.mjs style suggest "đồ chơi 3D nảy theo nhạc"` |
+| Phối hai phim | `node ph.mjs style mix "Quán cà phê" POP.=Camera "BLOOM.=Chất liệu"` |
+| Tạo thư mục, brief và bản nháp | `node ph.mjs new morning "Cà phê sáng"` |
+| Xây kênh hoặc lên kế hoạch truyền thông | `node ph.mjs guide channels` |
+| Thử phát hiện lịch quá sát | `node ph.mjs channels review` |
+| Thống kê bản trùng, chỉ đọc | `node ph.mjs duplicates` |
+
+**Muốn PH nhớ một video?** Trong Bàn làm việc, ghi chi tiết bạn thích rồi chọn **Tốt · Lưu công thức**. Cần FFmpeg và ffprobe. PH lưu bản phim và công thức theo nội dung tệp. Giữ `source/brief.json`, `source/prompt.txt` và `source/style-recipe.json` cùng dự án để AI khôi phục được cách dựng. Thiếu thông tin thì PH đánh dấu phần còn thiếu.
+
+## Dữ liệu của bạn
+
+Lần đầu mở hoặc chạy `doctor`, PH tạo **`~/Production House/Data`** trong thư mục cá nhân của hệ điều hành. Muốn bắt đầu không có hai dự án mẫu, chạy `node ph.mjs init --empty` trước lần đầu. Lệnh này không xoá dữ liệu đã có.
+
+- `projects/` chứa từng video, kịch bản, footage và kết quả. `output/` chứa bản lưu học từ đánh giá. `shared/video/references/` chứa danh mục tham khảo cá nhân.
+- Dùng `node ph.mjs use "/đường/dẫn/tuyệt/đối/kho-mới"` với một đường dẫn chưa tồn tại hoặc kho PH đã khởi tạo. Mở lại PH và kiểm tra `doctor`. Lệnh này chọn kho, không chuyển hay sao chép dự án cũ. Biến `PH_DATA_DIR` đặt đường dẫn riêng cho một phiên và được ưu tiên hơn hồ sơ.
+- Người dùng chung tài khoản máy nên chọn kho riêng cho từng người. Các bản clone cùng tài khoản dùng chung vị trí mặc định. Sao lưu thư mục dữ liệu riêng. Khi cập nhật mã, dùng `git pull --ff-only` rồi khởi động lại máy chủ. Đừng để dữ liệu cá nhân vào repo.
+
+## Phạm vi bản cài
+
+Có sẵn giao diện desktop chạy qua trình duyệt, quản lý dự án, kiểm tra bản nháp, tìm kiếm, phối và học phong cách, hai phim kèm mã, 21 thẻ nguồn, hướng dẫn YouTube và rà lịch ngoại tuyến. Tra thêm 59 phong cách từ [Lemo OpusCar](https://github.com/lemomo-ai/lemo-opuscar), 1.858 kỹ thuật, 56 phong cách dựng và 22 mẫu từ [EditAtlas](https://edit.trysometh.ing/). Đây là chỉ mục tên và liên kết kèm gợi ý thực hành của PH. Nội dung đầy đủ nằm tại nguồn. Ví dụ, thử `node ph.mjs find "Limited animation"`. Mỗi công cụ có điều kiện cài đặt riêng.
+
+Bản mới không mang theo tài khoản, lịch thật, media khách hàng hay bộ sưu tập riêng của studio. Render 3D cần công cụ bổ sung. Thu thập trực tiếp, lên lịch thật và tích hợp nhà cung cấp cần studio đã cấu hình. Xem [hướng dẫn AI và render thử](docs/AI.md), [bộ kỹ năng truyền thông và lộ trình](docs/COMMUNICATIONS.md) và [cấu trúc dữ liệu](docs/product/logic/workspace.md).
+
+**Phát triển** · Chạy `npm test`. Trước khi đẩy thay đổi, đọc `git diff --cached` và chạy `npm run privacy` để kiểm tra nội dung đã stage. Kiểm tra tự động chỉ phát hiện một số loại dữ liệu riêng. Giữ thông báo bản quyền trong [vendor](vendor) và [bộ YouTube](tooling/vendor/youtube-agent-skill/LICENSE).

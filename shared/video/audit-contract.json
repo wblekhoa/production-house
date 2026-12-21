@@ -1,0 +1,205 @@
+{
+  "schemaVersion": 1,
+  "title": "Production audit contract",
+  "semantics": "Frozen per recipe. Unknown/empty scopes and scopes with no applicable criteria cannot issue readiness. A hard fail or a critical unknown is BLOCKED; any other fail, at_risk or unknown is IMPROVE; otherwise READY for the declared scope only, not approval. not_applicable needs a stated reason and never counts as pass. Review coverage is separate from unresolved decisions. Thresholds are never lowered to obtain READY. Model borrowed from the legacy Adaptive Quality Contract.",
+  "placeholders": {
+    "ownerDir": "absolute production directory",
+    "script": "absolute path of video.json.script",
+    "renderProfile": "video.json.renderProfile",
+    "shotPlan": "absolute path of video.json.shotPlan"
+  },
+  "recipes": {
+    "product-tutorial": {
+      "title": "Product walkthrough",
+      "description": "An optional product-experience walkthrough selected by audience goal, not a mandatory tutorial format. Historical recipe ID retained for existing plans and receipts.",
+      "criteria": [
+        {
+          "id": "shot-plan-structure",
+          "stage": "Storyboard & prompt",
+          "title": "Picture plan preserves its declared timing and ownership contract",
+          "evaluator": "deterministic",
+          "hard": true,
+          "critical": true,
+          "gate": { "command": ["node", "tooling/video/validate-shot-plan.mjs", "{ownerDir}/source/production-shot-plan.json", "--strict"], "pass": { "exitCode": 0 }, "timeoutMs": 60000 }
+        },
+        {
+          "id": "shot-plan-evidence",
+          "stage": "Nguồn UI",
+          "title": "Declared source files/hashes and timeline bounds have been checked, not inferred",
+          "evaluator": "deterministic",
+          "hard": true,
+          "critical": true,
+          "gate": { "command": ["node", "tooling/video/validate-shot-plan.mjs", "{ownerDir}/source/production-shot-plan.json", "--strict", "--evidence", "--video-dir", "{ownerDir}"], "pass": { "exitCode": 0 }, "timeoutMs": 60000 }
+        },
+        {
+          "id": "candidate-render",
+          "stage": "Dựng & phụ đề",
+          "title": "A candidate render is declared; intentional silence does not waive output verification",
+          "evaluator": "passport",
+          "hard": true,
+          "critical": true,
+          "check": { "field": "candidate", "present": true }
+        },
+        {
+          "id": "video-qa",
+          "stage": "QA & bàn giao",
+          "title": "Candidate passes its declared video QA profile",
+          "evaluator": "deterministic",
+          "hard": true,
+          "critical": true,
+          "applicableWhen": { "passport": "candidate" },
+          "gate": { "command": ["node", "tooling/video/qa.mjs", "{ownerDir}", "--variant", "primary", "--profile", "{renderProfile}", "--mode", "candidate", "--json"], "pass": { "exitCode": 0 }, "timeoutMs": 300000 }
+        },
+        {
+          "id": "declared-audits-reproducible",
+          "stage": "QA & bàn giao",
+          "title": "Passport QA prose is not accepted as reproduced evidence",
+          "evaluator": "passport",
+          "hard": false,
+          "critical": false,
+          "check": { "field": "qa", "declaredAudits": true }
+        }
+      ]
+    },
+    "character-narrative": {
+      "title": "Character narrative (film harness 2026-10-02)",
+      "description": "Short film with characters, dialogue and AI-generated shots. Gates come from the 2026-10-02 failures: stale decisions, characters changing place between shots, missing script setups, cuts inside lines and wrong audio after assembly.",
+      "criteria": [
+        {
+          "id": "locked-decisions",
+          "stage": "Kịch bản",
+          "title": "Plan, passport and brief agree with the owner's locked decisions (source/decisions.json)",
+          "evaluator": "deterministic",
+          "hard": true,
+          "critical": true,
+          "gate": { "command": ["node", "tooling/video/decisions-audit.mjs", "{ownerDir}", "--json"], "pass": { "exitCode": 0 }, "timeoutMs": 60000 }
+        },
+        {
+          "id": "shot-plan-narrative",
+          "stage": "Phân cảnh",
+          "title": "Shot plan covers every script event and keeps blocking, screen direction and keyframe lineage consistent",
+          "evaluator": "deterministic",
+          "hard": true,
+          "critical": true,
+          "applicableWhen": { "passport": "shotPlan" },
+          "gate": { "command": ["node", "tooling/video/validate-shot-plan.mjs", "{shotPlan}", "--strict", "--narrative"], "pass": { "exitCode": 0 }, "timeoutMs": 60000 }
+        },
+        {
+          "id": "edits-verified",
+          "stage": "Dựng & phụ đề",
+          "title": "Every edit is data: no cut inside measured speech, and each rendered output still matches its sources",
+          "evaluator": "deterministic",
+          "hard": true,
+          "critical": true,
+          "gate": { "command": ["node", "tooling/video/edit-audit.mjs", "{ownerDir}", "--json"], "pass": { "exitCode": 0 }, "timeoutMs": 600000 }
+        },
+        {
+          "id": "candidate-render",
+          "stage": "Dựng & phụ đề",
+          "title": "A candidate render is declared",
+          "evaluator": "passport",
+          "hard": true,
+          "critical": true,
+          "check": { "field": "candidate", "present": true }
+        },
+        {
+          "id": "video-qa",
+          "stage": "QA & bàn giao",
+          "title": "Candidate passes video QA for its render profile",
+          "evaluator": "deterministic",
+          "hard": true,
+          "critical": true,
+          "applicableWhen": { "passport": "candidate" },
+          "gate": { "command": ["node", "tooling/video/qa.mjs", "{ownerDir}", "--variant", "primary", "--profile", "{renderProfile}", "--mode", "candidate", "--json"], "pass": { "exitCode": 0 }, "timeoutMs": 300000 }
+        }
+      ]
+    },
+    "theory-explainer": {
+      "criteria": [
+        {
+          "id": "script-quality",
+          "stage": "Kịch bản",
+          "title": "Declared script passes the script quality gate",
+          "evaluator": "deterministic",
+          "hard": true,
+          "critical": true,
+          "applicableWhen": { "passport": "script" },
+          "gate": { "command": ["node", "tooling/script-quality/audit.mjs", "{script}", "--format", "json", "--fail-on", "error"], "pass": { "exitCode": 0 }, "timeoutMs": 60000 }
+        },
+        {
+          "id": "style-system",
+          "stage": "Minh họa & reference",
+          "title": "Studio style system audit is clean",
+          "evaluator": "deterministic",
+          "hard": true,
+          "critical": true,
+          "gate": { "command": ["node", "tooling/video/style-system-audit.mjs", "--strict"], "pass": { "exitCode": 0 }, "timeoutMs": 60000 }
+        },
+        {
+          "id": "continuity",
+          "stage": "Minh họa & reference",
+          "title": "Continuity audit is clean",
+          "evaluator": "deterministic",
+          "hard": false,
+          "critical": false,
+          "gate": { "command": ["node", "tooling/video/continuity-audit.mjs"], "pass": { "exitCode": 0 }, "timeoutMs": 60000 }
+        },
+        {
+          "id": "frames-reviewed",
+          "stage": "Phân cảnh",
+          "title": "Every declared frame carries a current review decision",
+          "evaluator": "workspace",
+          "hard": false,
+          "critical": false,
+          "check": "frames-have-current-decision"
+        },
+        {
+          "id": "frames-resolved",
+          "stage": "Phân cảnh",
+          "title": "No declared frame has an unresolved needs-fix or hold decision",
+          "evaluator": "workspace",
+          "hard": true,
+          "critical": false,
+          "check": "frames-have-no-unresolved-decision"
+        },
+        {
+          "id": "voice-recorded",
+          "stage": "Voice",
+          "title": "Voice take exists; timing authority is no longer an estimate",
+          "evaluator": "passport",
+          "hard": true,
+          "critical": true,
+          "check": { "field": "voiceStatus", "equals": ["recorded", "processed", "approved", "locked"] }
+        },
+        {
+          "id": "candidate-render",
+          "stage": "Dựng & phụ đề",
+          "title": "A candidate render is declared",
+          "evaluator": "passport",
+          "hard": true,
+          "critical": true,
+          "check": { "field": "candidate", "present": true }
+        },
+        {
+          "id": "video-qa",
+          "stage": "QA & bàn giao",
+          "title": "Candidate passes video QA for its render profile",
+          "evaluator": "deterministic",
+          "hard": true,
+          "critical": true,
+          "applicableWhen": { "passport": "candidate" },
+          "gate": { "command": ["node", "tooling/video/qa.mjs", "{ownerDir}", "--variant", "primary", "--profile", "{renderProfile}", "--mode", "candidate", "--json"], "pass": { "exitCode": 0 }, "timeoutMs": 300000 }
+        },
+        {
+          "id": "declared-audits-reproducible",
+          "stage": "QA & bàn giao",
+          "title": "Audits declared as prose in video.json.qa are re-run by a gate, not trusted as text",
+          "evaluator": "passport",
+          "hard": false,
+          "critical": false,
+          "check": { "field": "qa", "declaredAudits": true }
+        }
+      ]
+    }
+  }
+}

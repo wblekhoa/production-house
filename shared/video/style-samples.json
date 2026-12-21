@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "samples": [
+    {
+      "id": "toy-pop-35-20261221",
+      "demo": "pop"
+    },
+    {
+      "id": "toy-mix-35-20261221",
+      "demo": "bloom"
+    }
+  ]
+}

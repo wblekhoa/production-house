@@ -1,0 +1,356 @@
+{
+  "$schema": "../profile.schema.json",
+  "schemaVersion": 1,
+  "profileId": "media-forge.vi.v1",
+  "language": "vi",
+  "budgets": {
+    "contentWordsPerSegment": 35,
+    "voiceWordsPerSegment": 25
+  },
+  "preferredVoice": {
+    "firstPerson": "mình",
+    "secondPerson": "bạn"
+  },
+  "protectedTerms": [
+    "AI Agent",
+    "Behance",
+    "Codex",
+    "CRM",
+    "Dribbble",
+    "Figma",
+    "Flow",
+    "HyperFrames",
+    "Pinterest",
+    "UI",
+    "UX"
+  ],
+  "patterns": {
+    "fillerOpeners": [
+      "Có thể nói rằng",
+      "Như chúng ta có thể thấy",
+      "Như mọi người có thể thấy"
+    ],
+    "vagueIntensifiers": [
+      "cực kỳ",
+      "rất là",
+      "thật sự rất",
+      "vô cùng"
+    ]
+  },
+  "naturalVietnamese": {
+    "about": "Văn AI / văn dịch tiếng Việt (docs/VI-NATURAL-WRITING.md; nghiên cứu docs/research/2026-10-14-vietnamese-natural-writing.md). Regex chạy với cờ 'iu' trên từng câu; chỉ báo cáo, không chặn.",
+    "tells": [
+      {
+        "id": "vi-calque-failed",
+        "kind": "calque",
+        "pattern": "(?<![\\p{L}\\p{N}])(lưu|tải|đồng bộ|xuất|kết nối|cài đặt|gửi|đăng nhập|cập nhật)(?![\\p{L}\\p{N}])[^.!?]{0,30}(thất bại|không thành công)",
+        "message": "Kiểu dịch '… failed': '<động từ> thất bại / không thành công'.",
+        "suggestion": "Viết 'Không <động từ> được'.",
+        "source": "MS Vietnamese Style Guide §2.1.3-2.1.4",
+        "severity": "warning"
+      },
+      {
+        "id": "vi-calque-steps",
+        "kind": "calque",
+        "pattern": "theo các bước sau đây",
+        "message": "Cụm hướng dẫn trịnh trọng kiểu dịch.",
+        "suggestion": "'Làm thế này' / 'theo cách sau'.",
+        "source": "MS Vietnamese Style Guide §2.1.4",
+        "severity": "preference"
+      },
+      {
+        "id": "vi-calque-feel-free",
+        "kind": "calque",
+        "pattern": "cứ thoải mái",
+        "message": "Dịch sát 'feel free'.",
+        "suggestion": "'Cứ … đi' / 'Bạn thử xem'.",
+        "source": "MS Vietnamese Style Guide §2.1.3",
+        "severity": "preference"
+      },
+      {
+        "id": "vi-calque-den-tu",
+        "kind": "calque",
+        "pattern": "đến từ\\s+(trường|đại học|ĐH|công ty|tập đoàn|viện|bộ)(?![\\p{L}\\p{N}])",
+        "message": "'đến từ + cơ quan' là kiểu dịch 'from'.",
+        "suggestion": "Bỏ 'đến từ': 'ông A, ĐH Bách khoa'.",
+        "source": "VnExpress, Lạm dụng tiếng Anh (2021)",
+        "severity": "preference"
+      },
+      {
+        "id": "vi-passive-boi",
+        "kind": "translationese",
+        "pattern": "(?<![\\p{L}\\p{N}])(được|bị)\\s[^.!?,;:]{1,40}\\sbởi(?![\\p{L}\\p{N}])",
+        "message": "Bị động '… được/bị … bởi …' kiểu tiếng Anh.",
+        "suggestion": "Đảo về chủ động: 'Khoảng cách quyết định bố cục'.",
+        "source": "NC chuyển dịch bị động Anh-Việt (ĐHQGHN); vi.wikipedia Biên dịch",
+        "severity": "warning"
+      },
+      {
+        "id": "vi-calque-allow",
+        "kind": "translationese",
+        "pattern": "(?<![\\p{L}\\p{N}])cho phép\\s+(bạn|người dùng|chúng ta|ta|mình|họ)(?![\\p{L}\\p{N}])",
+        "message": "'cho phép bạn …' dịch từ 'allow/enable'.",
+        "suggestion": "'giúp bạn …', 'nhờ vậy bạn …', hoặc nói thẳng hành động.",
+        "source": "Kinh nghiệm biên tập (mục 6b nghiên cứu) - cảnh báo nhẹ",
+        "severity": "preference"
+      },
+      {
+        "id": "vi-dieu-nay-cho-phep",
+        "kind": "translationese",
+        "pattern": "điều này\\s+(cho phép|giúp|có nghĩa là|đồng nghĩa)",
+        "message": "'Điều này cho phép/giúp…' bám cấu trúc tiếng Anh.",
+        "suggestion": "'Nhờ vậy …' / 'Tức là …' hoặc nối thẳng vào câu trước.",
+        "source": "MS Vietnamese Style Guide §2.1.3; vi.wikipedia Biên dịch",
+        "severity": "preference"
+      },
+      {
+        "id": "vi-ai-khong-chi-ma-con",
+        "kind": "ai-tell",
+        "pattern": "không (chỉ|những)\\s[^.!?]{1,60}\\smà còn(?![\\p{L}\\p{N}])",
+        "message": "'Không chỉ… mà còn…': mẫu AI hay lặp.",
+        "suggestion": "Tách hai câu ngắn, hoặc chỉ giữ ý mạnh hơn.",
+        "source": "FindSkill (2026); humanizer",
+        "severity": "preference"
+      },
+      {
+        "id": "vi-ai-boi-canh",
+        "kind": "ai-tell",
+        "pattern": "^(trong bối cảnh|trong thế giới|trong thời đại|trong kỷ nguyên)(?![\\p{L}\\p{N}])",
+        "message": "Mở câu kiểu dàn dựng 'Trong bối cảnh…'.",
+        "suggestion": "Vào thẳng một sự việc cụ thể.",
+        "source": "FindSkill (2026)",
+        "severity": "warning"
+      },
+      {
+        "id": "vi-ai-vai-tro",
+        "kind": "ai-tell",
+        "pattern": "đóng\\s+(một\\s+)?vai trò\\s+(quan trọng|then chốt|cốt lõi|chủ chốt)",
+        "message": "'đóng vai trò quan trọng' - cụm sáo.",
+        "suggestion": "Nói nó làm gì: 'Khoảng cách quyết định cái gì đi với cái gì'.",
+        "source": "FindSkill (2026)",
+        "severity": "preference"
+      },
+      {
+        "id": "vi-ai-dem",
+        "kind": "ai-tell",
+        "pattern": "(có thể nói rằng|đáng chú ý là|không thể phủ nhận|điều quan trọng là|cần lưu ý rằng)",
+        "message": "Cụm đệm không mang ý.",
+        "suggestion": "Bỏ cụm đệm, giữ ý.",
+        "source": "FindSkill (2026); Wikipedia Signs of AI writing",
+        "severity": "preference"
+      },
+      {
+        "id": "vi-ai-tom-lai",
+        "kind": "ai-tell",
+        "pattern": "^(tóm lại|nói tóm lại|tổng kết lại|nhìn chung)(?![\\p{L}\\p{N}])",
+        "message": "Kết bài kiểu 'Tóm lại…' (bố cục cứng).",
+        "suggestion": "Kết bằng một hình ảnh hoặc câu hỏi để lại.",
+        "source": "FindSkill (2026); humanizer (forced triads)",
+        "severity": "preference"
+      },
+      {
+        "id": "vi-ai-em-dash",
+        "kind": "ai-tell",
+        "pattern": "—",
+        "message": "Gạch ngang dài '—' (luật studio dùng '-').",
+        "suggestion": "Dùng '-' hoặc tách thành hai câu.",
+        "source": "Luật studio vi-caption-punctuation; humanizer",
+        "severity": "warning"
+      },
+      {
+        "id": "vi-ai-khong-phai-ma-la",
+        "kind": "ai-tell",
+        "pattern": "không (phải|hẳn)\\s(là\\s)?[^.!?]{1,40},\\s*mà\\s(là|chính là)(?![\\p{L}\\p{N}])",
+        "message": "Phủ định song song 'Không phải X, mà là Y'.",
+        "suggestion": "Nói thẳng điều đúng; chỉ giữ nếu thật sự đảo ngược một hiểu lầm có thật.",
+        "source": "humanizer #1; Wikipedia (negative parallelism)",
+        "severity": "preference"
+      },
+      {
+        "id": "vi-ai-cau-hoi-tu-tu",
+        "kind": "ai-tell",
+        "pattern": "(điều|thứ|phần)\\s[^.!?]{0,25}nhất\\s(là gì|chính là)",
+        "message": "Câu hỏi tu từ dàn dựng 'Điều … nhất là gì?'.",
+        "suggestion": "Đưa luôn điều đó.",
+        "source": "DigitalToday/TechRadar (2026)",
+        "severity": "preference"
+      },
+      {
+        "id": "vi-ai-phong-dai",
+        "kind": "ai-tell",
+        "pattern": "(?<![\\p{L}\\p{N}])(mạnh mẽ|vượt trội|đột phá|hoàn hảo|hơn bao giờ hết|ý nghĩa to lớn|toàn diện|vô cùng quan trọng)(?![\\p{L}\\p{N}])",
+        "message": "Từ phóng đại kiểu quảng cáo.",
+        "suggestion": "Thay bằng hệ quả cụ thể hoặc bỏ.",
+        "source": "Wikipedia Signs of AI writing (puffery); FindSkill",
+        "severity": "preference"
+      },
+      {
+        "id": "vi-ai-chatbot",
+        "kind": "ai-tell",
+        "pattern": "^(dưới đây là|hy vọng|hãy cùng (tìm hiểu|khám phá)|bạn có biết)(?![\\p{L}\\p{N}])",
+        "message": "Câu sót lại từ chatbot / mở bài sáo.",
+        "suggestion": "Vào thẳng nội dung.",
+        "source": "humanizer (chatbot artifacts); FindSkill",
+        "severity": "preference"
+      },
+      {
+        "id": "vi-han-viet-nang",
+        "kind": "translationese",
+        "pattern": "(?<![\\p{L}\\p{N}])(tối ưu hoá|tối ưu hóa|nâng cao hiệu quả|mang lại giá trị|giá trị to lớn|trải nghiệm người dùng)(?![\\p{L}\\p{N}])",
+        "message": "Cụm Hán-Việt nặng, kiểu văn báo cáo.",
+        "suggestion": "Nói bằng từ thường: 'làm tốt hơn', 'dùng dễ hơn'.",
+        "source": "FindSkill (2026)",
+        "severity": "preference"
+      },
+      {
+        "id": "vi-calque-duoc-cho-la",
+        "kind": "translationese",
+        "pattern": "(?<![\\p{L}\\p{N}])(được|bị) (cho là|coi là|xem là|tin là)(?![\\p{L}\\p{N}])",
+        "message": "Bị động kiểu dịch 'was believed / is considered'.",
+        "suggestion": "'ai cũng tưởng…', 'người ta coi…'.",
+        "source": "Biên tập độc lập series khi-co-nguoi-nhin V1 (14/10/2026)",
+        "severity": "preference"
+      },
+      {
+        "id": "vi-calque-den-tu-abstract",
+        "kind": "translationese",
+        "pattern": "(?<![\\p{L}\\p{N}])(đến từ|bắt nguồn từ)(?![\\p{L}\\p{N}])",
+        "message": "'đến từ' dịch từ 'comes from' (ngoài nghĩa đi lại).",
+        "suggestion": "'là do…', 'nhờ…', hoặc đảo chủ ngữ: 'Ngành điện bỏ tiền…'.",
+        "source": "Biên tập độc lập series khi-co-nguoi-nhin V1 (14/10/2026)",
+        "severity": "preference"
+      },
+      {
+        "id": "vi-calque-lan-toi-khi",
+        "kind": "translationese",
+        "pattern": "lần tới khi",
+        "message": "'Lần tới khi' dịch từ 'next time when'.",
+        "suggestion": "'Lần sau…'.",
+        "source": "Biên tập độc lập series khi-co-nguoi-nhin V1 (14/10/2026)",
+        "severity": "preference"
+      },
+      {
+        "id": "vi-calque-ban-than",
+        "kind": "translationese",
+        "pattern": "(?<![\\p{L}\\p{N}])bản thân (phép|thí nghiệm|cuộc|việc|sự)(?![\\p{L}\\p{N}])",
+        "message": "'bản thân X' dịch từ 'X itself'.",
+        "suggestion": "Bỏ 'bản thân' hoặc nói lại cụ thể.",
+        "source": "Biên tập độc lập series khi-co-nguoi-nhin V1 (14/10/2026)",
+        "severity": "preference"
+      },
+      {
+        "id": "vi-calque-lap-lai-ket-qua",
+        "kind": "translationese",
+        "pattern": "lặp lại kết quả",
+        "message": "'lặp lại kết quả' dịch từ 'replicate'.",
+        "suggestion": "'làm lại mà ra y vậy'.",
+        "source": "Biên tập độc lập series khi-co-nguoi-nhin V1 (14/10/2026)",
+        "severity": "preference"
+      },
+      {
+        "id": "vi-appositive",
+        "kind": "translationese",
+        "pattern": ",\\s(một|hai|ba)\\s(nhà|giáo sư|chuyên gia|người)\\s[^,.!?]{2,30},",
+        "message": "Đồng vị ngữ chen giữa câu kiểu tiếng Anh ('X, một nhà tâm lý học, …').",
+        "suggestion": "Đưa chức danh lên trước tên: 'nhà tâm lý học John Adair'.",
+        "source": "Biên tập độc lập series khi-co-nguoi-nhin V1 (14/10/2026)",
+        "severity": "preference"
+      },
+      {
+        "id": "vi-relative-noi",
+        "kind": "translationese",
+        "pattern": ",\\snơi\\s",
+        "message": "Mệnh đề ', nơi …' chen giữa câu (dịch 'where').",
+        "suggestion": "Tách câu: '… Ở đó, …'.",
+        "source": "Biên tập độc lập series khi-co-nguoi-nhin V1 (14/10/2026)",
+        "severity": "preference"
+      },
+      {
+        "id": "vi-report-words",
+        "kind": "ai-tell",
+        "pattern": "(?<![\\p{L}\\p{N}])(giải pháp|tối ưu|nhìn chung|giới nghiên cứu|động lực chính|mức độ và cơ chế)(?![\\p{L}\\p{N}])",
+        "message": "Từ báo cáo / văn viết trong lời nói.",
+        "suggestion": "Từ thường: 'cách', 'làm đẹp', 'tính chung', 'các nhà nghiên cứu'.",
+        "source": "Biên tập độc lập series khi-co-nguoi-nhin V1 (14/10/2026)",
+        "severity": "preference"
+      },
+      {
+        "id": "vi-lecture-hay-hoi",
+        "kind": "ai-tell",
+        "pattern": "(?<![\\p{L}\\p{N}])hãy (hỏi|tự hỏi|nhớ)(?![\\p{L}\\p{N}])",
+        "message": "'hãy hỏi' nghe như giảng bài; dễ thành khuôn kết lặp lại giữa các tập.",
+        "suggestion": "'thử tự hỏi…', hoặc kết bằng một hình ảnh.",
+        "source": "Biên tập độc lập series khi-co-nguoi-nhin V1 (14/10/2026)",
+        "severity": "preference"
+      },
+      {
+        "id": "vi-so-nguoi-phan-tram",
+        "kind": "translationese",
+        "pattern": "(?<![\\p{L}\\p{N}])số (người|cặp)(?![\\p{L}\\p{N}])[^.!?]{0,60}phần trăm",
+        "message": "'Số người … phần trăm': 'số' đi với con số đếm, không đi với phần trăm.",
+        "suggestion": "Dùng 'tỷ lệ … phần trăm'.",
+        "source": "Biên tập độc lập series suy-thoai-tinh-duc V1 (14/10/2026)",
+        "severity": "preference"
+      },
+      {
+        "id": "vi-ai-reveal",
+        "kind": "ai-tell",
+        "pattern": "(câu trả lời thật là|nghịch lý nằm ở đây|sự thật là|bí mật là)",
+        "message": "Câu dọn đường / bật mí kiểu AI.",
+        "suggestion": "Nói thẳng điều đó: 'Thật ra là chưa biết', 'Lạ ở chỗ…'.",
+        "source": "Biên tập độc lập series suy-thoai-tinh-duc V1 (14/10/2026)",
+        "severity": "preference"
+      },
+      {
+        "id": "vi-calque-lam-pho-bien",
+        "kind": "translationese",
+        "pattern": "làm phổ biến",
+        "message": "'làm phổ biến' dịch sát 'popularize'.",
+        "suggestion": "'đưa … đi khắp nơi', 'khiến … được biết rộng'.",
+        "source": "Biên tập độc lập series suy-thoai-tinh-duc V1 (14/10/2026)",
+        "severity": "preference"
+      },
+      {
+        "id": "vi-judge-roi-vao-canh",
+        "kind": "ai-tell",
+        "pattern": "rơi vào cảnh",
+        "message": "'rơi vào cảnh' làm giọng phán xét với một trạng thái trung tính.",
+        "suggestion": "Nói trung tính: 'cả năm không …', 'hay … hơn'.",
+        "source": "Biên tập độc lập series suy-thoai-tinh-duc V1 (14/10/2026)",
+        "severity": "preference"
+      }
+    ],
+    "density": [
+      {
+        "id": "vi-density-mot-cach",
+        "pattern": "một cách(?![\\p{L}\\p{N}])",
+        "per100Max": 0.6,
+        "message": "'một cách + tính từ' dày (kiểu '-ly').",
+        "suggestion": "'phát triển nhanh' thay cho 'phát triển một cách nhanh chóng'.",
+        "source": "Kinh nghiệm biên tập (6b) - cảnh báo theo mật độ"
+      },
+      {
+        "id": "vi-density-viec-su",
+        "pattern": "(^|[\\s,(])(việc|sự)\\s",
+        "per100Max": 1.5,
+        "message": "Danh hoá bằng 'việc/sự' dày.",
+        "suggestion": "'Dùng token thì…' thay cho 'Việc sử dụng token giúp…'.",
+        "source": "Kinh nghiệm biên tập (6b) - cảnh báo theo mật độ"
+      },
+      {
+        "id": "vi-density-cac-nhung",
+        "pattern": "(?<![\\p{L}\\p{N}])(các|những)(?![\\p{L}\\p{N}])",
+        "per100Max": 3.0,
+        "message": "'các/những' dày.",
+        "suggestion": "Bỏ 'các/những' khi số nhiều đã rõ.",
+        "source": "Kinh nghiệm biên tập (6b) - cảnh báo theo mật độ"
+      }
+    ],
+    "chainOfMax": 2,
+    "rhythm": {
+      "minSegments": 6,
+      "minCoefficientOfVariation": 0.25
+    },
+    "voiceSymbols": "[0-9%&+~/=]"
+  }
+}
