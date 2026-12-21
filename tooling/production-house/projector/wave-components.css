@@ -1,0 +1,15 @@
+/* WAVE ui-css/components.css · 137369c8 · DS-UICSS toolbar and sidebar rail recipes. */
+.ds-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-2); min-width: 0; }
+.ds-toolbar__search { flex: 1 1 15rem; min-width: 0; max-width: 32rem; }
+.ds-toolbar__end { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-2); margin-inline-start: auto; max-width: 100%; }
+:root { --ds-sidebar-rail-edge: initial; }
+.ds-sidebar-rail {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
+	overflow: hidden;
+	background: var(--surface-page-neutral-primary);
+}
+.ds-sidebar-rail--left { border-inline-end: var(--ds-sidebar-rail-edge, var(--border-width-default)) solid var(--border-color-neutral-subtle); }
+.ds-sidebar-rail--right { border-inline-start: var(--ds-sidebar-rail-edge, var(--border-width-default)) solid var(--border-color-neutral-subtle); }

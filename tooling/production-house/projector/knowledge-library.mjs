@@ -503,7 +503,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
       const go = el('button', 'Lưu link', 'button'); go.type = 'submit';
       const say = el('p', '', 'muted knowledge-link-say'); say.setAttribute('role', 'status');
       linkForm.append(field, go, say);
-      const lead = el('p', 'Chỉ lưu tên, mô tả và ảnh bìa trang tự ghi; không tải video, không chạy AI. Nhu cầu đoán theo từ khoá, ghi "tự gắn".', 'muted knowledge-link-lead');
+      const lead = el('p', 'Chỉ lưu tên, mô tả và ảnh bìa trang tự ghi; không tải video, không chạy AI. Nhu cầu đoán theo từ khóa, ghi "tự gắn".', 'muted knowledge-link-lead');
       const openLink = button('', () => {
         if (!linkDialog) {
           linkDialog = el('dialog', undefined, 'knowledge-link-dialog'); linkDialog.setAttribute('aria-labelledby', 'knowledge-link-title');
@@ -715,7 +715,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
       needGroup.clear.hidden = !needSel.size; tagGroup.clear.hidden = !tagSel.size;
       count.textContent = `${found.length} / ${data.items.length} mục`; badge.textContent = String(found.length);
       for (const b of kinds.children) b.setAttribute('aria-pressed', String(jobs ? b.dataset.job === job : b.dataset.kind === kind));
-      hint.textContent = hint.title = need.length === 1 ? data.needs.find(n => n.id === need[0]).need : scope ? KNOWLEDGE_SCOPES[scope].hint + ' Tag ghi "tự gắn" là đoán theo từ khoá, chưa được duyệt.' : 'Tìm trong video tham khảo, mọi style, showcase, nhạc nền, kỹ thuật và kinh nghiệm; chưa gồm SFX. Mỗi nhóm kết quả ghi nó nằm ở thư viện nào. Tag ghi "tự gắn" là đoán theo từ khoá, chưa được duyệt.';
+      hint.textContent = hint.title = need.length === 1 ? data.needs.find(n => n.id === need[0]).need : scope ? KNOWLEDGE_SCOPES[scope].hint + ' Tag ghi "tự gắn" là đoán theo từ khóa, chưa được duyệt.' : 'Tìm trong video tham khảo, mọi style, showcase, nhạc nền, kỹ thuật và kinh nghiệm; chưa gồm SFX. Mỗi nhóm kết quả ghi nó nằm ở thư viện nào. Tag ghi "tự gắn" là đoán theo từ khóa, chưa được duyệt.';
       // style stores are not in find.mjs: the handoff names their files instead of widening the command
       cmd.textContent = kind || scopeKinds ? aiHandoff(search.value, need.join(','), (kind ? [kind] : scopeKinds).filter(k => KIND_ORDER.includes(k) || STYLE_FILES[k]), false, tag.join(',')) : aiHandoff(search.value, need.join(','), kindOrder.filter(k => STYLE_FILES[k]), true, tag.join(','));
       if (job) cmd.textContent += ` --job ${job}`;
@@ -796,7 +796,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
         box.append(el('span', undefined, 'reference-play'));
         box.addEventListener('click', () => {
           const dialog = openVideoLightbox(document, { title: it.title, meta: it.sample ? it.sample.format : motion ? 'Kinetic UI · ' + it.id : it.kind === 'ref' ? it.id : embed ? 'Bài gốc trên X · phát trực tuyến' : 'Prompt Motion · xem trước (phát trực tuyến)', src, embed: embed || '',
-          errorText: it.sample ? 'Chưa có phim mẫu trên máy này. Vẫn có thể dùng prompt và đường dẫn trong thẻ.' : motion ? 'Chưa có bản minh hoạ trên máy này. Mở chi tiết để xem mã nguồn.' : it.kind === 'ref' ? 'Không phát được bản lưu trên máy này.' : 'Không phát được video xem trước (mất mạng hoặc gallery đổi link).' });
+          errorText: it.sample ? 'Chưa có phim mẫu trên máy này. Vẫn có thể dùng prompt và đường dẫn trong thẻ.' : motion ? 'Chưa có bản minh họa trên máy này. Mở chi tiết để xem mã nguồn.' : it.kind === 'ref' ? 'Không phát được bản lưu trên máy này.' : 'Không phát được video xem trước (mất mạng hoặc gallery đổi link).' });
           if (motion) bindMotionRange(dialog.querySelector('video'), it.kinetic);
         });
         a.append(box);
@@ -923,7 +923,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
       const shown = full ? labels.length : 1;
       labels.slice(0, shown).forEach(([t, cls]) => chips.append(chip(t, cls)));
       if (labels.length > shown) { const more = el('span', `+${labels.length - shown}`, 'knowledge-tag'); more.title = labels.slice(shown).map(([t]) => t).join(' · '); chips.append(more); }
-      if (full && it.autoTags) { const auto = el('span', 'tự gắn', 'knowledge-auto'); auto.title = 'Tag đoán theo từ khoá, chưa được duyệt'; chips.append(auto); }
+      if (full && it.autoTags) { const auto = el('span', 'tự gắn', 'knowledge-auto'); auto.title = 'Tag đoán theo từ khóa, chưa được duyệt'; chips.append(auto); }
       if (full && chips.children.length) a.append(chips);
       // 4. where to go. In the list: icon links (full page in PH, the source outside) and one icon that copies what the
       // AI needs (id + file paths), on the label row. In the detail: the same links as text, paths and the study card unfolded.

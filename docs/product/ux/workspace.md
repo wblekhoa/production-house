@@ -15,3 +15,7 @@ export: []
 - **PH-DATA-001** · Mở bằng lối tắt hoặc `npm start`. Người dùng thấy hai mẫu trừ khi đã chọn khởi tạo trống. `doctor` cho biết ứng dụng, kho và chế độ. Khi đổi kho, mở lại PH. Bản nháp trình duyệt được phân tách theo ứng dụng và kho. Ghi chú cũ chưa gửi vẫn thuộc trình duyệt trước khi đổi.
 - **PH-DATA-002** · Chọn BLOOM. trong Phong cách, xem phim, dùng năm vai trò cho một brief khác. Đánh giá tốt lưu công thức trong kho. Đánh giá lại cùng phim không tạo thẻ thứ hai. Báo cáo trùng chỉ giúp xem xét, không thay tệp.
 - **PH-COM-001** · `channels example` đưa mẫu, `channels review` chỉ ra hai bài quá sát cùng kênh. `overview` cho biết độ phủ của dữ liệu cục bộ. Xem [hướng dẫn](../../COMMUNICATIONS.md).
+
+## PH-UI-001 · Điều hướng và khả năng đọc
+
+Tên studio hiển thị ngay dưới Production House để phân biệt chế độ chạy. Trên máy tính, mở Tất cả video, Lịch đăng, Hiệu quả nội dung hoặc Phong cách từ thanh bên. Khi nhóm chỉ có hai dự án mẫu hoặc một trong hai, ảnh bìa lớn và nút Khám phá phong cách dẫn thẳng tới thư viện. Các nhóm sản xuất vẫn dùng lưới nhiều cột. Thống kê hiển thị bốn chỉ số riêng, chuyển thành hai cột khi không đủ chiều rộng. Lịch mới trống khi chưa có bài.

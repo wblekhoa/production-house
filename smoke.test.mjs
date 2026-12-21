@@ -18,6 +18,18 @@ test('Open the local studio, restore the five roles, read the sample movies',asy
   assert.ok((await (await get('/production-house')).text()).includes(identity(root)));
   assert.equal((await get('/__production-house/catalog',{headers:{'x-ph-workspace':'other'}})).status,409);
   assert.equal((await get('/__production-house/feedback-queue',{headers:{'x-ph-workspace':'other'}})).status,409);
+  // PH-UI-001. Tokens and component recipes must work without a sibling design-system checkout.
+  const shell=await (await get('/production-house')).text();
+  assert.ok(shell.indexOf('wave-core.css')>=0 && shell.indexOf('wave-core.css')<shell.indexOf('styles.css'));
+  for(const css of ['wave-core','wave-components','styles']) {
+    const res=await get('/production-house/assets/'+css+'.css');
+    assert.equal(res.status,200);
+    assert.match(res.headers.get('content-type'),/text\/css/);
+    if (css==='wave-core') assert.match(await res.text(),/wave-provenance/);
+  }
+  const calendar=await get('/__production-house/schedule');
+  assert.equal(calendar.status,200);
+  assert.deepEqual((await calendar.json()).posts,[]);
   const catalog=await (await get('/__production-house/catalog')).json();
   for (const slug of ['pop','bloom']) assert.ok(catalog.productions.some(p=>p.ownerPath==='projects/demo/'+slug));
   const data=validateKnowledge(await (await get('/production-house/guides/video-knowledge.json')).json());

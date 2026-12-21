@@ -212,6 +212,7 @@ async function loadCatalog(refresh = false) {
   try { catalogView = await api('/__production-house/catalog-view'); } catch { catalogView = null; }
   // The icon keys the server can serve (WAVE's library): a card draws its to-do icons only when they exist, else words.
   if (!catalogIcons.size) { try { catalogIcons = new Set((await api('/production-house/ui-icons.json')).icons ?? []); } catch { catalogIcons = new Set(); } }
+  $('analytics-open').toggleAttribute('data-view-icon',catalogIcons.has('views'));
   renderCatalogCadence();
   renderCatalogRecheck();
   renderCatalogFilters();
@@ -550,7 +551,7 @@ function renderItems() {
   $('select-toggle').setAttribute('aria-pressed', String(selectMode));
   $('select-toggle').textContent = selectMode ? `Xong chọn nhiều · đã chọn ${selectedIds.size}` : 'Chọn nhiều để review hàng loạt';
   if (!items.length) $('item-list').append(all.length
-    ? emptyState('Không có kết quả', 'Thử từ khoá ngắn hơn hoặc xoá ô tìm.', 'search')
+    ? emptyState('Không có kết quả', 'Thử từ khóa ngắn hơn hoặc xóa ô tìm.', 'search')
     : emptyState('Chưa có nguồn', `Video này chưa khai báo ${labels[category]?.toLocaleLowerCase('vi') ?? 'mục'} nào.`));
   if (query && !items.some(i => i.id === itemId) && currentItem()) $('item-list').append(node('p', 'Mục đang xem nằm ngoài bộ lọc.', 'muted'));
   let lastGroup = null;
@@ -746,7 +747,7 @@ function renderBatchPanel() {
   const reasons = reasonChips(() => decision.value, note, sync); noteGroup.append(reasons.element);
   decision.element.addEventListener('change', sync); note.addEventListener('input', sync);
   // The question names the decision chosen at the moment of asking, never a stale one.
-  const question = () => `Lưu “${decisions[decision.value] ?? ''}” cho ${chosen.length} mục? Receipt đã lưu không sửa hay xoá được; muốn đổi thì gửi quyết định mới.`;
+  const question = () => `Lưu “${decisions[decision.value] ?? ''}” cho ${chosen.length} mục? Receipt đã lưu không sửa hay xóa được; muốn đổi thì gửi quyết định mới.`;
   const apply = button(`Áp dụng cho ${chosen.length} mục`, () => { confirmText.textContent = question(); confirmBox.hidden = false; batchState.confirm = true; }, 'button primary');
   apply.disabled = !ready();
   const confirmBox = node('div', undefined, 'note-box'), confirmText = node('p', question()); confirmBox.hidden = !batchState.confirm;
@@ -769,7 +770,7 @@ function renderBatchPanel() {
       renderItems(); renderBatchPanel();
     }
   }, 'button primary');
-  confirmBox.append(run, button('Huỷ', () => { confirmBox.hidden = true; batchState.confirm = false; }));
+  confirmBox.append(run, button('Hủy', () => { confirmBox.hidden = true; batchState.confirm = false; }));
   if (batchState.result) {
     state.textContent = `Lần lưu trước: ${batchState.result.saved} mục đã lưu${batchState.result.refused.length ? `, ${batchState.result.refused.length} bị từ chối` : ''}.`;
     if (batchState.result.refused.length) { const why = node('details'); why.append(node('summary', 'Mục bị từ chối')); batchState.result.refused.forEach(text => why.append(node('p', text, 'source-path'))); panel.append(why); }
@@ -926,7 +927,7 @@ function candidateChoice(item) {
   const section = node('section', undefined, 'review-panel candidate-choice'); section.append(node('h3', 'Chọn trong bộ ứng viên'));
   if (set.selection?.itemId === item.id) { section.append(node('p', 'Bản này đang được chọn cho bộ. Muốn đổi, chọn bản khác hoặc gửi “Cần sửa” cho bản này.', 'muted')); return section; }
   if (!others.length) { section.append(node('p', 'Bộ chỉ có một bản. Dùng “Duyệt” ở phần review bên dưới.', 'muted')); return section; }
-  section.append(node('p', `Ghi nhận “Duyệt” cho ${item.candidate.label}, so với ${others.length} bản còn lại của bộ. PH không di chuyển, đổi tên hay xoá file nào.`, 'muted'));
+  section.append(node('p', `Ghi nhận “Duyệt” cho ${item.candidate.label}, so với ${others.length} bản còn lại của bộ. PH không di chuyển, đổi tên hay xóa file nào.`, 'muted'));
   if (item.lifecycle === 'rejected-history') section.append(node('p', 'Sổ ứng viên đã đánh dấu bản này là bị loại. Bạn vẫn có thể chọn nếu muốn giữ nó.', 'note-box'));
   const state = node('p', '', 'muted'); state.setAttribute('role', 'status');
   const confirm = node('div', undefined, 'note-box'); confirm.hidden = true;
@@ -939,7 +940,7 @@ function candidateChoice(item) {
       if (await refreshAfterWrite(ownerKey, snapshotHash, [result.event])) { status(`Đã chọn ${item.candidate.label} cho bộ ${set.title}.`); renderItems(); renderViewer(); }
     } catch (e) { state.textContent = `Chưa lưu được: ${e.message}`; run.disabled = false; }
   }, 'button primary');
-  confirm.append(node('p', `Chọn ${item.candidate.label} cho bộ “${set.title}”?`), run, button('Huỷ', () => { confirm.hidden = true; choose.disabled = false; }));
+  confirm.append(node('p', `Chọn ${item.candidate.label} cho bộ “${set.title}”?`), run, button('Hủy', () => { confirm.hidden = true; choose.disabled = false; }));
   section.append(choose, confirm, state);
   return section;
 }
@@ -1388,7 +1389,7 @@ function confirmButton(label, confirmLabel, question, action, state) {
     try { await action(); state.textContent = 'Đã ghi.'; }
     catch (e) { state.textContent = `Chưa ghi được: ${e.message}`; confirmGo.disabled = false; }
   }, 'button primary');
-  confirm.append(node('p', question), confirmGo, button('Huỷ', () => { confirm.hidden = true; open.disabled = false; open.focus(); }));
+  confirm.append(node('p', question), confirmGo, button('Hủy', () => { confirm.hidden = true; open.disabled = false; open.focus(); }));
   wrap.append(open, confirm);
   return wrap;
 }
@@ -1445,7 +1446,7 @@ async function loadRuns(section, stageDetails) {
   for (const run of projection.active) {
     const row = node('div', undefined, 'run-row'); row.append(node('strong', run.actionId), badge(runStatusLabels.running, 'active'), node('p', run.progress || 'Chưa có dòng log.', 'source-path')); section.append(row);
   }
-  if (projection.writerLock && !projection.writerLock.alive) section.append(node('p', `Khoá ghi của run ${projection.writerLock.runId ?? '?'} còn nhưng tiến trình đã mất. Gỡ bằng tay: production-house runs --release-lock <runId>.`, 'note-box'));
+  if (projection.writerLock && !projection.writerLock.alive) section.append(node('p', `Khóa ghi của run ${projection.writerLock.runId ?? '?'} còn nhưng tiến trình đã mất. Gỡ bằng tay: production-house runs --release-lock <runId>.`, 'note-box'));
   if (projection.staleSteps.length) section.append(node('p', `Biên nhận đã cũ vì nguồn đổi: ${projection.staleSteps.map(s => s.title).join(', ')}.`, 'muted'));
   const recent = node('details'); recent.append(node('summary', `${projection.recent.length} lần chạy gần nhất`));
   for (const run of projection.recent) {

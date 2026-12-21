@@ -113,6 +113,8 @@ const staticRoutes = new Map([
     path: "tooling/production-house/projector/app.mjs",
     contentType: "text/javascript; charset=utf-8",
   }],
+  ["/production-house/assets/wave-core.css", { path: "tooling/production-house/projector/wave-core.css", contentType: "text/css; charset=utf-8" }],
+  ["/production-house/assets/wave-components.css", { path: "tooling/production-house/projector/wave-components.css", contentType: "text/css; charset=utf-8" }],
   ["/production-house/assets/styles.css", {
     path: "tooling/production-house/projector/styles.css",
     contentType: "text/css; charset=utf-8",
@@ -698,6 +700,7 @@ export function createProductionHouseServer({
         }
         const content=staticRoute.contentType.startsWith('text/html')
           ? fs.readFileSync(filePath,'utf8').replace('__PH_WORKSPACE__',identity(realWorkspaceRoot))
+            .replace('__PH_MODE__',trusted(realWorkspaceRoot)?'Studio đã kết nối':'Studio trên máy')
           : fs.readFileSync(filePath);
         send(response, method, 200, content, staticRoute.contentType);
       } catch (error) {
@@ -1123,7 +1126,10 @@ export function createProductionHouseServer({
         productions.push({ key, productionId: production.productionId, ownerPath: production.ownerPath, title: production.title || production.slug,
           publishing: readPublishing({ ownerRoot }), master: readMaster(ownerRoot), status: readDeclaredStatus(ownerRoot) });
       }
-      sendJson(response, method, 200, buildSchedule({ productions, now: new Date(timestampFrom(now)) }));
+      // PH-UI-001. An empty local calendar has no posts to evaluate. Do not infer a policy for real posts.
+      const emptyLocal=!trusted(realWorkspaceRoot) && productions.every(p=>!p.publishing?.posts?.length);
+      sendJson(response, method, 200, buildSchedule({ productions, now: new Date(timestampFrom(now)),
+        ...(emptyLocal ? {rules:null} : {}) }));
       return;
     }
     // "Tất cả video" (MF-CAT-001): series, format, channels, stage, owner to-dos, cadence and campaigns in one read-only view.

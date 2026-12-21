@@ -113,10 +113,18 @@ export function renderCatalogGrid(document, root, view, videos, opts) {
   const groups = groupBySeries(view, videos);
   const out = [];
   for (const { series: s, videos: list } of groups) {
-    const section = el('section', undefined, 'catalog-group'); section.setAttribute('aria-label', s.title);
+    const demos=list.every(v=>/^projects\/demo\/(pop|bloom)$/.test(v.ownerPath));
+    const heading=demos?'Phim mẫu':s.id==='le'?'Video lẻ':s.title;
+    const section = el('section', undefined, 'catalog-group'); section.setAttribute('aria-label', heading);
+    if(demos) section.dataset.demos='true';
     const head = el('header', undefined, 'catalog-group-head');
-    const title = el('h2', s.title); title.append(el('span', String(list.length), 'ph-badge'));
+    const title = el('h2', heading); title.append(el('span', String(list.length), 'ph-badge'));
     head.append(title);
+    if (demos) {
+      const link=el('a','Khám phá phong cách','button primary');
+      link.href='#library=knowledge&scope=styles';
+      head.append(link);
+    }
     if (s.id !== 'le') {
       const prog = el('div', undefined, 'catalog-progress');
       if (s.planned) {
