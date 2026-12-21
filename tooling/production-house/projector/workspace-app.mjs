@@ -1198,7 +1198,8 @@ function renderNotes(parent, currentIds) {
 let suggestSource = null;
 function renderSuggestions() {
   const type = workspace.constraints.contentType, shell = phCard('Gợi ý tham khảo', type ? `Đoán theo dạng video đã khai: ${type}` : 'Video chưa khai dạng (contentType); đoán theo tên video.', 'overview-suggest');
-  shell.card.id = 'overview-suggest'; const wait = node('p', 'Đang tìm trong thư viện…', 'ph-empty'); shell.body.append(wait);
+  shell.card.id = 'overview-suggest'; const wait = node('p', 'Đang tìm trong thư viện…', 'ph-empty');
+  wait.setAttribute('role', 'status'); shell.body.append(wait);
   const video = { contentType: type, title: workspace.production.title };
   suggestSource ??= Promise.all([api(knowledgeEndpoint).then(validateKnowledge), api(needsEndpoint)]);
   suggestSource.then(([data, vocab]) => {
@@ -1213,6 +1214,7 @@ function renderSuggestions() {
       const say = node('span', '', 'muted'); say.setAttribute('role', 'status');
       const copy = button('Sao chép lệnh cho AI', async () => { try { await navigator.clipboard.writeText(aiCommand('', id, '')); say.textContent = 'Đã sao chép'; } catch { say.textContent = 'Không sao chép được'; } setTimeout(() => { say.textContent = ''; }, 1500); }, 'link-button');
       const foot = node('div', undefined, 'overview-suggest-foot'); foot.append(copy, say);
+      if (need.need?.trim()) group.dataset.cardText = '';
       group.append(open, node('p', need.need, 'ph-card-hint'), chips, foot); shell.body.append(group);
     }
   }).catch(() => { suggestSource = null; wait.textContent = 'Chưa đọc được thư viện. Tải lại trang để thử lại.'; });

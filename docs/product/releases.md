@@ -12,6 +12,10 @@ export: []
 
 # Lịch sử phiên bản
 
+## 2026-12-21 · Phân cách nội dung thẻ
+
+PH-UI-001 · Áp dụng WAVE Card 2.4.1 cho thẻ có nội dung chữ, kể cả gợi ý tải sau khi mở video.
+
 ## 2026-12-21 · Kiểm tra trước lần mở đầu tiên
 
 PH-DATA-001 · AI có thể kiểm tra đường dẫn và công cụ bằng `doctor --check` trước khi tạo kho. PH-UI-001 · Bổ sung `npm run test:ui` để chạy lại kiểm tra giao diện với dữ liệu mẫu tạm.

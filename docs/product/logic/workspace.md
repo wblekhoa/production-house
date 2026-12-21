@@ -41,3 +41,5 @@ Khi chưa có bài ở chế độ cục bộ, dựng lịch trống mà không 
 Nhãn nổi của thanh bên dùng chung một phần tử bên ngoài vùng cuộn. Khi trình duyệt hỗ trợ Popover, nhãn nằm trên lớp trên cùng. Biểu đồ dành chỗ cho số sau khi định dạng tiếng Việt, kể cả giá trị thập phân ở giữa trục. Màn hình không có kênh hướng dẫn nhập dữ liệu. Màn hình có kênh giữ riêng số liệu theo bài và theo ngày.
 
 **PH-UI-001 · Live** · `tools/check-ui.mjs` chạy Chrome với kho mẫu tạm, kiểm tra hai độ rộng, khoảng cách trạng thái, nhãn khi dùng bàn phím, phối mẫu và các kiểu kết nối kênh. Chỉ cho phép yêu cầu đọc tới máy chủ thử nghiệm.
+
+**PH-UI-001 · Live** · WAVE Card 2.4.1 dùng viền trên 1 px ở thân thẻ khi có văn bản. Nhóm gợi ý có mô tả dùng `data-card-text`, thông báo chờ dùng `role="status"`. Kiểm tra bằng `tools/check-ui.mjs` trên gợi ý, thông tin phiên bản và video.

@@ -23,3 +23,5 @@ Tên studio hiển thị ngay dưới Production House để phân biệt chế 
 Khi thu gọn thanh bên, rê chuột hoặc dùng Tab để đọc tên mục. Nhấn Esc để ẩn nhãn. Trong Tổng quan, biểu tượng, tên và định dạng nằm bên trái. Trạng thái nằm bên phải và tên dài tự xuống dòng. Bàn làm việc, Trao đổi và Quy trình dùng cùng kiểu thẻ phẳng.
 
 Trong Phong cách, chọn **Dùng làm mẫu** để mở trình phối và sửa yêu cầu. Các bộ lọc cho biết lựa chọn hiện tại. Kho chưa có tài liệu hiển thị hướng dẫn bắt đầu. Khi chưa có kênh hoặc bài đăng, từ Hiệu quả nội dung hoặc Lịch đăng có thể mở Quản lý kênh.
+
+Trong Tổng quan, đường kẻ dưới tiêu đề và mô tả ngắn giúp phân biệt phần đầu thẻ với các nhóm gợi ý và thông tin phiên bản. Khung xem phim và chỉ số đơn giữ khoảng trống.

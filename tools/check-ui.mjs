@@ -63,12 +63,19 @@ async function exercise(page,base) {
   };
   await visit('');
   await layout(page,'catalog','.catalog-tile');
-  const tile=await page.locator('.catalog-tile').first().getAttribute('href');
+  const tile=await page.locator('.catalog-tile').filter({hasText:'BLOOM.'}).first().getAttribute('href');
   assert.ok(tile.startsWith('#production='));
   for(const view of ['overview','work','feedback','workflow']) {
     await visit(tile+'&view='+view);
     await layout(page,view,'#'+view+'-view .ph-card');
-    if(view==='overview') await badge(page);
+    if(view==='overview') {
+      await page.locator('#overview-suggest .overview-suggest-need').first().waitFor();
+      for(const [name,expected] of [['suggest','1px'],['status','1px'],['video','0px']]) {
+        const body=page.locator('.overview-'+name+' > .ds-card__body');
+        assert.equal(await body.evaluate(el=>getComputedStyle(el).borderTopWidth),expected,name+' divider');
+      }
+      await badge(page);
+    }
     if(view==='work') {
       await page.locator('#schedule-open').focus();
       await page.keyboard.press('Tab');
@@ -113,6 +120,10 @@ delete process.env.WAVE_ROOT;
 let server,browser;
 try {
   const root=workspace();
+  // Select a known need on the temporary sample so the real async suggestion group renders.
+  const manifest=path.join(root,'projects','demo','bloom','video.json');
+  const sample=JSON.parse(fs.readFileSync(manifest,'utf8'));
+  fs.writeFileSync(manifest,JSON.stringify({...sample,contentType:'explainer-infographic'}));
   server=createProductionHouseServer({workspaceRoot:root,...await studioOptions(root)});
   const {port}=await server.listen();
   const site='http://127.0.0.1:'+port;

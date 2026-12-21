@@ -58,11 +58,19 @@
    rows carry their own padding, so 20px would read as a larger gap. */
 .ds-card__body:has(> :first-child:is(.ds-table, .ds-table-region, .ds-list)) { padding-block-start: var(--spacing-3); }
 .ds-card__body:has(> :last-child:is(.ds-table, .ds-table-region, .ds-list)) { padding-block-end: var(--spacing-3); }
-/* 2.4.0 flat body (owner on JAK Hub cards 2026-12-07: the head is set apart by spacing only, no divider): head and body
-   share one white surface, the body loses its inset edge, 8px between head and body. */
+/* Flat cards share a single surface. A chart, metric or media body needs spacing only. */
 .ds-card[data-body="flat"] { background: var(--surface-neutral-default); }
 .ds-card[data-body="flat"] > .ds-card__body { margin: 0; background: none; border: 0; border-radius: 0; }
 .ds-card[data-body="flat"] > .ds-card__head + .ds-card__body { padding-block-start: var(--spacing-2); }
+/* DS-UICSS-015 · Text starts a reading section. Only inspect direct content so chart labels,
+   button captions and nested cards cannot draw a second rule on their parent. */
+.ds-card[data-body="flat"]:not([data-divider="none"]) > .ds-card__head + .ds-card__body:not([hidden]):is(
+	[data-card-text]:not(:empty),
+	:has(> :is(p, dl, blockquote, pre, [data-card-text]):not(:empty, [hidden], [role="status"]))
+) {
+	border-block-start: var(--border-width-default) solid var(--border-color-neutral-subtle);
+	padding-block-start: var(--spacing-3);
+}
 /* Aside (2.4.0): side information under the body. On the grey frame it is secondary text; in a flat card it is the grey
    band that hugs the sides and bottom (the inset look the body had). */
 .ds-card__aside { min-width: 0; padding: var(--spacing-4) var(--spacing-5); color: var(--text-color-neutral-secondary); }
