@@ -17,6 +17,7 @@ test('Open the local studio, restore the five roles, read the sample movies',asy
   assert.equal((await get('/production-house')).status,200);
   assert.ok((await (await get('/production-house')).text()).includes(identity(root)));
   assert.equal((await get('/__production-house/catalog',{headers:{'x-ph-workspace':'other'}})).status,409);
+  assert.equal((await get('/__production-house/feedback-queue',{headers:{'x-ph-workspace':'other'}})).status,409);
   const catalog=await (await get('/__production-house/catalog')).json();
   for (const slug of ['pop','bloom']) assert.ok(catalog.productions.some(p=>p.ownerPath==='projects/demo/'+slug));
   const data=validateKnowledge(await (await get('/production-house/guides/video-knowledge.json')).json());

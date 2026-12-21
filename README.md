@@ -47,7 +47,7 @@ Trong **Thư viện → Phong cách**, tìm BLOOM., mở phim rồi chọn **Dù
 Lần đầu mở hoặc chạy `doctor`, PH tạo **`~/Production House/Data`** trong thư mục cá nhân của hệ điều hành. Muốn bắt đầu không có hai dự án mẫu, chạy `node ph.mjs init --empty` trước lần đầu. Lệnh này không xoá dữ liệu đã có.
 
 - `projects/` chứa từng video, kịch bản, footage và kết quả. `output/` chứa bản lưu học từ đánh giá. `shared/video/references/` chứa danh mục tham khảo cá nhân.
-- Dùng `node ph.mjs use "/đường/dẫn/tuyệt/đối/kho-mới"` với một đường dẫn chưa tồn tại hoặc kho PH đã khởi tạo. Mở lại PH và kiểm tra `doctor`. Lệnh này chọn kho, không chuyển hay sao chép dự án cũ. Biến `PH_DATA_DIR` đặt đường dẫn riêng cho một phiên và được ưu tiên hơn hồ sơ.
+- Dùng `node ph.mjs use "/đường/dẫn/tuyệt/đối/kho-mới"` với một đường dẫn chưa tồn tại hoặc kho PH đã khởi tạo. Đóng các tab PH cũ trước khi đổi kho để tránh tải tài nguyên của phiên mới. Mở lại PH và kiểm tra `doctor`. Lệnh này chọn kho, không chuyển hay sao chép dự án cũ. Biến `PH_DATA_DIR` đặt đường dẫn riêng cho một phiên và được ưu tiên hơn hồ sơ.
 - Người dùng chung tài khoản máy nên chọn kho riêng cho từng người. Các bản clone cùng tài khoản dùng chung vị trí mặc định. Sao lưu thư mục dữ liệu riêng. Khi cập nhật mã, dùng `git pull --ff-only` rồi khởi động lại máy chủ. Đừng để dữ liệu cá nhân vào repo.
 
 ## Phạm vi bản cài

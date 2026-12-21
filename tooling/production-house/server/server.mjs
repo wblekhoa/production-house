@@ -420,6 +420,10 @@ export function createProductionHouseServer({
 
   const handler = async (request, response) => {
     const method = request.method ?? "GET";
+    const requestedWorkspace=request.headers['x-ph-workspace'];
+    if (requestedWorkspace && requestedWorkspace!==identity(realWorkspaceRoot)) {
+      sendJson(response,method,409,{code:'workspace_changed'}); return;
+    }
     if (!publishStudio && method === 'POST' && !['/__production-house/feedback-queue','/__production-house/channel-target','/__production-house/workspace-feedback','/__production-house/workspace-learn','/__production-house/reference-link'].includes(request.url)) { sendJson(response,method,403,{code:'local_only',message:'Bản cục bộ chưa kết nối nhà cung cấp.'}); return; }
     const learnPost = method === 'POST' && request.url === '/__production-house/workspace-learn';
     const feedbackPost = method === 'POST' && request.url === '/__production-house/workspace-feedback';
@@ -636,10 +640,6 @@ export function createProductionHouseServer({
       return;
     }
 
-    const requestedWorkspace=request.headers['x-ph-workspace'];
-    if (requestedWorkspace && requestedWorkspace!==identity(realWorkspaceRoot)) {
-      sendJson(response,method,409,{code:'workspace_changed'}); return;
-    }
     // MF-CAT-017. Distinguish local checkouts without sending filenames to the launcher.
     if (url.pathname === '/__production-house/instance' && method === 'HEAD') {
       response.writeHead(204, { 'cache-control':'no-store', 'x-ph-workspace': identity(realWorkspaceRoot) });

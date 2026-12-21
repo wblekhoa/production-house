@@ -14,7 +14,7 @@ export: []
 
 ## 2026-12-21
 
-- PH-DATA-001 · Khởi tạo kho riêng, chọn hồ sơ studio, lối tắt máy tính, lưu nháp theo kho và giới hạn chạy mã.
+- PH-DATA-001 · Khởi tạo kho riêng, chọn hồ sơ studio, lối tắt máy tính, lưu nháp theo kho, kiểm tra định danh trước khi đọc hàng đợi phản hồi và giới hạn chạy mã.
 - PH-DATA-002 · POP., BLOOM., 21 thẻ nguồn, phối vai trò, học từ đánh giá và báo cáo tệp trùng.
 - PH-COM-001 · Hướng dẫn xây kênh, bộ YouTube MIT, rà lịch và số đo từ JSON. Chưa cung cấp kết nối tài khoản tự động cho máy mới.
 
