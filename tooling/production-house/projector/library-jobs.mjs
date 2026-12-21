@@ -9,7 +9,7 @@
 export const JOBS = {
   craft: [
     {id: 'transition', label: 'Chuyển cảnh'}, {id: 'camera', label: 'Camera & khung hình'}, {id: 'text', label: 'Chữ & phụ đề'},
-    {id: 'graphics', label: 'Đồ hoạ & UI'}, {id: 'vfx', label: 'Hiệu ứng hình'}, {id: 'color', label: 'Màu & chất phim'},
+    {id: 'graphics', label: 'Đồ họa & UI'}, {id: 'vfx', label: 'Hiệu ứng hình'}, {id: 'color', label: 'Màu & chất phim'},
     {id: 'sound', label: 'Âm thanh'}, {id: 'shots', label: 'Cảnh quay & B-roll'}, {id: 'recipe', label: 'Công thức & template'},
     {id: 'delivery', label: 'Xuất bản'}, {id: 'pacing', label: 'Nhịp dựng'},
   ],
@@ -19,7 +19,7 @@ export const JOBS = {
     {id: 'sound', label: 'Âm thanh'}, {id: 'fun', label: 'Vui & meme'}, {id: 'other', label: 'Chưa xếp'},
   ],
   styles: [
-    {id: 'cinema', label: 'Điện ảnh & tư liệu'}, {id: 'graphic', label: 'Đồ hoạ & chữ'}, {id: 'drawn', label: 'Vẽ tay & hoạt hình'},
+    {id: 'cinema', label: 'Điện ảnh & tư liệu'}, {id: 'graphic', label: 'Đồ họa & chữ'}, {id: 'drawn', label: 'Vẽ tay & hoạt hình'},
     {id: 'material', label: '3D & chất liệu'}, {id: 'ui', label: 'UI & thông tin'}, {id: 'template', label: 'Template dựng ngắn'},
   ],
   lessons: [
@@ -56,7 +56,7 @@ export const CRAFT_KINDS = Object.keys(JOB_SCOPE).filter((k) => JOB_SCOPE[k] ===
 const fam = (re) => (i) => re.test(i.family ?? '');
 const tag = (re) => (i) => (i.tags ?? []).some((t) => re.test(t));
 // a tag guessed from words (EditAtlas autoTags: "zoom" → sfx, "glow" → ui) never moves an item out of the job its category
-// and family give it (MF-LIB-031: Crash Zoom was filed under Âm thanh, Bloom under Đồ hoạ)
+// and family give it (MF-LIB-031: Crash Zoom was filed under Âm thanh, Bloom under Đồ họa)
 const ownTag = (re) => (i) => !i.autoTags && tag(re)(i);
 const need = (...ids) => (i) => (i.needs ?? []).some((n) => ids.includes(n));
 // extra first: a code-made film style's extra starts with its category ("Evidence Films · 2d")

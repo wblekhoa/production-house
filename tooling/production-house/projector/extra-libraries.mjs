@@ -150,7 +150,7 @@ function makeView({ root, sidebar = null, headerControls, document, fetcher, end
       if (headerControls) { headerControls.hidden = false; headerControls.append(search, count); } else root.append(search, count);
       const results = el('div', undefined, 'knowledge-results');
       const head = el('section', undefined, 'ph-card is-empty library-head'), h = el('header', undefined, 'ph-card-head'), text = el('div'), title = el('h2'), badge = el('span', '', 'ph-badge'), hint = el('p', '', 'ph-card-hint');
-      text.append(title, hint); h.append(text); head.append(h);
+      text.append(title, hint); h.append(text); head.dataset.body = 'flat'; head.append(h);
       // `setup` builds what lives through every keystroke (the rail, the store chips) once per show; render only refreshes it.
       const ctx = setup ? setup({ data, params, el, button, sidebar, update: () => update() }) : {};
       root.append(head, ...(ctx.before ?? []), results);
@@ -200,17 +200,18 @@ export function createSoundLibrary({ root, sidebar = null, headerControls = null
       // Main chips by what the sound does, not by source (owner 2026-11-11, projector/library-jobs.mjs SOUND_JOBS):
       // Tất cả · Mở đầu & gây chú ý · Chuyển cảnh · Click & UI · Không khí · Nhạc nền theo cảm xúc · Giọng & tiếng động.
       // An old `store=beds` link opens the music job.
-      const stores = el('div', undefined, 'knowledge-kinds'); stores.setAttribute('role', 'group'); stores.setAttribute('aria-label', 'Việc của âm');
+      const stores = el('div', undefined, 'knowledge-kinds ds-chip-group'); stores.setAttribute('role', 'group'); stores.setAttribute('aria-label', 'Việc của âm');
       const jobIds = SOUND_JOBS.map(j => j.id), asked = params.get('job') ?? (params.get('store') === 'beds' ? 'music' : '');
       const state = { rows, filters, groups, valueTitle, job: jobIds.includes(asked) ? asked : '', limit: SFX_PAGE, key: '', stores };
       const fallback = rows.length ? [] : (data.sfx?.sounds ?? []).map(s => soundJob({}, s.events));
       const jobCount = id => (id === 'music' ? data.beds.length : 0) + (rows.length ? rows.filter(r => r.job === id).length : fallback.filter(j => j === id).length);
       for (const [k, name, n] of [['', 'Tất cả', data.beds.length + (rows.length || data.sfx?.sounds.length || 0)], ...SOUND_JOBS.map(j => [j.id, j.label, jobCount(j.id)]).filter(([, , n]) => n)]) {
         const b = button('', () => { state.job = k; update(); }); b.dataset.kind = k;
-        b.append(el('span', name), el('span', String(n), 'chip-count')); b.setAttribute('aria-label', `${name}, ${n} mục`);
-        stores.append(b);
+        b.append(el('span', name,'ds-chip__label'), el('span', String(n), 'ds-chip__count')); b.setAttribute('aria-label', `${name}, ${n} mục`);
+        b.className='ds-chip'; stores.append(b);
       }
       const bar = el('div', undefined, 'technique-filters knowledge-bar'); bar.append(stores); // pinned like the other pages
+      bar.hidden = !data.beds.length && !rows.length && !data.sfx?.sounds?.length;
       state.before = sidebar ? [bar] : [bar, rail];
       return state;
     },
@@ -319,9 +320,11 @@ export function createSoundLibrary({ root, sidebar = null, headerControls = null
         const rest = sounds.filter(s => !s.events.length && hit(s));
         if (rest.length) group('SFX · Chưa xếp theo chuyển động', rest.map(soundCard), 'Có nguồn và giấy phép, chưa nằm trong bảng chọn âm của SOURCES.md.');
         sfxFound = sounds.filter(s => hit(s) || inJob(s) && s.events.some(id => { const e = sfx.events.find(x => x.id === id); return e && matches(query, [e.title, e.place]); })).length;
-        results.append(el('p', `Đang hiện ${sounds.length} SFX có nguồn. Cả kho (kèm các gói CC0, lọc theo loại, độ dài, giấy phép) cần chỉ mục máy này: chạy npm run sfx:index rồi tải lại trang.`, 'muted'));
+        if(sounds.length) results.append(el('p', `Đang hiện ${sounds.length} SFX có nguồn. Cả kho (kèm các gói CC0, lọc theo loại, độ dài, giấy phép) cần chỉ mục máy này: chạy npm run sfx:index rồi tải lại trang.`, 'muted'));
       } else results.append(el('p', 'Chưa tải được danh sách SFX (shared/video/sfx.json).', 'muted'));
-      if (!found.length && !sfxFound) results.append(el('p', ticked ? 'Không có âm khớp các ô đã chọn. Bỏ bớt một ô ở cột trái.' : 'Không có âm khớp. Thử từ ngắn hơn.', 'empty'));
+      if (!data.beds.length && !sfxTotal && !rows.length && !sfx?.sounds?.length) {
+        results.append(el('p','Chưa có nhạc nền hoặc hiệu ứng âm thanh trong kho này.','empty'));
+      } else if (!found.length && !sfxFound) results.append(el('p', ticked ? 'Không có âm khớp các ô đã chọn. Bỏ bớt một ô ở cột trái.' : 'Không có âm khớp. Thử từ ngắn hơn.', 'empty'));
       return { found: found.length + sfxFound, total: data.beds.length + (sfxTotal || rows.length || sfx?.sounds.length || 0) };
     } });
 }

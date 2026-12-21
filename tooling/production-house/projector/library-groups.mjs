@@ -30,7 +30,7 @@ export const LIBRARY_GROUPS = [
     aliases: [{ library: 'styles' }, { library: 'style-registry' }, { library: 'knowledge', scope: 'film-styles' }] },
   { id: 'showcase', label: 'Showcase', status: 'Cách trình bày giao diện sản phẩm thành ảnh và video · cùng dữ liệu AI đọc bằng node tooling/showcase/library.mjs.', route: { library: 'showcase' }, aliases: [] },
   { id: 'sound', label: 'Âm thanh', status: 'Nhạc nền và hiệu ứng âm thanh (SFX) · nghe thử bản có giấy phép; bài có bản quyền chỉ gắn trong app khi đăng.', route: { library: 'sound' }, aliases: [] },
-  { id: 'craft', label: 'Kỹ thuật', status: 'Cách làm theo việc: chuyển cảnh, camera, chữ, đồ hoạ, hiệu ứng, màu, âm thanh, nhịp dựng, cảnh quay, công thức, xuất bản.', route: { library: 'knowledge', scope: 'craft' },
+  { id: 'craft', label: 'Kỹ thuật', status: 'Cách làm theo việc: chuyển cảnh, camera, chữ, đồ họa, hiệu ứng, màu, âm thanh, nhịp dựng, cảnh quay, công thức, xuất bản.', route: { library: 'knowledge', scope: 'craft' },
     aliases: [{ library: 'techniques' }, { library: 'knowledge', scope: 'moves' }, { library: 'knowledge', scope: 'recipes' }] },
   { id: 'lessons', label: 'Kinh nghiệm', status: 'Luật sản xuất đã học và nguồn nghề bên ngoài · cùng dữ liệu AI đọc bằng node tooling/video/find.mjs.', route: { library: 'knowledge', scope: 'lessons' }, aliases: [] },
 ];

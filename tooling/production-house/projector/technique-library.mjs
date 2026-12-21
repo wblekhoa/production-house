@@ -213,7 +213,7 @@ export function createTechniqueLibrary({root,sidebar=null,headerControls=null,re
   }
   function browse(params) {
     // PH header strip (head-only .ph-card): library name, live result count, one hint line (owner 2026-10-15).
-    const libraryHead = (title, badge, hint) => { const strip = el('section', undefined, 'ph-card is-empty library-head'), head = el('header', undefined, 'ph-card-head'), text = el('div'), h = el('h2', title); h.append(badge); text.append(h, hint); head.append(text); strip.append(head); return strip; };
+    const libraryHead = (title, badge, hint) => { const strip = el('section', undefined, 'ph-card is-empty library-head'), head = el('header', undefined, 'ph-card-head'), text = el('div'), h = el('h2', title); h.append(badge); text.append(h, hint); head.append(text); strip.dataset.body = 'flat'; strip.append(head); return strip; };
     const search=el('input'); search.type='search'; search.value=params.get('q')||''; search.placeholder='Tìm kỹ thuật…'; search.setAttribute('aria-label','Tìm kỹ thuật');
     let group=Object.hasOwn(techniqueGroups,params.get('group'))?params.get('group'):'';
     const filters=groupFilters(group,key=>{group=key;update();});

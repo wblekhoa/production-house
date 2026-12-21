@@ -22,16 +22,29 @@ export function createAnalyticsView({root,api}){
  function lineChart(points,{name,xLabel='Thời điểm đo',percent=false,daily=false,valueLabel='Follower',periodStart=null}={}){
   points=points.filter(p=>typeof p.value==='number'&&Number.isFinite(p.value));
   const wrapper=el('div',undefined,'analytics-line-chart');if(!points.length){wrapper.append(el('p','Chưa có dữ liệu.','analytics-empty'));return wrapper;}
-  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),W=720,H=220,left=56,right=18,top=18,bottom=40;
+  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),W=720,H=220,right=18,top=18,bottom=40;
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('role','img');svg.setAttribute('aria-label',name);const title=document.createElementNS(ns,'title');title.textContent=name;svg.append(title);
   const min=Math.min(0,...points.map(p=>p.value)),max=Math.max(percent?100:1,...points.map(p=>p.value)),xs=points.map(p=>p.x??Date.parse(p.at)),xmin=percent?0:Math.min(...xs),xmax=percent?100:Math.max(...xs);
+  // Reserve the axis gutter from the formatted values, including decimal midpoints.
+  const ticks=[0,.5,1].map(fraction=>{
+    const value=min+(max-min)*fraction;
+    return {value,label:number(value)+(percent?'%':'')};
+  });
+  const left=Math.max(56,...ticks.map(t=>16+10*t.label.length));
   const x=v=>xmax===xmin?(W+left-right)/2:left+(v-xmin)/(xmax-xmin)*(W-left-right),y=v=>H-bottom-(v-min)/(max-min)*(H-top-bottom);
   const add=(tag,attrs,text)=>{const e=document.createElementNS(ns,tag);for(const[k,v]of Object.entries(attrs))e.setAttribute(k,v);if(text!==undefined)e.textContent=text;svg.append(e);return e;};
-  for(const fraction of [0,.5,1]){const tick=min+(max-min)*fraction,yy=y(tick);add('line',{x1:left,y1:yy,x2:W-right,y2:yy,class:'analytics-chart-grid'});add('text',{x:left-10,y:yy+5,'text-anchor':'end',class:'analytics-chart-label'},`${number(tick)}${percent?'%':''}`);}
+  for(const {value,label} of ticks){
+    const yy=y(value);
+    add('line',{x1:left,y1:yy,x2:W-right,y2:yy,class:'analytics-chart-grid'});
+    add('text',{x:left-10,y:yy+5,'text-anchor':'end',class:'analytics-chart-label'},label);
+  }
   if(min<0)add('line',{x1:left,y1:y(0),x2:W-right,y2:y(0),class:'analytics-chart-grid'});
   const segments=[[]];points.forEach((p,i)=>{if(daily&&i&&xs[i]-xs[i-1]>86400000)segments.push([]);segments.at(-1).push(`${x(xs[i])},${y(p.value)}`);});for(const segment of segments)if(segment.length>1)add('polyline',{points:segment.join(' '),fill:'none',class:'analytics-chart-line'});
   points.forEach((p,i)=>{const dot=add('circle',{cx:x(xs[i]),cy:y(p.value),r:points.length>20?2:4,class:'analytics-chart-point'});const tip=document.createElementNS(ns,'title');tip.textContent=`${percent?number(p.x)+'% video':daily?p.at.slice(0,10):date(p.at)}: ${number(p.value)}${percent?'%':''}`;dot.append(tip);});
-  if(periodStart&&Date.parse(periodStart)>xmin&&Date.parse(periodStart)<xmax){const xx=x(Date.parse(periodStart));add('line',{x1:xx,y1:top,x2:xx,y2:H-bottom,class:'analytics-chart-grid','stroke-dasharray':'4 5'});add('text',{x:xx+8,y:top+14,class:'analytics-chart-label'},'Kỳ này');add('text',{x:xx,y:H-10,'text-anchor':'middle',class:'analytics-chart-label'},date(periodStart,true));}
+  if(periodStart&&Date.parse(periodStart)>xmin&&Date.parse(periodStart)<xmax){const xx=x(Date.parse(periodStart));add('line',{x1:xx,y1:top,x2:xx,y2:H-bottom,class:'analytics-chart-grid','stroke-dasharray':'4 5'});const nearEnd=W-right-xx<64;
+    add('text',{x:xx+(nearEnd?-8:8),y:top+14,'text-anchor':nearEnd?'end':'start',class:'analytics-chart-label'},'Kỳ này');
+    if(xx-left>64&&!nearEnd)add('text',{x:xx,y:H-10,'text-anchor':'middle',class:'analytics-chart-label'},date(periodStart,true));
+  }
   const first=percent?'0% video':date(points[0].at,true),last=percent?'100%':date(points.at(-1).at,true);
   add('text',{x:left,y:H-10,class:'analytics-chart-label'},first);if(points.length>1)add('text',{x:W-right,y:H-10,'text-anchor':'end',class:'analytics-chart-label'},last);
   wrapper.append(svg);const tab=el('table',undefined,'analytics-data-table');const th=el('tr');th.append(el('th',xLabel),el('th',percent?'Giữ chân (%)':valueLabel));tab.append(th);for(const p of points){const tr=el('tr');tr.append(el('td',percent?`${number(p.x)}%`:daily?p.at.slice(0,10):date(p.at)),el('td',number(p.value)));tab.append(tr);}wrapper.append(disclosure('Xem dữ liệu biểu đồ',tab));return wrapper;
@@ -39,7 +52,7 @@ export function createAnalyticsView({root,api}){
  function bars(items){const box=el('div',undefined,'analytics-bars'),max=Math.max(1,...items.map(x=>x.value));if(!items.length)box.append(el('p','Chưa có lượt xem trong bộ lọc này.','analytics-empty'));for(const item of items){const row=el('div',undefined,'analytics-bar-row');const name=button(item.name,item.open,'analytics-bar-label');name.title=item.name;const track=el('div',undefined,'analytics-bar-track'),fill=el('span');fill.style.setProperty('--bar-size',`${item.value/max*100}%`);track.append(fill);row.append(name,track,el('strong',number(item.value)));if(item.note)row.append(el('small',item.note,'analytics-bar-note'));box.append(row);}return box;}
  function retentionChart(p){const r=p.retention,box=el('div');box.append(metricGrid({averageWatchSeconds:r.averageWatchSeconds,averageViewedPercent:r.averageViewedPercent}));box.querySelectorAll('dt').forEach(d=>{if(d.textContent==='averageViewedPercent')d.textContent='Tỷ lệ xem trung bình (%)';});box.append(lineChart(r.curve.map(x=>({x:x.positionPercent,value:x.retentionPercent})),{name:`Giữ chân người xem - ${p.title}`,xLabel:'Vị trí video',percent:true}),el('p',`${r.period.start} - ${r.period.end} · Tỷ lệ xem trung bình khác tỷ lệ xem hết.`,'analytics-caption'));return box;}
  function openPost(p){
-  dialog?.remove();dialog=el('dialog',undefined,'analytics-dialog');dialog.setAttribute('aria-labelledby','analytics-detail-title');const head=el('div',undefined,'dialog-head');const title=el('h2',p.title||p.routeId);title.id='analytics-detail-title';head.append(title,button('Đóng',()=>dialog.close()));dialog.append(head,el('p',`${channelName(p)} · ${date(p.postedAt)} · ${quality[p.quality]||'Chưa đo'}`,'muted'));
+  dialog?.remove();dialog=el('dialog',undefined,'ds-dialog analytics-dialog');dialog.setAttribute('aria-labelledby','analytics-detail-title');const head=el('div',undefined,'dialog-head');const title=el('h2',p.title||p.routeId);title.id='analytics-detail-title';head.append(title,button('Đóng',()=>dialog.close()));dialog.append(head,el('p',`${channelName(p)} · ${date(p.postedAt)} · ${quality[p.quality]||'Chưa đo'}`,'muted'));
   const facts=metricGrid(p.metrics);dialog.append(facts.childNodes.length?facts:el('p','Bài này chưa có số liệu đáng tin cậy.','analytics-empty'));
   if(p.retention)dialog.append(section('Giữ chân người xem'),retentionChart(p));
   const extra=el('div',undefined,'analytics-evidence');extra.append(el('p',`Đo gần nhất: ${date(p.measuredAt)}`),el('p',`Nguồn: ${p.source?.path||'Chưa có'} · ${p.routeId}`));for(const h of p.history||[])extra.append(el('p',`${date(h.measuredAt||h.date)} · ${number(h.metrics?.views)} lượt xem`));if(p.retention?.source?.url)extra.append(link('Nguồn retention',p.retention.source.url));extra.append(el('p','Số đếm tích lũy; các lần đo có thể khác thời điểm. Không cộng người xem duy nhất giữa các bài.','muted'));dialog.append(disclosure('Nguồn & lịch sử đo',extra));
@@ -90,7 +103,14 @@ export function createAnalyticsView({root,api}){
     }else symbol.append(icon);
     symbol.setAttribute('aria-hidden','true');
     head.append(symbol,el('h3',name,'ds-card__title'));
-    item.append(head,el('strong',number(value),'ds-card__body'),el('small',note,'ds-card__aside'));summary.append(item);}root.append(summary,chart(posts));
+    item.append(head,el('strong',number(value),'ds-card__body'),el('small',note,'ds-card__aside'));summary.append(item);}root.append(summary);
+  if(!report.channels.length){
+    const blank=el('section',undefined,'empty');
+    blank.append(el('strong','Chưa có dữ liệu để phân tích','ph-empty-title'),
+      el('span','Thêm kênh rồi nhập số liệu theo ngày hoặc theo bài để xem kết quả tại đây.','ph-empty-hint'));
+    root.append(blank);return;
+  }
+  root.append(chart(posts));
   if(c){const context=el('div',undefined,'analytics-channel-context');context.append(disclosure('Người xem & nguồn dữ liệu',evidence(c),el('p',c.capabilities?.nextAction||'','muted')));root.append(context);}
   const list=section('Bài đăng');const tools=el('div',undefined,'ds-toolbar analytics-list-tools');const search=el('input');search.type='search';search.placeholder='Tìm video';search.setAttribute('aria-label','Tìm video');search.dataset.focusKey='search';search.value=query;search.oninput=()=>{query=search.value;page=0;render();};tools.append(search,select('Sắp xếp',[['date','Mới nhất'],['views','Lượt xem']],sort,v=>{sort=v;page=0;render();}));list.append(tools);
   const totalPages=Math.max(1,Math.ceil(posts.length/10));page=Math.min(page,totalPages-1);const scroll=el('div',undefined,'analytics-table-scroll'),table=el('table',undefined,'analytics-table');const head=el('thead'),hr=el('tr');table.dataset.singleChannel=String(!!channel);for(const name of ['Video',...(!channel?['Kênh']:[]),'Ngày đăng','Lượt xem','Tương tác']){const th=el('th',name);th.scope='col';hr.append(th);}head.append(hr);table.append(head);const body=el('tbody');for(const p of posts.slice(page*10,page*10+10)){const tr=el('tr'),name=el('td');const open=button(p.title||p.routeId,()=>openPost(p),'analytics-post-title');name.append(open);if(p.quality!=='measured')name.append(el('small',quality[p.quality]||'Chưa đo'));tr.append(name,...(!channel?[el('td',channelName(p))]:[]),el('td',date(p.postedAt,true)),el('td',number(p.metrics?.views)),el('td',number(p.metrics?.interactions)));body.append(tr);}table.append(body);scroll.append(table);list.append(scroll);if(!posts.length)list.append(el('p','Không có bài khớp bộ lọc.','analytics-empty'));

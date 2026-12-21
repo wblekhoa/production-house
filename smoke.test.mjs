@@ -21,12 +21,20 @@ test('Open the local studio, restore the five roles, read the sample movies',asy
   // PH-UI-001. Tokens and component recipes must work without a sibling design-system checkout.
   const shell=await (await get('/production-house')).text();
   assert.ok(shell.indexOf('wave-core.css')>=0 && shell.indexOf('wave-core.css')<shell.indexOf('styles.css'));
-  for(const css of ['wave-core','wave-components','styles']) {
+  const sheets = [];
+  for(const css of ['wave-core','wave-components','styles','channels']) {
+    assert.ok(shell.includes(css+'.css'));
     const res=await get('/production-house/assets/'+css+'.css');
     assert.equal(res.status,200);
     assert.match(res.headers.get('content-type'),/text\/css/);
-    if (css==='wave-core') assert.match(await res.text(),/wave-provenance/);
+    sheets.push(await res.text());
   }
+  assert.match(sheets[0],/wave-provenance/);
+  // A missing token silently invalidates the entire declaration on a standalone machine.
+  const css = sheets.join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
+  const defined = new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map(m=>m[1]));
+  const required = new Set([...css.matchAll(/var\(\s*(--[\w-]+)\s*\)/g)].map(m=>m[1]));
+  assert.deepEqual([...required].filter(name=>!defined.has(name)),[]);
   const calendar=await get('/__production-house/schedule');
   assert.equal(calendar.status,200);
   assert.deepEqual((await calendar.json()).posts,[]);

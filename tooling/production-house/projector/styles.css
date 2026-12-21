@@ -101,10 +101,10 @@ textarea { resize: vertical; min-height: 112px; width: 100%; }
 .app-shell:is([data-studio-nav="closed"], [data-layout="work"][data-studio-nav="auto"]) .studio-library-nav { padding-block: var(--spacing-2) var(--spacing-3); gap: var(--spacing-2); }
 .app-shell:is([data-studio-nav="closed"], [data-layout="work"][data-studio-nav="auto"]) .studio-nav-toggle { --fold-icon: url(/production-house/ui-icons/unfold.svg); }
 /* Folded: two even rows of four icon cells, edge to edge with the open list (owner 10/11: wrap rather than cram). */
-.app-shell:is([data-studio-nav="closed"], [data-layout="work"][data-studio-nav="auto"]) .studio-nav-items { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--spacing-1); }
+.app-shell:is([data-studio-nav="closed"], [data-layout="work"][data-studio-nav="auto"]) .studio-nav-items { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--spacing-1); }
 .app-shell:is([data-studio-nav="closed"], [data-layout="work"][data-studio-nav="auto"]) .studio-nav-items > .rail-library-label { display: none; }
 .app-shell:is([data-studio-nav="closed"], [data-layout="work"][data-studio-nav="auto"]) .studio-nav-items > .rail-nav-item { min-height: 36px; height: 36px; padding: 0; justify-content: center; }
-.app-shell:is([data-studio-nav="closed"], [data-layout="work"][data-studio-nav="auto"]) .studio-nav-items .rail-nav-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.app-shell:is([data-studio-nav="closed"], [data-layout="work"][data-studio-nav="auto"]) .studio-nav-items .rail-nav-text { display: none; }
 .rail-nav-item { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-3); width: 100%; min-height: var(--control-height); padding: var(--spacing-2) var(--spacing-3); border: 1px solid transparent; border-radius: var(--control-radius); text-align: left; line-height: 20px; font-size: var(--text-body-md); font-weight: 500; }
 .rail-nav-item:hover { background: var(--hover); }
 .rail-nav-item[aria-pressed="true"] { background: var(--fill-brand-subtle); color: var(--text-color-brand-default); font-weight: 600; }
@@ -120,7 +120,7 @@ textarea { resize: vertical; min-height: 112px; width: 100%; }
 .rail-return-context .button { width: 100%; height: auto; padding: var(--spacing-2) var(--spacing-3); white-space: normal; }
 #technique-library-view { padding: var(--spacing-6) var(--spacing-8) var(--spacing-10); }
 .technique-filters { display: flex; flex-wrap: wrap; gap: var(--spacing-2); margin: var(--spacing-4) 0; }
-.technique-filters [aria-pressed="true"] { background: var(--action); color: var(--text-color-on-color); border-color: var(--action); }
+.technique-filters .button[aria-pressed="true"] { background: var(--action); color: var(--text-color-on-color); border-color: var(--action); }
 /* A pressed chip keeps its dark fill on hover: the later .button:hover used to turn it light under white text. */
 .technique-filters .button[aria-pressed="true"]:hover { background: var(--text-color-neutral-default); border-color: var(--text-color-neutral-default); }
 #technique-library-view > input { width: min(100%, 560px); }
@@ -504,8 +504,8 @@ summary { cursor: pointer; font-weight: 500; padding: var(--spacing-2) 0; list-s
 summary::-webkit-details-marker { display: none; }
 summary::before { content: ''; flex: 0 0 auto; width: 16px; height: 16px; background: var(--muted); -webkit-mask: url(/production-house/ui-icons/chevron-right.svg) center / contain no-repeat; mask: url(/production-house/ui-icons/chevron-right.svg) center / contain no-repeat; transition: transform var(--ph-fast) var(--ph-ease); }
 details[open] > summary::before { transform: rotate(90deg); }
-dialog { width: min(840px,calc(100vw - 32px)); max-height: 85vh; border: 1px solid var(--border-color-neutral-soft); border-radius: var(--surface-xl); padding: var(--spacing-8); color: var(--body); }
-dialog::backdrop { background: color-mix(in srgb, var(--fill-neutral-inverse) 40%, transparent); }
+dialog:not(.ds-dialog) { width: min(840px,calc(100vw - 32px)); max-height: 85vh; border: 1px solid var(--border-color-neutral-soft); border-radius: var(--surface-xl); padding: var(--spacing-8); color: var(--body); }
+dialog::backdrop { background: var(--surface-overlay-popup-overlay-neutral); }
 .dialog-head { display: flex; justify-content: space-between; gap: var(--spacing-4); align-items: center; margin-bottom: var(--spacing-4); }
 .dialog-head h2 { margin: 0; }
 .skip-link { position: fixed; top: -60px; left: 16px; background: var(--text-color-on-color); z-index: 50; padding: var(--spacing-3); }
@@ -636,7 +636,7 @@ dialog::backdrop { background: color-mix(in srgb, var(--fill-neutral-inverse) 40
 .showcase-select { height: 32px; min-height: 32px; max-width: 280px; font-size: var(--text-body-md); }
 .showcase-pills > .showcase-select:first-of-type { margin-left: var(--spacing-2); }
 .showcase-pills .button { height: 32px; min-height: 32px; padding: 0 var(--spacing-3); border-radius: var(--pill-shape); font-size: var(--text-body-md); }
-.showcase-pills [aria-pressed="true"] { background: var(--action); color: var(--text-color-on-color); border-color: var(--action); }
+.showcase-pills .button[aria-pressed="true"] { background: var(--action); color: var(--text-color-on-color); border-color: var(--action); }
 .showcase-pattern { margin: 0 0 var(--spacing-4); }
 .showcase-pattern ol { margin: 0; padding-left: var(--spacing-5); line-height: 1.8; }
 .showcase-pattern .ph-card-body > p { margin: var(--spacing-2) 0 0; }
@@ -774,12 +774,12 @@ button.knowledge-demo { cursor: pointer; }
 .action-summary h2 { margin: 0 0 var(--spacing-3); font-size: var(--text-title-lg); }
 /* "Cần bạn quyết" uses the shared stat tiles; three tiles fill the row instead of leaving a fourth column empty. */
 .action-stats.ph-tiles { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
-.ph-tile[data-empty="true"] .ph-tile-value strong { color: var(--border-color-neutral-emphasis); }
-/* Production views (2026-10-15): sections with a title and actions are two-tone .ph-card; an empty group is its head
+.ph-tile[data-empty="true"] .ph-tile-value strong { color: var(--muted); }
+/* PH-UI-001 · Work sections use a flat card. An empty group is its head
    strip only; history stays a single surface card. */
 #feedback-view > .ph-card, #feedback-view > .feedback-history { margin: 0 0 var(--spacing-4); }
 #feedback-view > .feedback-history { background: var(--surface); border: 1px solid var(--line); border-radius: var(--surface-xl); padding: var(--spacing-5) var(--spacing-5) var(--spacing-5); }
-.ph-card.is-empty .ph-card-head { padding-bottom: var(--spacing-4); }
+.ph-card.is-empty .ph-card-head { padding-bottom: var(--spacing-5); }
 .ph-card-body > .feedback-row:first-child, .ph-card-body > .legacy-receipt:first-child { padding-top: var(--spacing-2); }
 #feedback-view > .feedback-history > summary, .note-composer > summary { cursor: pointer; font-weight: 600; color: var(--ink); }
 .note-composer { margin-top: var(--spacing-3); }
@@ -809,21 +809,20 @@ button.knowledge-demo { cursor: pointer; }
 .ph-tile-value strong { font-size: var(--text-headline-sm); line-height: 32px; font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums; }
 .ph-tile[data-tone="warn"] .ph-tile-value strong { color: var(--warning); }
 
-/* No inset, but the white body is its own rounded box (Cloudflare LayerCard): it sits on the card's edge (-1px so the two
-   borders coincide) and its rounded top corners show the grey header strip behind (owner 2026-10-14). */
-.ph-card { min-width: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--surface-xl); background: var(--hover); }
-.ph-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spacing-2) var(--spacing-4); padding: var(--spacing-4) var(--spacing-5) var(--spacing-4); }
+/* PH-UI-001 · WAVE Card 2.4 flat. Historical detail renderers use the same geometry. */
+.ph-card { min-width: 0; padding: 0; border: var(--border-width-default) solid var(--line); border-radius: var(--surface-xl); background: var(--surface); }
+.ph-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spacing-2) var(--spacing-4); padding: var(--spacing-5) var(--spacing-5) var(--gap-molecule); }
 /* Title block takes the room; a status rides on the title line and long actions drop under the title instead of
    squeezing the hint into a narrow column (owner 2026-10-15). */
 .ph-card-head > div:first-child { flex: 1 1 260px; min-width: 0; }
-.ph-card-head h2 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-1) var(--spacing-2); margin: 0; font-size: var(--text-body-md); line-height: 22px; font-weight: 600; color: var(--ink); }
+.ph-card-head h2 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-1) var(--spacing-2); margin: 0; font-size: var(--text-title-md); overflow-wrap: anywhere; line-height: 22px; font-weight: 600; color: var(--ink); }
 .ph-card-head h2 > :is(.ph-status, .ph-badge) { font-family: "Google Sans Flex", ui-sans-serif, system-ui, -apple-system, sans-serif; }
 .ph-card-actions:empty { display: none; }
 /* A status leading the title block stacks above the title. */
 .ph-card-head > div:first-child > .ph-status:first-child { margin-bottom: var(--spacing-2); }
 .ph-card-hint { margin: var(--spacing-0-5) 0 0; font-size: var(--text-body-md); line-height: 20px; color: var(--muted); }
 .ph-card-actions { display: flex; align-items: center; gap: var(--spacing-2); flex: 0 0 auto; }
-.ph-card-body { min-width: 0; margin: 0 -1px -1px; padding: var(--spacing-3) var(--spacing-5); border: 1px solid var(--line); border-radius: var(--surface-xl); background: var(--surface); }
+.ph-card-body { min-width: 0; margin: 0; padding: var(--gap-atom) var(--spacing-5) var(--spacing-5); }
 .ph-badge { min-width: 22px; padding: 0 var(--spacing-2); border-radius: var(--pill-shape); background: var(--line); color: var(--body); font-size: var(--text-body-md); line-height: 20px; font-weight: 500; text-align: center; font-variant-numeric: tabular-nums; }
 .ph-badge[data-tone="warn"] { background: var(--warning-bg); color: var(--warning); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warning) 25%, transparent); }
 .ph-empty { margin: var(--spacing-2) 0; padding: var(--spacing-8) var(--spacing-4); text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: var(--control-lg-sub); }
@@ -888,7 +887,7 @@ button.knowledge-demo { cursor: pointer; }
 .schedule-list li + li { background: radial-gradient(circle, var(--line) 1px, transparent 1px) 0 0 / 8px 2px repeat-x; }
 .schedule-list li:has(> .ph-row:is(:hover, :focus-visible)),
 .schedule-list li:has(> .ph-row:is(:hover, :focus-visible)) + li { background-image: none; }
-.ph-row { display: flex; align-items: center; gap: var(--spacing-4); padding: var(--spacing-4) var(--spacing-3); margin: 0 calc(-1 * var(--spacing-3)); width: calc(100% + 20px); border: 0; border-radius: var(--control-md); background: none; font: inherit; text-align: left; cursor: pointer; }
+.ph-row { display: flex; align-items: center; gap: var(--spacing-4); padding: var(--spacing-4) var(--spacing-3); margin: 0 calc(-1 * var(--spacing-3)); width: calc(100% + 2 * var(--spacing-3)); border: 0; border-radius: var(--control-md); background: none; font: inherit; text-align: left; cursor: pointer; }
 .ph-row:hover { background: var(--hover); }
 .ph-row--static { display: block; cursor: default; padding: var(--spacing-4) 0; margin: 0; width: auto; }
 .ph-row-text { display: grid; gap: var(--spacing-1); min-width: 0; flex: 1; }
@@ -1026,7 +1025,7 @@ button.schedule-date:hover { background: var(--hover); }
 .ph-hovercard[hidden] { display: none; }
 /* Post detail drawer (Lịch đăng, owner 2026-10-15): a floating two-tone card on the right, so it may carry a shadow.
    Read-only; the body scrolls, the head with the close button stays. */
-.ph-drawer { position: fixed; top: 12px; right: 12px; bottom: 12px; z-index: 70; width: min(440px, calc(100vw - 24px)); display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--surface-xl); background: var(--hover); box-shadow: 0 16px 40px color-mix(in srgb, var(--fill-neutral-inverse) 14%, transparent), 0 2px 6px color-mix(in srgb, var(--fill-neutral-inverse) 6%, transparent); overflow: hidden; }
+.ph-drawer { position: fixed; top: 12px; right: 12px; bottom: 12px; z-index: 70; width: min(440px, calc(100vw - 24px)); display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--surface-xl); background: var(--surface); box-shadow: var(--elevation-3); overflow: hidden; }
 .ph-drawer[hidden] { display: none; }
 .ph-drawer > .ph-card-head { flex: 0 0 auto; align-items: flex-start; flex-wrap: nowrap; }
 .ph-drawer > .ph-card-head h2 { font-size: var(--text-title-sm); line-height: 24px; overflow-wrap: anywhere; }
@@ -1285,13 +1284,13 @@ main:has(> #knowledge-library-view:not([hidden])) { display: flex; flex-directio
 .knowledge-basket-send { max-width: 220px; }
 /* "Lưu link" row on Tham khảo (MF-LIB-015): one field + button, the result line under it. */
 /* Library chip bar (owner 2026-11-10 "tối giản"): store chips left, secondary tools right; the hint is one line. */
-.knowledge-bar { align-items: center; }
-.knowledge-kinds { display: flex; flex-wrap: wrap; gap: var(--spacing-2); flex: 1 1 auto; min-width: 0; }
+.knowledge-bar { align-items: flex-start; column-gap: var(--gap-organism); }
+.knowledge-kinds { flex: 1 1 22rem; min-width: 0; }
 .knowledge-bar-actions { display: flex; align-items: center; gap: var(--spacing-2); margin-left: auto; }
 .knowledge-bar-button { display: inline-flex; align-items: center; gap: var(--spacing-1-5); }
 .knowledge-bar-button .ph-icon { width: 16px; height: 16px; }
 .knowledge-bar-say { font-size: var(--text-body-md); color: var(--muted); max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.library-head .ph-card-hint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.library-head .ph-card-hint { text-wrap: pretty; max-width: 82ch; overflow-wrap: anywhere; }
 dialog.knowledge-link-dialog { width: min(560px, calc(100vw - 32px)); }
 .knowledge-link-lead { margin: 0 0 var(--spacing-4); font-size: var(--text-body-md); line-height: 20px; }
 .knowledge-link-save { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-2); }
@@ -1350,19 +1349,8 @@ dialog.knowledge-link-dialog { width: min(560px, calc(100vw - 32px)); }
 .overview-suggest-foot { display: flex; align-items: center; gap: var(--spacing-2); }
 .knowledge-basket-say { color: var(--muted); font-size: var(--text-body-md); }
 .knowledge-basket-say:empty { display: none; }
-/* Studio menu icons and the fold button: the same chip from data-tip, below the control (owner 2026-11-10: every icon
- * button names itself). */
-.studio-nav-toggle, .studio-nav-items > .rail-nav-item[data-tip] { position: relative; }
-:is(.studio-nav-toggle, .studio-nav-items > .rail-nav-item)[data-tip]::after { content: attr(data-tip); position: absolute; top: calc(100% + 6px); z-index: 20; width: max-content; padding: var(--spacing-1) var(--spacing-3); border-radius: var(--control-lg-sub); background: var(--fill-neutral-inverse); color: var(--text-color-neutral-inverse); font-size: var(--text-body-md); line-height: 18px; font-weight: 500; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity var(--duration-fast, 100ms) var(--ease-standard, ease); }
-.studio-nav-items > .rail-nav-item[data-tip]::after { left: 50%; translate: -50% 0; }
-/* first and last column of the folded 4×2 grid open inward */
-:is(#catalog-back, #library-group-showcase)[data-tip]::after { left: 0; translate: none; }
-:is(#library-group-styles, #library-group-lessons)[data-tip]::after, .studio-nav-toggle[data-tip]::after { left: auto; right: 0; translate: none; }
-:is(.studio-nav-toggle, .studio-nav-items > .rail-nav-item)[data-tip]:is(:hover, :focus-visible)::after { opacity: 1; }
-/* Tooltip (WAVE Tooltip recipe, mirrored: PH loads only WAVE colour + motion tokens): inverse chip above the icon on
- * hover and keyboard focus; Escape hides it until the pointer or focus leaves. */
-/* Floating tooltip for cut-off text: one fixed chip placed by workspace-app.mjs, so clipped rows and the scrolling rail cannot cut it. */
-.ph-float-tip { position: fixed; z-index: 60; width: max-content; max-width: min(24rem, calc(100vw - 16px)); padding: var(--spacing-1) var(--spacing-3); border-radius: var(--control-sm); background: var(--fill-neutral-inverse); color: var(--text-color-neutral-inverse); font-size: var(--text-body-md); line-height: 18px; font-weight: 500; white-space: normal; overflow-wrap: anywhere; pointer-events: none; box-shadow: 0 4px 12px color-mix(in srgb, var(--fill-neutral-inverse) 16%, transparent); animation: ph-float-tip-in var(--duration-quick, 120ms) var(--ease-enter, ease-out); }
+/* WAVE Tooltip · a single top-layer label outside clipping and scrolling containers. */
+.ph-float-tip { width: max-content; white-space: normal; overflow-wrap: anywhere; pointer-events: none; animation: ph-float-tip-in var(--duration-quick) var(--ease-enter); }
 .ph-float-tip[hidden] { display: none; }
 @keyframes ph-float-tip-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .ph-float-tip { animation: none; } }
@@ -1773,14 +1761,14 @@ body:has(> .feedback-bar:not([hidden])) main { padding-bottom: calc(var(--spacin
 
 
 #channels-open { --nav-icon: url(/production-house/ui-icons/folder.svg); }
-.ph-card.ds-card > .ph-card-head, .analytics-summary .ds-card__head {
+.ph-card.ds-card > .ph-card-head:has(.ph-card-symbol), .analytics-summary .ds-card__head {
   justify-content: flex-start;
   flex-wrap: nowrap;
   gap: var(--spacing-3);
   padding: var(--spacing-5) var(--spacing-5) var(--spacing-3);
 }
-.ph-card.ds-card > .ph-card-head > div:first-of-type { flex: 1; min-width: 0; }
-.ph-card.ds-card h2, .analytics-summary .ds-card__title { font-size: var(--text-title-md); }
+.ph-card.ds-card > .ph-card-head:has(.ph-card-symbol) > div:first-of-type { flex: 1; min-width: 0; }
+.analytics-summary .ds-card__title { font-size: var(--text-title-md); }
 .ph-card.ds-card > .ds-card__body { padding-bottom: var(--spacing-5); }
 .ph-card-symbol {
   display: inline-grid;
@@ -1793,4 +1781,74 @@ body:has(> .feedback-bar:not([hidden])) main { padding-bottom: calc(var(--spacin
   color: var(--muted);
 }
 .analytics-summary .ds-card { overflow-wrap: anywhere; }
-.analytics-summary .ds-card__aside { margin-top: auto; }
+.analytics-summary .ds-card[data-body="flat"] > .ds-card__aside {
+  margin-top: auto;
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+  border-top: 0;
+}
+.analytics-summary .ds-card[data-body="flat"]:has(.ds-card__aside) {
+  background: var(--surface-neutral-subtle);
+}
+.analytics-summary .ds-card[data-body="flat"] > .ds-card__head,
+.analytics-summary .ds-card[data-body="flat"] > .ds-card__body {
+  background: var(--surface-neutral-default);
+}
+.analytics-summary .ds-card[data-body="flat"] > .ds-card__body {
+  margin: 0;
+  border-radius: 0 0 var(--surface-xl) var(--surface-xl);
+  border-bottom: var(--border-width-default) solid var(--line);
+}
+
+/* PH-UI-001 · Keep identity, filters and the source action legible in a resizable workspace. */
+.header-identity:has(+ #catalog-header-controls[hidden]) { flex: 1 1 auto; }
+.topbar:has(#library-header-controls:not([hidden])) .header-identity { flex: 0 1 auto; }
+.topbar:has(#library-header-controls:not([hidden])) #library-header-controls { flex: 1 1 18rem; }
+@container ph-main (max-width: 980px) {
+  .app-shell .topbar { gap: var(--gap-atom) var(--gap-molecule); padding: var(--spacing-3) var(--spacing-5); }
+  #catalog-header-controls { gap: var(--gap-molecule); }
+  #catalog-header-controls input { flex: 1 1 auto; width: auto; }
+}
+@container ph-main (max-width: 650px) {
+  .topbar .header-identity:has(#breadcrumb a + *) { flex: 1 1 0; }
+  .topbar #page-title { flex-shrink: 0; }
+  .topbar #breadcrumb { flex: 0 1 auto; min-width: 0; }
+  .app-shell .topbar:has(#library-header-controls:not([hidden])) { flex-wrap: wrap; }
+  .app-shell .topbar #library-header-controls:not([hidden]) { order: 1; flex: 1 0 100%; }
+  #library-header-controls input { flex: 1; }
+}
+.ph-card-actions { min-width: 0; max-width: 100%; }
+.ph-card-body > .document:not(.board-view) { overflow-wrap: anywhere; }
+.ph-card-head .ph-card-hint { margin-top: var(--spacing-1); }
+.ph-card-head .ph-card-actions:empty { display: none; }
+.ph-card .ph-card-head > .ph-card-actions { margin-block: 0; }
+.viewer-card .viewer-body > pre.document { background: var(--surface-neutral-subtle); padding: var(--pad-card-compact); border-radius: var(--control-lg-sub); }
+#schedule-week { overflow: hidden; }
+#schedule-week .ph-card-head { align-items: center; }
+#schedule-week .ph-card-actions { gap: var(--gap-molecule); }
+.ph-card .ph-tile-label, .ph-tile .ph-tile-label { font-weight: var(--font-weight-scale-medium); }
+.library-head .ph-card-head { align-items: center; }
+.knowledge-bar-actions { flex-wrap: wrap; max-width: 100%; }
+.knowledge-bar-say:empty { display: none; }
+.knowledge-kinds .ds-chip { max-width: 100%; }
+.knowledge-bar .knowledge-bar-button { height: var(--control-height-sm); min-height: var(--control-height-sm); padding-inline: var(--spacing-3); border-radius: var(--pill-shape); }
+.knowledge-results, .knowledge-group, .mix-proposals, .mix-grid, .mix-choice { min-width: 0; }
+.knowledge-results > .empty, .showcase-grid > .empty { grid-column: 1 / -1; }
+.knowledge-results > .empty + .button, .showcase-grid > .empty + .button { display: block; width: fit-content; margin: var(--gap-molecule) auto; grid-column: 1 / -1; }
+.knowledge-card:has(> .knowledge-drawn) > .knowledge-drawn { aspect-ratio: auto; min-height: var(--control-height-xl); padding: var(--spacing-3); }
+.knowledge-card:has(> .knowledge-drawn) > .knowledge-drawn .ph-icon { width: var(--control-height-2xs); height: var(--control-height-2xs); }
+.knowledge-card:focus-within, .knowledge-card.is-clickable:hover { border-color: var(--border-color-neutral-emphasis); }
+dialog.ds-dialog .dialog-head { align-items: center; gap: var(--gap-molecule); }
+dialog.ds-dialog .dialog-head h2 { font-size: var(--text-title-md); overflow-wrap: anywhere; }
+dialog.ds-dialog .dialog-head button { flex-shrink: 0; }
+dialog.ds-dialog { overscroll-behavior: contain; }
+
+#schedule-week .ph-card-body > .ph-empty { margin: 0 var(--spacing-5) var(--spacing-5); gap: var(--gap-molecule); }
+#analytics-view > .empty { background: var(--surface); border: var(--border-width-default) solid var(--line); border-radius: var(--surface-xl); }
+.library-head .knowledge-bar-actions { margin-inline-start: auto; }
+.library-head .knowledge-bar-say { max-width: 16rem; }
+.knowledge-group:first-child { margin-top: var(--gap-organism); }
+
+@container ph-main (max-width: 900px) {
+  .mix-grid > .mix-choice:last-child:nth-child(3) { grid-column: 1 / -1; }
+}

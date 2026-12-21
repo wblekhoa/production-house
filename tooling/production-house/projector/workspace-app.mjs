@@ -57,22 +57,20 @@ function renderHeader(title, production = null) {
 }
 function clear(...ids) { ids.forEach(id => $(id).replaceChildren()); }
 function option(text, value) { const el = node('option', text); el.value = value; return el; }
-// Two-tone section card (shared .ph-card, Kumo LayerCard): grey head strip with title, hint and actions, white body.
+// PH-UI-001 · WAVE flat card with an optional status or controls on the right.
 // A card without a body (an empty group) shows only its head.
 function phCard(title, hint, cls = '', withBody = true) {
   const card = node('section', undefined, `ph-card${cls ? ` ${cls}` : ''}`), head = node('header', undefined, 'ph-card-head'), titles = node('div');
   const heading = node('h2', title); titles.append(heading); if (hint) titles.append(node('p', hint, 'ph-card-hint'));
   const actions = node('div', undefined, 'ph-card-actions'); head.append(titles, actions); card.append(head);
   const body = withBody ? node('div', undefined, 'ph-card-body') : null; if (body) card.append(body);
-  if(cls.startsWith('overview-')||cls.endsWith('-overview')){
-    card.classList.add('ds-card');card.dataset.body='flat';
-    head.classList.add('ds-card__head');body?.classList.add('ds-card__body');
-    const symbol=({'overview-status':'video','overview-next':'note','overview-posts':'note','overview-video':'video'})[cls];
-    if(symbol){
-      const icon=node('span',undefined,'ph-icon');icon.dataset.icon=symbol;
-      const frame=node('span',undefined,'ph-card-symbol');frame.setAttribute('aria-hidden','true');
-      frame.append(icon);head.prepend(frame);
-    }
+  card.classList.add('ds-card');card.dataset.body='flat';
+  head.classList.add('ds-card__head');body?.classList.add('ds-card__body');
+  const symbol=({'overview-status':'video','overview-next':'note','overview-posts':'note','overview-video':'video'})[cls];
+  if(symbol){
+    const icon=node('span',undefined,'ph-icon');icon.dataset.icon=symbol;
+    const frame=node('span',undefined,'ph-card-symbol');frame.setAttribute('aria-hidden','true');
+    frame.append(icon);head.prepend(frame);
   }
   return { card, titles, heading, actions, body };
 }
@@ -470,9 +468,9 @@ const studioNavKey = 'ph-studio-nav';
 function studioNavIsOpen() { const d = $('app-shell').dataset; return d.studioNav === 'open' || (d.studioNav === 'auto' && d.layout !== 'work'); }
 function syncStudioNav() {
   const open = studioNavIsOpen(), toggle = $('studio-nav-toggle'), label = open ? 'Thu gọn menu Studio' : 'Mở rộng menu Studio';
-  // names show in the WAVE-style tooltip (data-tip, CSS), not the browser's title box (owner 2026-11-10)
+  // names show in the WAVE-style tooltip (data-tip), not the browser's title box (owner 2026-11-10)
   toggle.setAttribute('aria-expanded', String(open)); toggle.setAttribute('aria-label', label); if (toggle.dataset) toggle.dataset.tip = label; toggle.removeAttribute?.('title');
-  for (const b of $('studio-nav-items').querySelectorAll?.('.rail-nav-item') ?? []) { b.removeAttribute('title'); if (open) delete b.dataset.tip; else b.dataset.tip = b.textContent.trim(); }
+  for (const b of $('studio-nav-items').querySelectorAll?.('.rail-nav-item') ?? []) { b.removeAttribute('title'); b.setAttribute('aria-label', b.textContent.trim()); if (open) delete b.dataset.tip; else b.dataset.tip = b.textContent.trim(); }
 }
 function setStudioNav(open, persist = true) {
   $('app-shell').dataset.studioNav = open ? 'open' : 'closed'; syncStudioNav();
@@ -498,8 +496,8 @@ function itemMeta(item) {
   if (item.status === 'stale') return 'Revision cần kiểm tra';
   if (item.path === workspace.constraints?.script) return 'Kịch bản · theo khai báo nguồn';
   const decision = decisions[latestDecisionFor(item.id)?.decision];
-  if (item.candidate) return `${candidateStatus[item.candidate.status]} · ${decision ?? 'Chưa review'}`;
-  if (item.timestamp !== null) return `${Number(item.timestamp).toFixed(1)}s · ${decision ?? 'Chưa review'}`;
+  if (item.candidate) return `${candidateStatus[item.candidate.status]} · ${decision ?? 'Chưa đánh giá'}`;
+  if (item.timestamp !== null) return `${Number(item.timestamp).toFixed(1)}s · ${decision ?? 'Chưa đánh giá'}`;
   // the title already is the file name; the meta says where it lives (folder) instead of repeating it
   const folder = item.path.split('/').slice(-2, -1)[0];
   const where = folder ? `${folder}/` : 'thư mục video';
@@ -533,7 +531,7 @@ function renderItems() {
   renderProgress(all);
   $('select-toggle').hidden = all.length < 2;
   $('select-toggle').setAttribute('aria-pressed', String(selectMode));
-  $('select-toggle').textContent = selectMode ? `Xong chọn nhiều · đã chọn ${selectedIds.size}` : 'Chọn nhiều để review hàng loạt';
+  $('select-toggle').textContent = selectMode ? `Xong · Đã chọn ${selectedIds.size}` : 'Chọn nhiều mục';
   if (!items.length) $('item-list').append(all.length
     ? emptyState('Không có kết quả', 'Thử từ khóa ngắn hơn hoặc xóa ô tìm.', 'search')
     : emptyState('Chưa có nguồn', `Video này chưa khai báo ${labels[category]?.toLocaleLowerCase('vi') ?? 'mục'} nào.`));
@@ -661,6 +659,7 @@ function renderViewer() {
   if (!item) { $('viewer').append(node('p', itemId ? 'Không tìm thấy item của link này. Chọn lại từ danh sách.' : 'Chưa có nội dung ở bộ sưu tập này. Chọn một mục khác trong thanh điều hướng.', 'ph-empty')); $('inspector').append(node('p', 'Chọn một nội dung trong thư viện để xem nguồn và gửi feedback.', 'review-panel')); return; }
   const siblings = collectionItems(category), position = siblings.findIndex(i => i.id === item.id);
   const card = node('section', undefined, 'ph-card viewer-card'), head = node('header', undefined, 'ph-card-head'), titles = node('div', undefined, 'viewer-titles');
+  card.dataset.body='flat';
   card.setAttribute('aria-label', item.title);
   titles.append(node('h2', item.title), node('p', `${labels[item.kind] ?? 'Nội dung'} · ${Math.max(0, position + 1)} / ${siblings.length}`, 'ph-card-hint'));
   const actions = node('div', undefined, 'ph-card-actions');
@@ -715,7 +714,7 @@ function renderBatchPanel() {
   const ownerKey = productionKey, snapshotHash = workspace.inputHash;
   const all = collectionItems(category), chosen = all.filter(i => selectedIds.has(i.id));
   batchState = batchState ?? {};
-  const panel = node('section', undefined, 'review-panel batch-panel'); panel.append(node('h3', 'Review hàng loạt'));
+  const panel = node('section', undefined, 'review-panel batch-panel'); panel.append(node('h3', 'Đánh giá nhiều mục'));
   panel.append(node('p', `Đã chọn ${chosen.length} / ${all.length} mục trong ${labels[category]}. Mỗi mục được lưu thành một receipt riêng, gắn đúng phiên bản đang xem.`, 'muted'));
   const query = () => $('item-search').value.toLocaleLowerCase();
   const tools = node('div', undefined, 'button-row');
@@ -996,22 +995,22 @@ function renderInspector(item) {
     });
     learn.append(node('h3','Học từ bản dựng'),field,save,result); $('inspector').append(learn);
   }
-  const review = node('section', undefined, 'review-panel'); review.append(node('h3', 'Review nội dung'));
+  const review = node('section', undefined, 'review-panel'); review.append(node('h3', 'Đánh giá nội dung'));
   const draft = readDraft(item);
   const target = node('div', undefined, 'review-target');
-  target.append(node('small', `Đang review · ${labels[item.kind] ?? 'Nội dung'}`), node('p', item.title, 'review-target-title'), node('p', item.path, 'source-path'), node('p', 'Feedback chỉ áp dụng cho mục và phiên bản đang xem; không duyệt toàn bộ video hay bản cuối.', 'muted'));
+  target.append(node('small', `Đang xem · ${labels[item.kind] ?? 'Nội dung'}`), node('p', item.title, 'review-target-title'), node('p', item.path, 'source-path'), node('p', 'Phản hồi chỉ áp dụng cho phiên bản đang xem. Việc này không duyệt toàn bộ video hay bản cuối.', 'muted'));
   const saved = node('div', undefined, 'review-saved');
   const renderSaved = () => {
     const event = latestDecisionFor(item.id);
-    const headline = node('div', undefined, 'review-saved-head'), badge = node('span', event ? decisions[event.decision] ?? 'Đã ghi nhận' : 'Chưa review', 'ph-status');
-    badge.dataset.tone = reviewTone(item); headline.append(node('h4', 'Feedback đã lưu'), badge);
+    const headline = node('div', undefined, 'review-saved-head'), badge = node('span', event ? decisions[event.decision] ?? 'Đã ghi nhận' : 'Chưa đánh giá', 'ph-status');
+    badge.dataset.tone = reviewTone(item); headline.append(node('h4', 'Đã lưu'), badge);
     saved.replaceChildren(headline);
-    saved.append(node('p', event ? `Lưu lúc ${new Date(event.createdAt).toLocaleString('vi-VN')}` : 'Chưa có feedback còn hiệu lực trong lịch sử đã tải.', 'muted'));
+    saved.append(node('p', event ? `Lưu lúc ${new Date(event.createdAt).toLocaleString('vi-VN')}` : 'Chưa có phản hồi còn hiệu lực trong lịch sử đã tải.', 'muted'));
     if (event?.note) saved.append(node('p', event.note));
   };
-  renderSaved(); review.append(target, saved, node('h4', 'Gửi feedback mới'));
+  renderSaved(); review.append(target, saved, node('h4', 'Gửi phản hồi mới'));
   const decision = choiceGroup('decision', 'Kết quả', Object.entries(decisions), draft?.decision ?? null, 'review-field');
-  const note = node('textarea'); note.id = 'review-note'; note.maxLength = 600; note.placeholder = 'Điều cần giữ hoặc cần sửa…'; note.setAttribute('aria-label', 'Feedback cho nội dung'); note.value = draft?.note ?? '';
+  const note = node('textarea'); note.id = 'review-note'; note.maxLength = 600; note.placeholder = 'Điều cần giữ hoặc cần sửa…'; note.setAttribute('aria-label', 'Phản hồi cho nội dung'); note.value = draft?.note ?? '';
   const noteGroup = node('div', undefined, 'review-field'), noteLabel = node('label', 'Nhận xét'); noteLabel.htmlFor = note.id; noteGroup.append(noteLabel, note);
   const mentionLabel = node('label', 'Mention nội dung liên quan'); mentionLabel.htmlFor = 'mention-search';
   const mentionSearch = node('input'); mentionSearch.id = 'mention-search'; mentionSearch.type = 'search'; mentionSearch.placeholder = 'Tên, loại hoặc đường dẫn…'; mentionSearch.setAttribute('aria-label', 'Tìm mục để mention');
@@ -1033,7 +1032,7 @@ function renderInspector(item) {
       const chip = button(`@ ${target.title}`, () => { mentionIds = mentionIds.filter(value => value !== id); capture(); renderMentions(); }, 'mention-chip'); chip.setAttribute('aria-label', `Bỏ mention ${target.title}`); const x = node('span', undefined, 'ph-icon'); x.dataset.icon = 'close'; x.setAttribute('aria-hidden', 'true'); chip.append(x); mentionChips.append(chip);
     });
   };
-  const localState = node('p', draft ? 'Có bản nháp local, chưa gửi.' : 'Chưa gửi feedback mới.', 'muted'); localState.setAttribute('role', 'status');
+  const localState = node('p', draft ? 'Đã lưu nháp trên máy, chưa gửi.' : 'Chưa gửi phản hồi mới.', 'muted'); localState.setAttribute('role', 'status');
   const canSubmit = () => item.status !== 'stale' && !!decision.value && (!['needs-fix', 'hold'].includes(decision.value) || !!note.value.trim());
   const siblings = collectionItems(category), next = siblings[siblings.findIndex(i => i.id === item.id) + 1] ?? null;
   const setDisabled = () => { save.disabled = !canSubmit(); saveNext.disabled = !canSubmit() || !next; };
@@ -1065,7 +1064,7 @@ function renderInspector(item) {
       localState.textContent = unchanged ? 'Hệ thống đã tiếp nhận và lưu receipt.' : 'Đã nhận bản gửi trước; thay đổi mới vẫn là bản nháp.';
       if (await refreshAfterWrite(ownerKey, snapshotHash, [result.event])) {
         renderSaved();
-        status(result.event.task ? 'Đã lưu feedback và tạo nhiệm vụ revision để handoff cho AI. Chưa tự chạy.' : 'Đã lưu feedback vào nguồn review của production.');
+        status(result.event.task ? 'Đã lưu phản hồi và tạo yêu cầu chỉnh sửa cho AI. Yêu cầu đang chờ bạn cho chạy.' : 'Đã lưu phản hồi cho phiên bản này.');
         // Move on only when nothing was typed while saving, so an unsent change is never left behind.
         if (advance && unchanged && next && view === 'work') { openItem(next); return; }
         if (view === 'work') renderItems(); else if (view === 'feedback') renderFeedback(); else renderWorkflow();
@@ -1073,19 +1072,19 @@ function renderInspector(item) {
     } catch (e) { localState.textContent = `Chưa được tiếp nhận: ${e.message}. Bản nháp được giữ.`; if (productionKey === ownerKey) status(e.message, true); }
     finally { setDisabled(); }
   };
-  const save = button('Lưu feedback', () => submit(false), 'button primary'); save.id = 'save-feedback';
+  const save = button('Lưu phản hồi', () => submit(false), 'button primary'); save.id = 'save-feedback';
   const saveNext = button('Lưu & sang mục tiếp', () => submit(true)); saveNext.id = 'save-next'; saveNext.dataset.arrow = 'next';
   saveNext.title = next ? `Mục tiếp: ${next.title}` : 'Đây là mục cuối của danh sách';
   setDisabled();
   mentionDetails.append(mentionSummary, mentionLabel, mentionSearch, mention, mentionCount, mentionChips);
   const actions = node('div', undefined, 'review-actions'), buttons = node('div', undefined, 'button-row');
   buttons.append(save, saveNext); actions.append(buttons, localState, node('p', 'Phím tắt: J / K chuyển mục · 1-4 chọn kết quả · ⌘/Ctrl + Enter lưu · thêm Shift để lưu và sang tiếp', 'muted shortcut-hint'));
-  const guidance = node('p', item.status === 'stale' ? 'Nguồn đã thay đổi. Hãy bấm “Cập nhật nguồn” trước khi gửi feedback.' : 'Chọn kết quả trước khi gửi. “Duyệt” chỉ ghi nhận bạn duyệt đúng phiên bản này; không tự sinh ảnh, chuyển file hay promote canon. “Cần sửa” và “Tạm giữ” cần nhận xét; “Cần sửa” tạo nhiệm vụ chờ AI, không tự chạy.', 'muted');
+  const guidance = node('p', item.status === 'stale' ? 'Nguồn đã thay đổi. Hãy bấm “Cập nhật nguồn” trước khi gửi phản hồi.' : '“Duyệt” chỉ ghi nhận phiên bản này. “Tạm giữ” và “Cần sửa” cần nhận xét. Khi chọn “Cần sửa”, PH tạo việc cho AI và chờ bạn cho chạy.', 'muted');
   guidance.id = 'review-guidance'; decision.element.setAttribute('aria-describedby', guidance.id); note.setAttribute('aria-describedby', guidance.id);
   review.append(decision.element, guidance, noteGroup, mentionDetails, actions); $('inspector').append(review);
   const legacyReceipts = legacyReceiptsFor(item);
   if (legacyReceipts.length) { const legacy = node('details', undefined, 'inspector-disclosure'); legacy.open = true; legacy.append(node('summary', `Biên nhận từ board cũ · ${legacyReceipts.length}`)); legacyReceipts.forEach(r => legacy.append(legacyReceiptRow(r))); $('inspector').append(legacy); }
-  const context = node('details', undefined, 'inspector-disclosure'); context.open = true; context.append(node('summary', 'Làm tiếp với AI'), node('p', 'Gói gồm nguồn, revision và feedback đã lưu; không cấp quyền generate.', 'muted'), button('Mở gói ngữ cảnh', () => showPacket(item, undefined, latestDecisionFor(item.id)?.id))); $('inspector').append(context);
+  const context = node('details', undefined, 'inspector-disclosure'); context.open = true; context.append(node('summary', 'Làm tiếp với AI'), node('p', 'Gói gồm nguồn, phiên bản và phản hồi đã lưu. AI vẫn cần quyền riêng để tạo nội dung.', 'muted'), button('Mở gói ngữ cảnh', () => showPacket(item, undefined, latestDecisionFor(item.id)?.id))); $('inspector').append(context);
   const related = node('details', undefined, 'inspector-disclosure'); related.append(node('summary', 'Liên kết nguồn'));
   for (const relation of item.related) { const target = workspace.items.find(i => i.id === relation.id); if (target) related.append(button(`${relation.relation} / ${target.title}`, () => openItem(target), 'related-link')); }
   const usedBy = workspace.edges.filter(e => e.to === item.id);
@@ -1138,12 +1137,11 @@ function renderCriterion(c, parent) {
   row.append(evidence); parent.append(row);
 }
 function renderAuditOverview(parent) {
-  const shell = phCard('Kiểm tra toàn production', 'Kết quả kiểm tra không thay thế duyệt sáng tạo hoặc quyền phát hành.', 'audit-overview');
-  // Stacked head (owner 2026-10-15): status on top, then title, then the hint at full width.
-  shell.titles.replaceChildren(badge(auditStatus(auditState?.status), auditTones[auditState?.status]), ...shell.titles.children);
+  const shell = phCard('Kiểm tra toàn bộ video', 'Kết quả kiểm tra không thay thế duyệt sáng tạo hoặc quyền phát hành.', 'audit-overview');
+  shell.actions.append(badge(auditStatus(auditState?.status), auditTones[auditState?.status]));
   const section = shell.body;
-  if (!auditState?.complete) section.append(node('p', auditState?.note ?? 'Chưa có projection kiểm tra đầy đủ. Hãy cập nhật nguồn.', 'note-box'));
-  else if (!auditState.latest) section.append(node('p', auditState.note ?? 'Chưa có audit toàn production còn hiệu lực.', 'muted'));
+  if (!auditState?.complete) section.append(node('p', auditState?.note ?? 'Chưa có đủ kết quả kiểm tra. Hãy cập nhật nguồn.', 'note-box'));
+  else if (!auditState.latest) section.append(node('p', auditState.note ?? 'Chưa có kết quả kiểm tra còn hiệu lực.', 'muted'));
   if (auditState?.latest && auditState.complete) {
     section.append(node('small', `Theo receipt ${new Date(auditState.latest.createdAt).toLocaleString('vi-VN')}`, 'muted'));
     if (auditState.nextBest) {
@@ -1329,7 +1327,7 @@ function renderEvent(event) {
     // A proposal that names the request it answers saves the reviewer from matching notes by hand.
     if (event.respondsTo) {
       const asked = events.find(e => e.id === event.respondsTo);
-      row.append(node('p', asked ? `Đáp lại yêu cầu "${decisions[asked.decision] ?? 'Chưa review'}": ${asked.note || 'không có ghi chú'}` : `Đáp lại yêu cầu ${event.respondsTo}`, 'muted'));
+      row.append(node('p', asked ? `Đáp lại yêu cầu "${decisions[asked.decision] ?? 'Chưa đánh giá'}": ${asked.note || 'không có ghi chú'}` : `Đáp lại yêu cầu ${event.respondsTo}`, 'muted'));
     }
     if (item) {
       row.append(button('Mở nội dung', () => openItem(item)));
@@ -1752,26 +1750,41 @@ document.addEventListener('keydown', event => {
 document.querySelector('.skip-link')?.addEventListener('click', event => { event.preventDefault(); $('main').focus(); });
 // Hover tooltip for cut-off text (owner 2026-11-10): one floating WAVE-style chip replaces the browser's slow native
 // title. A title that only repeats the element's own text shows when that text is actually cut; any other title always.
-const floatTip = node('div', undefined, 'ph-float-tip'); floatTip.setAttribute('role', 'tooltip'); floatTip.hidden = true; document.body.append(floatTip);
+const tipAnchor = node('div', undefined, 'ds-tooltip-anchor');
+const floatTip = node('div', undefined, 'ds-tooltip ph-float-tip');
+floatTip.setAttribute('role', 'tooltip');
+floatTip.setAttribute('popover', 'manual');
+floatTip.dataset.layer = 'top';
+floatTip.hidden = true;
+tipAnchor.append(floatTip);
+document.body.append(tipAnchor);
 let floatTipFor = null;
-function hideFloatTip() { floatTip.hidden = true; floatTipFor = null; }
-document.addEventListener('mouseover', event => {
-  const target = event.target instanceof Element ? event.target.closest('[title], [data-full]') : null;
+function hideFloatTip() {
+  if (floatTipFor) floatTip.hidePopover?.();
+  floatTip.hidden = true;
+  floatTipFor = null;
+}
+function offerTip(event) {
+  const target = event.target instanceof Element ? event.target.closest('[data-tip], [title], [data-full]') : null;
   if (target === floatTipFor) return;
   hideFloatTip(); if (!target) return;
   // The native title is moved aside once so the browser's own tooltip never doubles ours.
   if (target.hasAttribute('title')) { target.dataset.full = target.getAttribute('title'); target.removeAttribute('title'); if (!target.textContent.trim() && !target.hasAttribute('aria-label')) target.setAttribute('aria-label', target.dataset.full); }
-  const text = target.dataset.full?.trim(); if (!text) return;
+  const text = (target.dataset.tip || target.dataset.full)?.trim(); if (!text) return;
   const cut = target.scrollWidth > target.clientWidth + 1 || target.scrollHeight > target.clientHeight + 1;
-  if (text === target.textContent.trim() && !cut) return;
+  if (!target.dataset.tip && text === target.textContent.trim() && !cut) return;
   floatTipFor = target; floatTip.textContent = text; floatTip.hidden = false;
+  floatTip.showPopover?.();
   const box = target.getBoundingClientRect(), tip = floatTip.getBoundingClientRect(), gap = 6;
   const left = Math.min(Math.max(8, box.left + box.width / 2 - tip.width / 2), window.innerWidth - tip.width - 8);
   const top = box.top - tip.height - gap >= 8 ? box.top - tip.height - gap : box.bottom + gap;
-  floatTip.style.left = `${Math.round(left)}px`; floatTip.style.top = `${Math.round(top)}px`;
-});
+  floatTip.style.setProperty('--ds-tooltip-x', Math.round(left) + 'px');
+  floatTip.style.setProperty('--ds-tooltip-y', Math.round(top) + 'px');
+}
+document.addEventListener('mouseover', offerTip);
+document.addEventListener('focusin', offerTip);
 document.addEventListener('mouseout', event => { if (floatTipFor && !floatTipFor.contains(event.relatedTarget)) hideFloatTip(); });
-for (const type of ['scroll', 'keydown', 'mousedown']) window.addEventListener(type, hideFloatTip, true);
+for (const type of ['scroll', 'keydown', 'mousedown', 'blur', 'resize']) window.addEventListener(type, hideFloatTip, true);
 window.addEventListener('hashchange', () => restoreRoute().catch(e => status(e.message, true)));
 // Another session or agent may change the production while this window is in the background. On focus, compare
 // revisions and say so; never reload by itself, because that would drop an unsent review draft.

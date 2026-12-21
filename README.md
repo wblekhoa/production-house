@@ -13,9 +13,21 @@ cd production-house
 
 Mở thư mục vừa tải trong công cụ AI có thể đọc tệp và chạy lệnh trên máy. Dán đoạn này vào chat.
 
-> Đọc README.md và docs/AI.md. Kiểm tra Node, chạy node ph.mjs doctor rồi mở Production House cho tôi. Chỉ tôi cách xem POP. và BLOOM., thử phối camera của POP. với chất liệu của BLOOM. để làm video dọc 35 giây về một quán cà phê. Cho tôi xem prompt và phương án thử 3 giây trước. Chỉ rõ dữ liệu sẽ lưu ở đâu. Chưa cài thêm công cụ, trả phí hay đăng bài.
+> Đọc README.md và docs/AI.md. Kiểm tra Node và chạy `node ph.mjs doctor --check`. Cho tôi biết kho dữ liệu nằm ở đâu. Nếu chưa có kho, hãy khởi tạo với hai phim mẫu rồi mở Production House. Nếu đã có kho thì giữ nguyên và dùng kho đó. Chỉ tôi cách xem POP. và BLOOM., thử phối camera của POP. với chất liệu của BLOOM. để làm video dọc 35 giây về một quán cà phê. Cho tôi xem prompt và phương án thử 3 giây trước. Chưa cài thêm công cụ, trả phí hay đăng bài.
 
 PH dùng AI mà bạn đang mở. Bạn có thể tự dùng giao diện và dòng lệnh mà không cần API key hay `npm install`.
+
+### Chọn cách bắt đầu
+
+Chạy `node ph.mjs doctor --check` để xem cấu hình mà vẫn giữ nguyên dữ liệu. Đọc trường `state` trong kết quả.
+
+| Trạng thái | Bước tiếp theo |
+|---|---|
+| `uninitialized` · muốn thử ngay | Chạy `npm start` để tạo kho có POP. và BLOOM. |
+| `uninitialized` · muốn kho trống | Chạy `node ph.mjs init --empty` rồi `npm start`. |
+| `ready` | Kiểm tra đường dẫn `data` rồi chạy `npm start` để dùng tiếp kho đó. |
+
+Nếu PH báo không nhận ra thư mục, giữ nguyên thư mục đó và chọn một đường dẫn mới bằng `node ph.mjs use`. Mục `preview.missingPackages` chỉ liệt kê gói tùy chọn để dựng lại cảnh 3D. Bạn vẫn xem được phim có sẵn, tìm ý tưởng và phối prompt khi thiếu các gói này.
 
 ## Mở lại
 
@@ -29,7 +41,7 @@ Trong **Thư viện → Phong cách**, tìm BLOOM., mở phim rồi chọn **Dù
 
 | Tôi muốn | Lệnh từ thư mục ứng dụng |
 |---|---|
-| Kiểm tra nơi lưu và công cụ | `node ph.mjs doctor` |
+| Kiểm tra nơi lưu và công cụ, chỉ đọc | `node ph.mjs doctor --check` |
 | Xem dự án | `node ph.mjs list --summary` |
 | Tìm kỹ thuật hoặc kho mã trong 21 nguồn | `node ph.mjs find "Three.js"` |
 | Xem công thức gốc | `node ph.mjs style show BLOOM.` |
@@ -57,4 +69,8 @@ Có sẵn giao diện desktop chạy qua trình duyệt, quản lý dự án, ki
 
 Bản mới không mang theo tài khoản, lịch thật, media khách hàng hay bộ sưu tập riêng của studio. Render 3D cần công cụ bổ sung. Mở **Quản lý kênh** để nhập CSV, lập lịch và lấy đề bài cho AI. Tùy chọn kết nối YouTube để đọc số liệu và Buffer để theo dõi, đặt lịch, đối chiếu trạng thái. Mỗi người tự cấp quyền riêng. Xem [hướng dẫn AI và render thử](docs/AI.md), [cách kết nối và ví dụ nhập liệu](docs/COMMUNICATIONS.md) và [cấu trúc dữ liệu](docs/product/logic/workspace.md).
 
-**Phát triển** · Chạy `npm test`. Trước khi đẩy thay đổi, đọc `git diff --cached` và chạy `npm run privacy` để kiểm tra nội dung đã stage. Kiểm tra tự động chỉ phát hiện một số loại dữ liệu riêng. Giữ thông báo bản quyền trong [vendor](vendor) và [bộ YouTube](tooling/vendor/youtube-agent-skill/LICENSE).
+## Kiểm tra trước khi chia sẻ
+
+- `npm test` kiểm tra luồng khởi tạo, phối mẫu, máy chủ, kênh và lịch. Lệnh này chỉ cần Node.js.
+- `npm run test:ui` mở Chrome ở chế độ ẩn và kiểm tra 15 màn hình hoặc trạng thái trên kho mẫu tạm ở hai độ rộng. Cần Chrome và Playwright. Nếu bạn muốn cài riêng Playwright cho bước này, dùng `npm install --no-save --package-lock=false playwright`. Lệnh kiểm tra tự dừng máy chủ thử nghiệm, không mở kho cá nhân.
+- Trước khi đẩy thay đổi, đọc `git diff --cached` và chạy `npm run privacy` để kiểm tra nội dung đã stage. Kiểm tra tự động chỉ phát hiện một số loại dữ liệu riêng. Giữ thông báo bản quyền trong [vendor](vendor) và [bộ YouTube](tooling/vendor/youtube-agent-skill/LICENSE).

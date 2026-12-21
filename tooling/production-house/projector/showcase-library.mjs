@@ -114,7 +114,7 @@ export function createShowcaseLibrary({ root, sidebar = null, headerControls = n
   }
   function browse(params) {
     // PH header strip (head-only .ph-card): library name, live result count, one hint line (owner 2026-10-15).
-    const libraryHead = (title, badge, hint) => { const strip = el('section', undefined, 'ph-card is-empty library-head'), head = el('header', undefined, 'ph-card-head'), text = el('div'), h = el('h2', title); h.append(badge); text.append(h, hint); head.append(text); strip.append(head); return strip; };
+    const libraryHead = (title, badge, hint) => { const strip = el('section', undefined, 'ph-card is-empty library-head'), head = el('header', undefined, 'ph-card-head'), text = el('div'), h = el('h2', title); h.append(badge); text.append(h, hint); head.append(text); strip.dataset.body = 'flat'; strip.append(head); return strip; };
     const entries = showcaseEntries(data);
     // Left rail (owner 2026-11-11 "còn phần filter bên trái"): tick boxes like the other libraries - Pattern, Nhu cầu, Tag;
     // ticks in a group match any of them, groups combine, counts say what each row would leave, empty rows step out.
@@ -145,7 +145,7 @@ export function createShowcaseLibrary({ root, sidebar = null, headerControls = n
     if (sidebar) sidebar.replaceChildren(rail);
     const filters = el('div', undefined, 'knowledge-kinds'); filters.setAttribute('role', 'group'); filters.setAttribute('aria-label', 'Cách trình bày');
     for (const j of [{ id: '', label: 'Tất cả' }, ...jobs]) {
-      const b = button('', () => { job = j.id; update(); }); b.dataset.job = j.id;
+      const b = button('', () => { job = j.id; update(); }); b.dataset.job = j.id; b.className='ds-chip';
       const n = entries.filter(r => !j.id || r.job === j.id).length;
       b.append(el('span', j.label), el('span', String(n), 'chip-count')); b.setAttribute('aria-label', `${j.label}, ${n} mục`);
       filters.append(b);
@@ -171,7 +171,7 @@ export function createShowcaseLibrary({ root, sidebar = null, headerControls = n
       }
       // one pattern ticked: its card (when / avoid / recipe) sits above the grid
       const p = ticked.pattern.size === 1 ? data.patterns.find(x => ticked.pattern.has(x.id)) : null;
-      hint.textContent = hint.title = p ? p.summary : 'Cách trình bày giao diện sản phẩm thành ảnh và video, cùng ảnh tham khảo đã học. Chỉ học ngữ pháp trình bày, không chép nội dung hay màu của tác giả.';
+      hint.textContent = hint.title = p ? p.summary : 'Xem cách bố trí giao diện sản phẩm trong ảnh và video để chọn bố cục cho dự án.';
       for (const b of filters.children) b.setAttribute('aria-pressed', String(b.dataset.job === job));
       patternCard.replaceChildren(...(p ? [patternSummary(p)] : []));
       const next = new URLSearchParams({ library: 'showcase' });
@@ -186,7 +186,9 @@ export function createShowcaseLibrary({ root, sidebar = null, headerControls = n
       const jobRank = new Map(jobs.map((j, i) => [j.id, i]));
       found.sort((a, b) => jobRank.get(a.job) - jobRank.get(b.job) || (b.ownerPick ? 1 : 0) - (a.ownerPick ? 1 : 0) || (a.status === 'saved' ? 0 : 1) - (b.status === 'saved' ? 0 : 1));
       for (const r of found) cards.append(card(r, () => nav(params, { ref: r.id })));
-      if (!found.length) cards.append(el('p', 'Không có tham khảo khớp. Thử từ ngắn hơn hoặc bỏ bộ lọc.', 'empty'), button('Xóa tìm kiếm & bộ lọc', () => {
+      filters.hidden=!entries.length;
+      if (!entries.length) cards.append(el('p','Chưa có mẫu trình bày trong kho này.','empty'));
+      else if (!found.length) cards.append(el('p', 'Không có tham khảo khớp. Thử từ ngắn hơn hoặc bỏ bộ lọc.', 'empty'), button('Xóa tìm kiếm & bộ lọc', () => {
         search.value = ''; job = ''; for (const g of groups) { ticked[g.key].clear(); g.rows.forEach(r => { r.input.checked = false; }); } update();
       }));
     }

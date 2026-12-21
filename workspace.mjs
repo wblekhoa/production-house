@@ -53,17 +53,19 @@ export function connect(target,studio=false) {
   fs.renameSync(tmp,profileFile);
   return {root,studio};
 }
+function validateLocal(root) {
+  if (!fs.existsSync(path.join(root,marker)) || json(path.join(root,marker)).version!==1)
+    throw Error('Unrecognized data folder. Choose a new folder or explicitly connect a trusted existing studio.');
+  for (const dir of ['projects','output','shared','shared/video','shared/video/references']) {
+    const stat=fs.lstatSync(path.join(root,dir));
+    if (!stat.isDirectory()||stat.isSymbolicLink()) throw Error('Invalid data directory '+dir);
+  }
+  return root;
+}
+
 export function init(target, {demo=true}={}) {
   const root=canonical(target);
-  if(fs.existsSync(root)) {
-    if (!fs.existsSync(path.join(root,marker)) || json(path.join(root,marker)).version!==1)
-      throw Error('Unrecognized data folder. Choose a new folder or explicitly connect a trusted existing studio.');
-    for (const dir of ['projects','output','shared','shared/video','shared/video/references']) {
-      const stat=fs.lstatSync(path.join(root,dir));
-      if (!stat.isDirectory()||stat.isSymbolicLink()) throw Error('Invalid data directory '+dir);
-    }
-    return root;
-  }
+  if(fs.existsSync(root)) return validateLocal(root);
   fs.mkdirSync(path.dirname(root),{recursive:true,mode:0o700});
   const tmp=fs.mkdtempSync(root+'.init-');
   for (const dir of ['projects','output','shared/video/references']) fs.mkdirSync(path.join(tmp,dir),{recursive:true});
@@ -83,12 +85,14 @@ export function init(target, {demo=true}={}) {
   }
   return root;
 }
-export function workspace() {
+export function workspace({initialize=true}={}) {
   const {root,studio}=profile();
   if(studio) {
     if(!fs.existsSync(path.join(root,'projects'))) throw Error('Connected studio is unavailable.');
     return root;
   }
+  // PH-DATA-001 · Preflight must never call the seeding path, even if the folder disappears.
+  if (!initialize) return fs.existsSync(root) ? validateLocal(root) : null;
   return init(root);
 }
 // Custom registries are executable. Only explicitly trusted studios may provide them.

@@ -1,3 +1,4 @@
+const providerNames={manual:'Thủ công',youtube:'YouTube',buffer:'Buffer'};
 const el=(tag,value='',cls='')=>{
   const node=document.createElement(tag);node.textContent=value;node.className=cls;return node;
 };
@@ -6,7 +7,7 @@ function button(label,run){
 }
 function field(form,name,label,value='',type='text',required=true){
   const l=el('label',label), control=el(type==='textarea'?'textarea':Array.isArray(type)?'select':'input');
-  if(Array.isArray(type))for(const item of type)control.append(new Option(item,item));
+  if(Array.isArray(type))for(const item of type)control.append(new Option(providerNames[item]||item,item));
   else if(type!=='textarea')control.type=type;
   control.required=required;control.name=name;control.value=value;
   l.append(control);form.append(l);return control;
@@ -15,9 +16,10 @@ const labels={draft:'Bản nháp',approved:'Đã duyệt trên máy',pending:'Ch
 
 export function openChannels(api,after){
   if(document.querySelector('#channel-dialog'))return;
-  const dialog=el('dialog'),heading=el('h2','Quản lý kênh'),bar=el('div','','ds-toolbar');
+  const dialog=el('dialog','','ds-dialog'),heading=el('h2','Quản lý kênh','ds-dialog__title'),bar=el('div','','ds-toolbar ds-dialog__header');
+  dialog.dataset.size='lg';
   dialog.id='channel-dialog';dialog.setAttribute('aria-label',heading.textContent);
-  const close=button('Đóng',()=>dialog.close()),status=el('p'),body=el('div','','channel-content');
+  const close=button('Đóng',()=>dialog.close()),status=el('p','','channel-notice'),body=el('div','','channel-content');
   bar.append(heading,close);status.setAttribute('role','status');dialog.append(bar,status,body);
   document.body.append(dialog);dialog.showModal();
   let dirty=false,channel='',busy=false,model;
@@ -28,7 +30,7 @@ export function openChannels(api,after){
   }
   async function run(input,tab){
     if(busy)return;
-    busy=true;body.inert=true;status.textContent='Đang đọc dữ liệu…';
+    busy=true;body.inert=true;status.dataset.tone='info';status.textContent='Đang đọc dữ liệu…';
     try{
       let note='';
       if(input){
@@ -41,7 +43,7 @@ export function openChannels(api,after){
       model=await call({action:'list',channel});channel=model.profile?.id||'';
       render(tab);status.textContent=note;
     }catch(error){
-      status.textContent=error.message;
+      status.dataset.tone='error';status.textContent=error.message;
       if(input?.action==='schedule'){
         status.textContent+=' Không gửi lại. Kiểm tra mã bài trên Buffer.';
         try {model=await call({action:'list',channel});render('Lịch bài');}catch{}
@@ -64,34 +66,51 @@ export function openChannels(api,after){
   }
   function profile(c){
     const {form,save}=formFor('profile','Lưu kênh','Tối ưu');
-    field(form,'platform','Nền tảng',c?.platform||'youtube').readOnly=!!c;
-    field(form,'account','Tên tài khoản',c?.account).readOnly=!!c;
-    field(form,'provider','Kết nối',c?.provider||'manual',c?[c.provider]:['manual','youtube','buffer']);
-    field(form,'externalId','Mã kênh trên dịch vụ',c?.externalId,'text',false).readOnly=!!c;
-    field(form,'timeZone','Múi giờ',c?.timeZone||Intl.DateTimeFormat().resolvedOptions().timeZone);
-    field(form,'minGapHours','Khoảng cách tối thiểu (giờ)',c?.minGapHours??24,'number').min=0;
-    field(form,'audience','Người xem',c?.audience);
-    field(form,'goal','Mục tiêu',c?.goal);
-    field(form,'pillars','Nhóm chủ đề',c?.pillars);
+    const group=title=>{
+      const box=el('fieldset');box.append(el('legend',title));form.append(box);return box;
+    };
+    const identity=group('Tài khoản và kết nối');
+    field(identity,'platform','Nền tảng',c?.platform||'youtube').readOnly=!!c;
+    field(identity,'account','Tên tài khoản',c?.account).placeholder='Ví dụ, garden';
+    identity.querySelector('[name="account"]').readOnly=!!c;
+    const provider=field(identity,'provider','Kết nối',c?.provider||'manual',c?[c.provider]:['manual','youtube','buffer']);
+    const external=field(identity,'externalId','Mã kênh trên dịch vụ',c?.externalId,'text',false);
+    external.readOnly=!!c;
+    const guide=el('p','','muted');identity.append(guide);
+    function explain(){
+      const manual=provider.value==='manual';
+      external.disabled=manual;external.required=!manual;
+      external.placeholder=manual?'Không cần mã':'Nhập mã từ dịch vụ';
+      guide.textContent=manual?'Nhập số liệu từ tệp và lập lịch trên máy.':
+        provider.value==='youtube'?'YouTube chỉ đọc số liệu. Cấp quyền trên máy theo hướng dẫn trong docs/COMMUNICATIONS.md.':
+        'Buffer hỗ trợ bảng tin LinkedIn, Facebook và Threads. Cấu hình khóa trên máy theo docs/COMMUNICATIONS.md.';
+    }
+    provider.onchange=explain;explain();
+    const schedule=group('Lịch đăng');
+    field(schedule,'timeZone','Múi giờ',c?.timeZone||Intl.DateTimeFormat().resolvedOptions().timeZone);
+    field(schedule,'minGapHours','Khoảng cách tối thiểu (giờ)',c?.minGapHours??24,'number').min=0;
+    const strategy=group('Định hướng nội dung');
+    field(strategy,'audience','Người xem',c?.audience).placeholder='Ví dụ, người mới bắt đầu';
+    field(strategy,'goal','Mục tiêu',c?.goal).placeholder='Ví dụ, tăng lượt xem';
+    field(strategy,'pillars','Nhóm chủ đề',c?.pillars).placeholder='Ví dụ, đồ chơi giấy, robot, thủ công';
     form.append(save);
-    body.append(el('p','Chọn manual để nhập tệp và lập lịch riêng. YouTube chỉ đọc số liệu. Buffer hỗ trợ bảng tin LinkedIn, Facebook và Threads. Cấu hình khóa trên máy theo hướng dẫn trong docs/COMMUNICATIONS.md.','muted'));
   }
   function render(tab,edit){
     body.replaceChildren();
     const c=model.profile;
     if(!c){body.append(el('p','Thêm kênh đầu tiên để lên lịch, đo kết quả và chuẩn bị nội dung cho AI.'));profile();return;}
-    const nav=el('nav','','ds-toolbar'),switcher=el('select');
+    const nav=el('nav','','ds-chip-group'),switcher=el('select');
     switcher.setAttribute('aria-label','Kênh đang chọn');
     for(const v of model.profiles)switcher.append(new Option(v.id,v.id));
     switcher.value=c.id;switcher.onchange=()=>{channel=switcher.value;run(null,'Tối ưu');};
-    const top=el('div','','ds-toolbar');top.append(switcher,button('Thêm kênh',()=>render('Thêm kênh')),el('span',c.provider+' · '+c.timeZone,'muted'));
+    const top=el('div','','ds-toolbar');top.append(switcher,button('Thêm kênh',()=>render('Thêm kênh')),el('span',providerNames[c.provider]+' · '+c.timeZone,'muted'));
     for(const name of ['Tối ưu','Lịch bài','Soạn bài','Dữ liệu','Hồ sơ']){
-      const b=button(name,()=>{status.textContent='';render(name);});b.setAttribute('aria-pressed',String(tab===name));nav.append(b);
+      const b=button(name,()=>{status.textContent='';render(name);});b.className='ds-chip';b.setAttribute('aria-pressed',String(tab===name));nav.append(b);
     }
     body.append(top,nav);
     if(tab==='Thêm kênh'||tab==='Hồ sơ')return profile(tab==='Hồ sơ'?c:null);
     if(tab==='Dữ liệu'){
-      if(c.provider!=='manual')body.append(button('Đồng bộ '+c.provider,()=>run({action:'sync'},tab)));
+      if(c.provider!=='manual')body.append(button('Đồng bộ '+providerNames[c.provider],()=>run({action:'sync'},tab)));
       if(c.provider==='buffer'){
         const {form,save}=formFor('track','Theo dõi bài đã đăng','Lịch bài');
         field(form,'remoteId','Mã bài trên Buffer');form.append(save);

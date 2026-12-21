@@ -411,7 +411,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
     const back = safeReturnRoute(params.get('return'));
     const home = k => LIBRARY_GROUPS.find(g => g.id === KIND_HOME[k])?.label;
     // PH header strip (head-only .ph-card): library name, live result count, one hint line (owner 2026-10-15).
-    const libraryHead = (title, badge, hint) => { const strip = el('section', undefined, 'ph-card is-empty library-head'), head = el('header', undefined, 'ph-card-head'), text = el('div'), h = el('h2', title); h.append(badge); text.append(h, hint); head.append(text); strip.append(head); return strip; };
+    const libraryHead = (title, badge, hint) => { const strip = el('section', undefined, 'ph-card is-empty library-head'), head = el('header', undefined, 'ph-card-head'), text = el('div'), h = el('h2', title); h.append(badge); text.append(h, hint); head.append(text); strip.dataset.body = 'flat'; strip.append(head); return strip; };
     // the rail filters by checkboxes (owner 2026-11-10: "check box cho nhu cầu và cho các tag"): ticks in one group match
     // any of them, the two groups combine; links keep comma lists (`need=a,b&tag=c`)
     const ids = key => (params.get(key) ?? '').split(',').filter(Boolean);
@@ -427,7 +427,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
     const jobName = id => jobs?.find(j => j.id === id)?.label ?? id;
     const tagLabel = id => data.tags.find(t => t.id === id)?.label ?? id;
     let allTags = false;
-    const search = el('input'); search.type = 'search'; search.value = params.get('q') || ''; search.placeholder = 'Tìm: biến hình, con trỏ, chữ động, glass, testimonial…'; search.setAttribute('aria-label', scope ? 'Tìm trong ' + KNOWLEDGE_SCOPES[scope].title : 'Lọc kết quả tìm');
+    const search = el('input'); search.type = 'search'; search.value = params.get('q') || ''; search.placeholder = scope ? 'Tìm trong '+KNOWLEDGE_SCOPES[scope].title.toLowerCase()+'…' : 'Tìm trong thư viện…'; search.setAttribute('aria-label', scope ? 'Tìm trong ' + KNOWLEDGE_SCOPES[scope].title : 'Lọc kết quả tìm');
     if (scope === 'styles') search.placeholder = 'Thử “POP. bằng gỗ” hoặc “đất sét”';
     const originalHint = search.placeholder;
     const count = el('p', '', 'muted'); count.setAttribute('role', 'status');
@@ -465,20 +465,26 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
     const filters = el('section', undefined, sidebar ? 'rail-group-section knowledge-filters' : 'knowledge-filters');
     filters.append(readyGroup.fs,...styleGroups.map(g => g.group.fs),needGroup.fs, tagGroup.fs, famGroup.fs);
     if (sidebar) sidebar.replaceChildren(filters);
-    const kinds = el('div', undefined, 'knowledge-kinds'); kinds.setAttribute('role', 'group'); kinds.setAttribute('aria-label', 'Kho');
+    const kinds = el('div', undefined, 'knowledge-kinds ds-chip-group'); kinds.setAttribute('role', 'group'); kinds.setAttribute('aria-label', 'Kho');
     // one chip per store with its count: the whole library is one list, the chips narrow it (owner 2026-11-10)
     if (jobs) for (const j of ['', ...jobs.map(x => x.id)]) {
       const b = button('', () => { job = j; kind = ''; update(); }); b.dataset.job = j;
       const name = j ? jobName(j) : 'Tất cả', n = data.items.filter(i => !j || i.job === j).length;
-      b.append(el('span', name), el('span', String(n), 'chip-count')); b.setAttribute('aria-label', `${name}, ${n} mục`);
-      kinds.append(b);
+      b.append(el('span', name,'ds-chip__label'), el('span', String(n), 'ds-chip__count')); b.setAttribute('aria-label', `${name}, ${n} mục`);
+      b.className = 'ds-chip'; kinds.append(b);
     }
     else for (const k of ['', ...kindOrder]) {
       const b = button('', () => { kind = k; update(); }); b.dataset.kind = k;
       const name = k ? kindName(k) : scope ? 'Tất cả' : 'Mọi thư viện', n = data.items.filter(i => !k || i.kind === k).length;
-      b.append(el('span', name), el('span', String(n), 'chip-count')); b.setAttribute('aria-label', `${name}, ${n} mục`);
-      kinds.append(b);
+      b.append(el('span', name,'ds-chip__label'), el('span', String(n), 'ds-chip__count')); b.setAttribute('aria-label', `${name}, ${n} mục`);
+      b.className = 'ds-chip'; kinds.append(b);
     }
+    const shortHints = {
+      styles:'Chọn một mẫu để bắt đầu, hoặc phối nhiều phong cách cho cùng một video.',
+      references:'Lưu đường dẫn hoặc chọn video để phân tích hình ảnh, nhịp dựng và chuyển động.',
+      craft:'Lọc theo kỹ thuật cần dùng, rồi mở từng mục để xem cách thực hiện.',
+      lessons:'Tra cứu kinh nghiệm sản xuất theo công đoạn và nguồn tham khảo.'
+    };
     const hint = el('p', '', 'ph-card-hint'), badge = el('span', '', 'ph-badge');
     // Secondary tools sit at the end of the store-chip bar (owner 2026-11-10 "tối giản các phần thông tin phụ"): the AI
     // command is no longer printed on the page; the copy button shows it on hover and says "Đã sao chép" for a moment.
@@ -506,7 +512,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
       const lead = el('p', 'Chỉ lưu tên, mô tả và ảnh bìa trang tự ghi; không tải video, không chạy AI. Nhu cầu đoán theo từ khóa, ghi "tự gắn".', 'muted knowledge-link-lead');
       const openLink = button('', () => {
         if (!linkDialog) {
-          linkDialog = el('dialog', undefined, 'knowledge-link-dialog'); linkDialog.setAttribute('aria-labelledby', 'knowledge-link-title');
+          linkDialog = el('dialog', undefined, 'ds-dialog knowledge-link-dialog'); linkDialog.setAttribute('aria-labelledby', 'knowledge-link-title');
           linkDialog.addEventListener('click', e => { if (e.target === linkDialog) linkDialog.close(); });
           const title = el('h2', 'Lưu link tham khảo'); title.id = 'knowledge-link-title';
           const head = el('div', undefined, 'dialog-head'); head.append(title, button('Đóng', () => linkDialog.close()));
@@ -715,7 +721,8 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
       needGroup.clear.hidden = !needSel.size; tagGroup.clear.hidden = !tagSel.size;
       count.textContent = `${found.length} / ${data.items.length} mục`; badge.textContent = String(found.length);
       for (const b of kinds.children) b.setAttribute('aria-pressed', String(jobs ? b.dataset.job === job : b.dataset.kind === kind));
-      hint.textContent = hint.title = need.length === 1 ? data.needs.find(n => n.id === need[0]).need : scope ? KNOWLEDGE_SCOPES[scope].hint + ' Tag ghi "tự gắn" là đoán theo từ khóa, chưa được duyệt.' : 'Tìm trong video tham khảo, mọi style, showcase, nhạc nền, kỹ thuật và kinh nghiệm; chưa gồm SFX. Mỗi nhóm kết quả ghi nó nằm ở thư viện nào. Tag ghi "tự gắn" là đoán theo từ khóa, chưa được duyệt.';
+      hint.title = need.length === 1 ? data.needs.find(n => n.id === need[0]).need : scope ? KNOWLEDGE_SCOPES[scope].hint + ' Tag ghi "tự gắn" là đoán theo từ khóa, chưa được duyệt.' : 'Tìm trong video tham khảo, mọi style, showcase, nhạc nền, kỹ thuật và kinh nghiệm; chưa gồm SFX. Mỗi nhóm kết quả ghi nó nằm ở thư viện nào. Tag ghi "tự gắn" là đoán theo từ khóa, chưa được duyệt.';
+      hint.textContent = need.length===1 ? hint.title : shortHints[scope] || 'Tìm nội dung theo từ khóa hoặc chọn một nhóm trong thư viện.';
       // style stores are not in find.mjs: the handoff names their files instead of widening the command
       cmd.textContent = kind || scopeKinds ? aiHandoff(search.value, need.join(','), (kind ? [kind] : scopeKinds).filter(k => KIND_ORDER.includes(k) || STYLE_FILES[k]), false, tag.join(',')) : aiHandoff(search.value, need.join(','), kindOrder.filter(k => STYLE_FILES[k]), true, tag.join(','));
       if (job) cmd.textContent += ` --job ${job}`;
@@ -754,7 +761,12 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
         }
         results.append(section);
       }
-      if (!found.length && proposed.hidden && !(reading && readySel.has('prompt'))) results.append(el('p', 'Không có mục khớp. Thử từ ngắn hơn hoặc bỏ bộ lọc.', 'empty'), button('Xóa tìm kiếm & bộ lọc', () => { search.value = ''; needSel.clear(); tagSel.clear(); famSel.clear(); readySel.clear();
+      if (!data.items.length) {
+        const blank = el('div',undefined,'empty');
+        blank.append(el('strong',scope==='references'?'Chưa có video tham khảo':'Thư viện chưa có nội dung','ph-empty-title'));
+        if(scope==='references') blank.append(el('span','Chọn “Lưu link” để thêm video đầu tiên.','ph-empty-hint'));
+        results.append(blank);
+      } else if (!found.length && proposed.hidden && !(reading && readySel.has('prompt'))) results.append(el('p', 'Không có mục khớp. Thử từ ngắn hơn hoặc bỏ bộ lọc.', 'empty'), button('Xóa tìm kiếm & bộ lọc', () => { search.value = ''; needSel.clear(); tagSel.clear(); famSel.clear(); readySel.clear();
         for (const {selected,group} of styleGroups) {
           selected.clear(); group.clear.hidden = true;
           for (const r of group.rows) r.input.checked = false;
@@ -970,7 +982,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
     const promptOf = slug => loadPrompts().then(m => m.get(slug) ?? null);
     function openDetail(it) {
       if (!detailDialog) {
-        detailDialog = el('dialog', undefined, 'knowledge-detail'); detailDialog.setAttribute('aria-labelledby', 'knowledge-detail-title');
+        detailDialog = el('dialog', undefined, 'ds-dialog knowledge-detail'); detailDialog.setAttribute('aria-labelledby', 'knowledge-detail-title');
         detailDialog.addEventListener('click', e => { if (e.target === detailDialog) detailDialog.close(); });
         document.body.append(detailDialog);
       }
@@ -984,8 +996,11 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
     if (!sidebar) root.append(filters);
     if (back) { const b = button('Về nội dung đang review', () => onNavigate?.(back)); b.dataset.arrow = 'back'; root.append(b); }
     const missing = (data.missing ?? []).map(m => el('p', `Chưa tải được ${m}; danh sách đang thiếu kho này.`, 'muted'));
-    const bar = el('div', undefined, 'technique-filters knowledge-bar'); bar.append(...(kindOrder.length > 1 ? [kinds] : []), tools);
-    root.append(libraryHead(scope ? KNOWLEDGE_SCOPES[scope].title : 'Tìm trong thư viện', badge, hint), ...missing, bar, editor, proposed, results, basketBar); update(); syncBasket();
+    const bar = el('div', undefined, 'technique-filters knowledge-bar'); bar.append(...(kindOrder.length > 1 ? [kinds] : []));
+    bar.hidden = !bar.children.length;
+    const intro=libraryHead(scope ? KNOWLEDGE_SCOPES[scope].title : 'Tìm trong thư viện',badge,hint);
+    intro.querySelector('.ph-card-head').append(tools);
+    root.append(intro, ...missing, bar, editor, proposed, results, basketBar); update(); syncBasket();
   }
   return { show, dispose };
 }

@@ -32,56 +32,56 @@ export function createTechniqueDemo(technique, document, window) {
     if (text !== undefined) n.textContent = text;
     svg.append(n); return n;
   };
-  const rect = (x, y, w, h, fill = '#e2e8f0', more = {}) => draw('rect', { x, y, width: w, height: h, rx: 10, fill, ...more });
-  const text = (x, y, content, more = {}) => draw('text', { x, y, fill: '#334155', 'font-size': 15, 'text-anchor': 'middle', ...more }, content);
-  const line = (x1,y1,x2,y2,more={}) => draw('line',{x1,y1,x2,y2,stroke:'#475569','stroke-width':4,'stroke-linecap':'round',...more});
-  const person = (x, name, active) => { draw('circle',{cx:x,cy:100,r:27,fill:active?'#334155':'#cbd5e1'}); rect(x-32,136,64,57,active?'#475569':'#e2e8f0'); text(x,223,name); };
+  const rect = (x, y, w, h, fill = 'var(--border-color-neutral-subtle)', more = {}) => draw('rect', { x, y, width: w, height: h, rx: 10, fill, ...more });
+  const text = (x, y, content, more = {}) => draw('text', { x, y, fill: 'var(--text-color-neutral-default)', 'font-size': 15, 'text-anchor': 'middle', ...more }, content);
+  const line = (x1,y1,x2,y2,more={}) => draw('line',{x1,y1,x2,y2,stroke:'var(--text-color-neutral-subtle)','stroke-width':4,'stroke-linecap':'round',...more});
+  const person = (x, name, active) => { draw('circle',{cx:x,cy:100,r:27,fill:active?'var(--text-color-neutral-default)':'var(--border-color-neutral-matte)'}); rect(x-32,136,64,57,active?'var(--text-color-neutral-subtle)':'var(--border-color-neutral-subtle)'); text(x,223,name); };
   function render(time) {
     const s = demoState(technique.id, time); current = s.t; svg.replaceChildren();
     range.value = String(s.t); clock.textContent = `${s.t.toFixed(1)} / 6s`;
     stateLabel.textContent = technique.steps[s.phase];
     root.dataset.time = s.t.toFixed(2); root.dataset.phase = String(s.phase);
-    rect(1,1,598,258,'#f8fafc');
+    rect(1,1,598,258,'var(--surface-page-neutral-subtle)');
     if (technique.id === 'held-performance' || technique.id === 'reaction-cut') {
       const reaction = technique.id === 'reaction-cut', b = reaction && s.cut;
       person(b ? 55 : 190, 'A · nói', !b); person(b ? 300 : 410, 'B · nghe', b || s.responding > .5);
       if (!reaction) { line(218,150,218+s.pointing*72,150-s.pointing*40); line(421,97,439+s.responding*14,97); text(300,37,'Máy giữ nguyên · hành động tiếp diễn'); }
       else { text(300,37,b?'Khung chuyển sang B · tiếng A còn giữ':'Thông tin từ A'); if(b) text(300,70,'… → hiểu ra'); }
     } else if (technique.id === 'motivated-reveal') {
-      rect(350-s.reveal*35,80,120,126,'#cbd5e1'); text(410-s.reveal*35,148,'Mục tiêu');
-      rect(290-s.reveal*235,38,240,187,'#64748b'); text(410-s.reveal*235,145,'Tiền cảnh', {fill:'#fff'});
+      rect(350-s.reveal*35,80,120,126,'var(--border-color-neutral-matte)'); text(410-s.reveal*35,148,'Mục tiêu');
+      rect(290-s.reveal*235,38,240,187,'var(--text-color-neutral-secondary)'); text(410-s.reveal*235,145,'Tiền cảnh', {fill:'var(--surface-neutral-default)'});
       text(300,239,'Điểm nhìn dịch ngang → mục tiêu được hé lộ');
     } else if (technique.id === 'cut-on-action') {
       const x = 105 + s.reach * 325;
       const scale = s.cut ? 1.25 : 1, screenX = value => (value-300)*scale+300;
-      rect(screenX(415),144-40*scale,80*scale,80*scale,'#cbd5e1'); text(screenX(455),152,'Vật');
-      line(screenX(70),146,screenX(x),146); draw('circle',{cx:screenX(x),cy:146,r:18*scale,fill:'#334155'});
+      rect(screenX(415),144-40*scale,80*scale,80*scale,'var(--border-color-neutral-matte)'); text(screenX(455),152,'Vật');
+      line(screenX(70),146,screenX(x),146); draw('circle',{cx:screenX(x),cy:146,r:18*scale,fill:'var(--text-color-neutral-default)'});
       text(300,34,s.cut?'Góc gần · cùng pha hành động':'Góc rộng · tay đang tiến tới');
       text(300,245,`Tiến độ hành động ${Math.round(s.reach*100)}% · không khởi động lại`);
     } else if (technique.id === 'match-cut') {
-      rect(40,45,520,172,s.cut?'#e2e8f0':'#f1f5f9');
-      draw('circle',{cx:300,cy:130,r:65,fill:'#fff',stroke:'#475569','stroke-width':3});
+      rect(40,45,520,172,s.cut?'var(--border-color-neutral-subtle)':'var(--surface-neutral-secondary)');
+      draw('circle',{cx:300,cy:130,r:65,fill:'var(--surface-neutral-default)',stroke:'var(--text-color-neutral-subtle)','stroke-width':3});
       if(!s.cut) { line(300,130,300,88); line(300,130,330,145); }
-      else { draw('circle',{cx:300,cy:130,r:46,fill:'none',stroke:'#94a3b8','stroke-width':2}); line(392,85,392,181); }
+      else { draw('circle',{cx:300,cy:130,r:46,fill:'none',stroke:'var(--border-color-neutral-emphasis)','stroke-width':2}); line(392,85,392,181); }
       text(300,242,s.cut?'Cảnh B · chiếc đĩa':'Cảnh A · đồng hồ');
     } else if (technique.id === 'j-cut' || technique.id === 'l-cut') {
       const audioBoundary = technique.id === 'j-cut' ? 2 : 4;
       text(300,35,`Đang thấy ${s.picture} · đang nghe ${s.audio}`);
       for (const [y,label,boundary] of [[76,'Hình',3],[145,'Âm',audioBoundary]]) {
-        text(45,y+28,label); rect(90,y,boundary*75,48,'#e2e8f0'); rect(90+boundary*75,y,(6-boundary)*75,48,'#64748b');
-        text(90+boundary*37.5,y+29,'A'); text(90+boundary*75+(6-boundary)*37.5,y+29,'B',{fill:'#fff'});
+        text(45,y+28,label); rect(90,y,boundary*75,48,'var(--border-color-neutral-subtle)'); rect(90+boundary*75,y,(6-boundary)*75,48,'var(--text-color-neutral-secondary)');
+        text(90+boundary*37.5,y+29,'A'); text(90+boundary*75+(6-boundary)*37.5,y+29,'B',{fill:'var(--surface-neutral-default)'});
       }
-      line(90+s.t*75,64,90+s.t*75,210,{stroke:'#0284c7','stroke-width':2});
+      line(90+s.t*75,64,90+s.t*75,210,{stroke:'var(--fill-info-default)','stroke-width':2});
       for(const seconds of [0,3,6]) text(90+seconds*75,242,`${seconds}s`);
     } else if (technique.id === 'ui-action-focus') {
-      for(let x=30;x<600;x+=25) for(let y=30;y<240;y+=25) draw('circle',{cx:x,cy:y,r:1,fill:'#cbd5e1'});
+      for(let x=30;x<600;x+=25) for(let y=30;y<240;y+=25) draw('circle',{cx:x,cy:y,r:1,fill:'var(--border-color-neutral-matte)'});
       if(s.panelOpacity > 0) {
-        rect(160,40,280,182,'#fff',{stroke:'#cbd5e1',opacity:s.panelOpacity});
-        rect(185,65,230,60,'#f1f5f9',{opacity:s.panelOpacity});
-        rect(215,148,170,42,'#334155',{opacity:s.panelOpacity}); text(300,175,s.t < 2?'Import':'Đang đóng…',{fill:'#fff',opacity:s.panelOpacity});
-        if(s.t>1 && s.t<2) draw('circle',{cx:365,cy:180,r:12,fill:'none',stroke:'#0284c7','stroke-width':3});
+        rect(160,40,280,182,'var(--surface-neutral-default)',{stroke:'var(--border-color-neutral-matte)',opacity:s.panelOpacity});
+        rect(185,65,230,60,'var(--surface-neutral-secondary)',{opacity:s.panelOpacity});
+        rect(215,148,170,42,'var(--text-color-neutral-default)',{opacity:s.panelOpacity}); text(300,175,s.t < 2?'Import':'Đang đóng…',{fill:'var(--surface-neutral-default)',opacity:s.panelOpacity});
+        if(s.t>1 && s.t<2) draw('circle',{cx:365,cy:180,r:12,fill:'none',stroke:'var(--fill-info-default)','stroke-width':3});
       }
-      if(s.chartOpacity > 0) { line(190,130,410,130,{opacity:s.chartOpacity}); for(const x of [155,275,395]) rect(x,102,70,56,'#cbd5e1',{opacity:s.chartOpacity}); }
+      if(s.chartOpacity > 0) { line(190,130,410,130,{opacity:s.chartOpacity}); for(const x of [155,275,395]) rect(x,102,70,56,'var(--border-color-neutral-matte)',{opacity:s.chartOpacity}); }
       text(300,246,s.t<3?'Panel hoàn tất và đóng':'Panel đã đóng → kết quả xuất hiện');
     }
   }

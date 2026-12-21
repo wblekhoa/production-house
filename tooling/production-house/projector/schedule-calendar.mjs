@@ -377,9 +377,9 @@ export function createScheduleCalendar({ root, sidebar = null, headerControls = 
       tile.append(el('span', label, 'ph-tile-label'), value); summary.append(tile);
     }
 
-    // Two-tone card (reference: Cloudflare LayerCard): grey frame + header strip (title, hint, actions), white body.
+    // PH-UI-001 · Flat calendar panels share a single frame with their controls.
     const panel = id => {
-      const n = el('section', undefined, 'ph-card'); n.id = id; n.body = el('div', undefined, 'ph-card-body');
+      const n = el('section', undefined, 'ph-card'); n.id = id; n.dataset.body = 'flat'; n.body = el('div', undefined, 'ph-card-body');
       n.reset = head => { n.body.replaceChildren(); n.replaceChildren(head, n.body); }; return n;
     };
     const panelHead = (title, count, hint, tone, ...actions) => {
@@ -553,6 +553,12 @@ export function createScheduleCalendar({ root, sidebar = null, headerControls = 
       const head = panelHead(title, undefined, hint, undefined, toggle, ...(mode === 'week' ? [layoutToggle] : []), nav);
       const viewport = el('div', undefined, 'schedule-viewport');
       viewport.setAttribute('role', 'region'); viewport.setAttribute('aria-label', title); viewport.tabIndex = 0;
+      if (agenda && !live.some(p=>days.includes(p.day)&&visible(p))) {
+        slide=null; calendar.reset(head);
+        const blank=empty('Tuần này chưa có bài trong lịch.');
+        if(!channel&&!campaign) blank.append(button('Quản lý kênh',()=>document.getElementById('channels-open')?.click(),'button'));
+        calendar.body.append(blank);return;
+      }
       if (agenda) {
         const list = el('div', undefined, 'schedule-agenda');
         for (const [i, day] of days.entries()) {

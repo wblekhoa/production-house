@@ -1,25 +1,11 @@
-#channel-dialog {
-  width: min(46rem, 92vw);
-  max-height: 86vh;
-  overflow: auto;
-  padding: var(--spacing-6);
-  border-radius: var(--surface-xl);
-  border: var(--border-width-default) solid var(--border-color-neutral-subtle);
-  background: var(--surface-neutral-default);
-  color: var(--text-color-neutral-default);
-  font-size: var(--text-body-md);
-  overflow-wrap: anywhere;
-}
-#channel-dialog::backdrop { background: var(--surface-overlay-popup-overlay-neutral); }
 #channel-dialog :is(h2,h3,p) { margin: 0; }
 #channel-dialog > .ds-toolbar { justify-content: space-between; }
 #channel-dialog > p:not(:empty) { margin-top: var(--spacing-3); }
 #channel-dialog .channel-content, #channel-dialog form {
-  margin-top: var(--spacing-4);
   display: grid;
   gap: var(--spacing-4);
 }
-#channel-dialog form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
 #channel-dialog label { display: grid; gap: var(--spacing-1); min-width: 0; }
 #channel-dialog label:has(textarea), #channel-dialog label:has(input[type="url"]) { grid-column: 1 / -1; }
 #channel-dialog :is(input,select,textarea) {
@@ -31,11 +17,48 @@
   border-radius: var(--control-md);
   font: inherit;
   color: var(--text-color-neutral-default);
-  padding: var(--spacing-2) var(--spacing-3);
+  padding-block: var(--spacing-2);
+  padding-inline-start: var(--spacing-3);
 }
 #channel-dialog button { justify-self: start; }
-#channel-dialog button[aria-pressed="true"] { color: var(--text-color-neutral-default); background: var(--surface-neutral-secondary); }
 #channel-dialog .channel-caption { white-space: pre-wrap; }
 #channel-dialog textarea { min-height: 6rem; resize: vertical; }
 #channel-dialog article .ds-card__body { display: grid; gap: var(--spacing-2); }
 #channel-dialog :focus-visible { outline: var(--focus-ring-width-md) solid var(--focus-ring-color); outline-offset: var(--spacing-0-5); }
+
+
+#channel-dialog { overflow-wrap: anywhere; }
+#channel-dialog .channel-content { margin-top: var(--gap-organism); }
+#channel-dialog .channel-notice:not(:empty) { color: var(--text-color-neutral-secondary); }
+#channel-dialog .channel-notice[data-tone="error"] { color: var(--text-color-danger-default); }
+#channel-dialog form, #channel-dialog fieldset {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap-molecule) var(--gap-organism);
+  align-items: end;
+}
+#channel-dialog fieldset {
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: none;
+}
+#channel-dialog fieldset + fieldset { margin-top: var(--gap-atom); }
+#channel-dialog legend {
+  width: 100%;
+  margin-bottom: var(--gap-molecule);
+  padding: 0;
+  font-weight: var(--font-weight-scale-semibold);
+  color: var(--text-color-neutral-default);
+}
+#channel-dialog label { color: var(--text-color-neutral-subtle); }
+#channel-dialog input:disabled { background: var(--surface-neutral-subtle); }
+#channel-dialog input:read-only:not([type="file"]) { background: var(--surface-neutral-subtle); }
+#channel-dialog label:has([name="pillars"]), #channel-dialog fieldset p, #channel-dialog form > button[type="submit"] { grid-column: 1 / -1; }
+#channel-dialog form > button[type="submit"] { margin-top: var(--gap-atom); justify-self: end; }
+#channel-dialog > .ds-toolbar button { min-height: var(--control-height-sm); height: var(--control-height-sm); border-radius: var(--pill-shape); }
+#channel-dialog nav { border-bottom: var(--border-width-default) solid var(--border-color-neutral-subtle); padding-bottom: var(--gap-organism); }
+@media (max-width: 640px) {
+  #channel-dialog form, #channel-dialog fieldset { grid-template-columns: minmax(0, 1fr); }
+}

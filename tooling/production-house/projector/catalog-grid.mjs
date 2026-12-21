@@ -222,7 +222,7 @@ export function renderWeekTag(document, root, view, { onOpen }) {
  *  fresh view, and the row then shows the new count against the new target. Channels with a target come first. */
 export function targetDialog(document, view, { save }) {
   const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
-  const dialog = el('dialog', undefined, 'catalog-target-dialog'); dialog.setAttribute('aria-labelledby', 'catalog-target-title');
+  const dialog = el('dialog', undefined, 'ds-dialog catalog-target-dialog'); dialog.setAttribute('aria-labelledby', 'catalog-target-title');
   dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
   const title = el('h2', 'Nhịp đăng tuần này'); title.id = 'catalog-target-title';
   const close = el('button', 'Đóng', 'button'); close.type = 'button'; close.addEventListener('click', () => dialog.close());

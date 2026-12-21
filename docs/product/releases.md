@@ -12,6 +12,14 @@ export: []
 
 # Lịch sử phiên bản
 
+## 2026-12-21 · Kiểm tra trước lần mở đầu tiên
+
+PH-DATA-001 · AI có thể kiểm tra đường dẫn và công cụ bằng `doctor --check` trước khi tạo kho. PH-UI-001 · Bổ sung `npm run test:ui` để chạy lại kiểm tra giao diện với dữ liệu mẫu tạm.
+
+## 2026-12-21 · Đồng bộ giao diện máy tính
+
+PH-UI-001 · [Không gian làm việc](ux/workspace.md) dùng thẻ phẳng, nhãn điều hướng khi dùng bàn phím, bộ lọc thư viện và hộp thoại theo WAVE. Biểu đồ tự chừa chỗ cho số dài. [Quản lý kênh](ux/channels.md) chia nhóm trường theo mục đích và hướng dẫn theo kết nối.
+
 ## 2026-12-21 · Quản lý kênh và thẻ tổng quan
 
 PH-COM-002 · [Giao diện](ux/channels.md) và [quy tắc dữ liệu](logic/channels.md) cho hồ sơ riêng, nhập CSV/JSON, so sánh cùng tuổi bài, lịch duyệt, YouTube và Buffer. Dùng WAVE Card 2.4 dạng phẳng cho tổng quan và số liệu. Đặt nhãn trạng thái video ở mép phải của đầu thẻ. Kế hoạch cũ chỉ đọc. Không di chuyển dữ liệu, không tự chạy thu thập hay gửi bài.

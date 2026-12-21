@@ -60,7 +60,7 @@ export function createFeedbackBasket({ document, storage = null, clipboard = glo
   const tell = (text, ms = 2400) => { say.textContent = text; listSay.textContent = text; clearTimeout(sayTimer); if (ms) sayTimer = setTimeout(() => { say.textContent = ''; listSay.textContent = ''; }, ms); };
 
   // --- The list dialog: every note, removable, with the same copy action.
-  const list = el('dialog', undefined, 'feedback-dialog'); list.setAttribute('aria-labelledby', 'feedback-list-title');
+  const list = el('dialog', undefined, 'ds-dialog feedback-dialog'); list.setAttribute('aria-labelledby', 'feedback-list-title');
   list.addEventListener('click', e => { if (e.target === list) list.close(); });
   const listTitle = el('h2', 'Giỏ góp ý cho AI'); listTitle.id = 'feedback-list-title';
   const listHead = el('div', undefined, 'dialog-head'); listHead.append(listTitle, button('Đóng', () => list.close()));
@@ -75,7 +75,7 @@ export function createFeedbackBasket({ document, storage = null, clipboard = glo
   list.append(listHead, listLead, rows, fallback, listFoot);
 
   // --- The note dialog: the same control, opened from a card.
-  const noteDialog = el('dialog', undefined, 'feedback-dialog feedback-note-dialog'); noteDialog.setAttribute('aria-labelledby', 'feedback-note-title');
+  const noteDialog = el('dialog', undefined, 'ds-dialog feedback-dialog feedback-note-dialog'); noteDialog.setAttribute('aria-labelledby', 'feedback-note-title');
   noteDialog.addEventListener('click', e => { if (e.target === noteDialog) noteDialog.close(); });
   const noteTitle = el('h2', ''); noteTitle.id = 'feedback-note-title';
   const noteHead = el('div', undefined, 'dialog-head'); noteHead.append(noteTitle, button('Đóng', () => noteDialog.close()));

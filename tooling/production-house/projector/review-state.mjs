@@ -18,10 +18,10 @@ export const resolvedDecisions = ['review-pass', 'approve'];
 // Quick reasons toggle one bullet line in the note. The frame wording comes from the legacy Theory
 // boards (V2/V4); the rest is the shared production vocabulary.
 export const quickReasons = {
-  'review-pass': ['Đúng ý, giữ nguyên.', 'Minh hoạ rõ và đúng ý.', 'Phụ đề và nội dung chính nằm đúng safe zone.'],
+  'review-pass': ['Đúng ý, giữ nguyên.', 'Minh họa rõ và đúng ý.', 'Phụ đề và nội dung chính nằm đúng safe zone.'],
   approve: ['Đúng canon nhân vật và bối cảnh.', 'Duyệt dùng làm reference.', 'Duyệt cho bước tiếp theo.'],
   'needs-fix': ['Sai canon nhân vật (mặt, tóc, trang phục).', 'Sai bối cảnh hoặc đạo cụ.', 'Bố cục hoặc góc máy chưa đúng ý đồ.',
-    'Chuyển động hoặc diễn xuất chưa tự nhiên.', 'Nội dung minh hoạ còn quá nhiều chi tiết cùng lúc.', 'Chữ trong khung hình còn dày.'],
+    'Chuyển động hoặc diễn xuất chưa tự nhiên.', 'Nội dung minh họa còn quá nhiều chi tiết cùng lúc.', 'Chữ trong khung hình còn dày.'],
   hold: ['Cần chờ giọng thật để duyệt timing.', 'Chờ owner quyết định hướng đi.', 'Chờ asset hoặc reference còn thiếu.', 'Cần so với bản khác trước khi quyết.'],
 };
 

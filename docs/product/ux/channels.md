@@ -12,7 +12,7 @@ export: []
 
 # Quản lý kênh và số liệu
 
-PH-COM-002 · Thanh bên mở **Quản lý kênh**. Lần đầu người dùng khai báo người xem, chủ đề, mục tiêu, múi giờ và nhịp đăng. Chọn thủ công để dùng tệp. Trong **Dữ liệu**, đọc số liệu sau khi chọn kênh, báo số dòng thêm và số dòng trùng. Xem nguồn và thời điểm đo trong **Hiệu quả nội dung**.
+PH-COM-002 · Thanh bên mở **Quản lý kênh**. Biểu mẫu chia thành ba nhóm gồm tài khoản và kết nối, lịch đăng, định hướng nội dung. Chọn **Thủ công** để dùng tệp và bỏ qua mã kênh. Khi chọn YouTube hoặc Buffer, nhập mã kênh trên dịch vụ. Trong **Dữ liệu**, đọc số liệu sau khi chọn kênh, báo số dòng thêm và số dòng trùng. Xem nguồn và thời điểm đo trong **Hiệu quả nội dung**.
 
 **Soạn bài** tạo nháp. **Lịch bài** cho phép sửa, đổi giờ, hủy kế hoạch chưa gửi và duyệt trên máy. Chỉ người dùng xác nhận tiếp mới đặt lịch Buffer. Trạng thái chờ không tính là đã đăng. Đối chiếu bài khi mất phản hồi. **Tối ưu** trả mức độ đủ dữ liệu và đề bài thử một thay đổi. Sao chép chỉ vào clipboard của máy.
 

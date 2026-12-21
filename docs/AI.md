@@ -12,7 +12,12 @@ export: []
 
 # Working with Production House
 
-Respond in the user's language. Work from the app directory. Start with `node --version` (22+) and `node ph.mjs doctor`. The first run creates the external workspace with demos unless the operator first chooses `node ph.mjs init --empty`. Use the returned `data` path for user work and `app` for software. Keep private material out of the checkout and chat logs.
+Respond in the user's language and work from the app directory. Start with `node --version` (22+) and `node ph.mjs doctor --check`. This is the read-only entry point. Use `app` for software and `data` for user work. Keep private material out of the checkout and chat logs.
+
+- If `state` is `uninitialized`, the library counts are unknown. For a demo request use `node ph.mjs init`, or use `node ph.mjs init --empty` for a clean start. For inspection alone, stop before initialization. Plain `doctor`, `open` and most workspace commands create a demo workspace on first use.
+- If `state` is `ready`, keep the selected workspace. Check `mode` and list existing productions before choosing a project. Never assume the demo projects exist in a user's workspace.
+- If preflight fails, report the error. Do not replace an unrecognized folder. If a new location is requested, select a separate absolute path with `node ph.mjs use` and check again.
+- `preview.missingPackages` describes optional module resolution for the renderer. It does not verify Chrome, the GPU, package versions or render success. Browsing and prompt mixing work without these modules.
 
 ## Choose the shortest route
 

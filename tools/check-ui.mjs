@@ -1,0 +1,142 @@
+// PH-UI-001 · Desktop regression checks run only on a disposable copy of the demos.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {createRequire} from 'node:module';
+import os from 'node:os';
+import path from 'node:path';
+import {workspace} from '../workspace.mjs';
+import {studioOptions} from '../studio.mjs';
+import {createProductionHouseServer} from '../tooling/production-house/server/server.mjs';
+
+const require=createRequire(import.meta.url);
+try { require.resolve('playwright'); }
+catch { throw Error('npm run test:ui requires optional Playwright and desktop Chrome. See README.md.'); }
+const {chromium}=require('playwright');
+const widths=[1440,1100];
+
+async function layout(page,name,selector) {
+  await page.locator(selector).first().waitFor();
+  for(const width of widths) {
+    await page.setViewportSize({width,height:900});
+    const failures=await page.evaluate(async()=>{
+      await document.fonts.ready;
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      const issues=[];
+      if(document.documentElement.scrollWidth>innerWidth) issues.push('horizontal page scroll');
+      for(const el of document.querySelectorAll('button, .button, .ph-card, dialog, #page-title, .rail-nav-text')) {
+        if(el.clientWidth && el.scrollWidth>el.clientWidth+2) issues.push(el.id||el.className||el.localName);
+      }
+      return issues;
+    });
+    assert.deepEqual(failures,[],name+' at '+width+'px: '+failures.join(', '));
+  }
+  console.log('PASS',name,widths.join('/'));
+}
+
+async function badge(page) {
+  const head=page.locator('.overview-status header');
+  const check=async()=>{
+    const metrics=await head.evaluate(header=>{
+      const title=header.querySelector('h2').parentElement;
+      const t=title.getBoundingClientRect(),b=header.querySelector('.ph-status').getBoundingClientRect();
+      return {
+        gap:b.left-t.right, right:header.getBoundingClientRect().right-b.right,
+        offset:Math.abs(t.top+t.height/2-b.top-b.height/2),
+        clipped:Math.max(title.scrollWidth-title.clientWidth,header.scrollWidth-header.clientWidth)
+      };
+    });
+    assert.ok(metrics.gap>=11 && Math.abs(metrics.right-20)<1 && metrics.offset<1 && metrics.clipped<2,
+      'Status spacing: '+JSON.stringify(metrics));
+  };
+  await check();
+  // Stress the rendered DOM only. No project or status write.
+  await head.locator('h2').evaluate(el=>{el.textContent='Một tiêu đề dài để thử cách xuống dòng khi có nhiều thông tin về phiên bản video';});
+  await head.locator('.ph-status').evaluate(el=>{el.textContent='Chờ xác nhận đã đăng';});
+  await check();
+}
+
+async function exercise(page,base) {
+  const visit=async hash=>{
+    // A fresh document prevents the previous library scope satisfying the next check.
+    await page.goto('about:blank');
+    await page.goto(base+hash);
+  };
+  await visit('');
+  await layout(page,'catalog','.catalog-tile');
+  const tile=await page.locator('.catalog-tile').first().getAttribute('href');
+  assert.ok(tile.startsWith('#production='));
+  for(const view of ['overview','work','feedback','workflow']) {
+    await visit(tile+'&view='+view);
+    await layout(page,view,'#'+view+'-view .ph-card');
+    if(view==='overview') await badge(page);
+    if(view==='work') {
+      await page.locator('#schedule-open').focus();
+      await page.keyboard.press('Tab');
+      const tip=page.locator('.ph-float-tip');
+      await tip.waitFor();
+      assert.equal(await tip.textContent(),'Quản lý kênh');
+      await page.keyboard.press('Escape');
+      await tip.waitFor({state:'hidden'});
+    }
+  }
+  for(const [view,ready] of [
+    ['schedule','#schedule-week'],['analytics','.analytics-summary'],
+    ['sound','#sound-library-view .library-head'],['showcase','#showcase-library-view .library-head']
+  ]) {
+    await visit('#library='+view);
+    await layout(page,view,ready);
+  }
+  for(const scope of ['references','craft','lessons','styles']) {
+    await visit('#library=knowledge&scope='+scope);
+    await layout(page,scope,'#knowledge-library-view .library-head');
+  }
+  await page.getByRole('button',{name:'Dùng làm mẫu'}).first().click();
+  await layout(page,'mixer','.mix-editor');
+  assert.match(await page.getByLabel('Prompt phối hợp').inputValue(),/POP\./);
+  await visit('');
+  await page.locator('#channels-open').click();
+  await layout(page,'channels','#channel-dialog form');
+  const form=page.locator('#channel-dialog form');
+  for(const mode of ['youtube','buffer','manual']) {
+    await form.locator('[name=provider]').selectOption(mode);
+    const state=await form.locator('[name=externalId]').evaluate(el=>[el.disabled,el.required]);
+    assert.deepEqual(state,[mode==='manual',mode!=='manual']);
+  }
+  await page.keyboard.press('Escape');
+  await form.waitFor({state:'hidden'});
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'channels-open');
+}
+
+const temp=fs.mkdtempSync(path.join(os.tmpdir(),'ph-ui-'));
+process.env.PH_DATA_DIR=path.join(temp,'demo');
+delete process.env.WAVE_ROOT;
+let server,browser;
+try {
+  const root=workspace();
+  server=createProductionHouseServer({workspaceRoot:root,...await studioOptions(root)});
+  const {port}=await server.listen();
+  const site='http://127.0.0.1:'+port;
+  browser=await chromium.launch({channel:'chrome',headless:true});
+  const page=await browser.newPage({reducedMotion:'reduce',serviceWorkers:'block'});
+  page.setDefaultTimeout(10000);
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  page.on('response',response=>{
+    if(response.status()>=400) errors.push(response.status()+' '+new URL(response.url()).pathname);
+  });
+  await page.route('**/*',route=>{
+    const request=route.request(),url=new URL(request.url());
+    const read=['HEAD','GET'].includes(request.method()) ||
+      (request.method()==='POST' && url.pathname==='/__production-house/channels' && request.postDataJSON()?.action==='list');
+    if(url.origin===site && read) return route.continue();
+    errors.push('Blocked '+request.method()+' '+url.pathname);
+    return route.abort();
+  });
+  await exercise(page,site+'/production-house');
+  assert.deepEqual(errors,[]);
+  console.log('PASS desktop UI and interactions');
+} finally {
+  await browser?.close();
+  await server?.close();
+  fs.rmSync(temp,{recursive:true,force:true});
+}

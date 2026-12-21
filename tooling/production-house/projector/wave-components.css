@@ -72,3 +72,85 @@
 	border: var(--border-width-default) solid var(--ds-panel-edge, var(--border-color-neutral-subtle));
 	border-radius: var(--surface-xl);
 }
+/* WAVE ui-css/components.css · 6d91b990 · Modal 2.6 and Chip 3.0 */
+.ds-dialog {
+	--ds-dialog-width: 32rem; /* data-size sets the Modal widths */
+	box-sizing: border-box;
+	width: min(var(--ds-dialog-width), calc(100vw - var(--spacing-6) * 2));
+	max-height: calc(100vh - var(--spacing-6) * 2);
+	/* dvh: the visible height on phones (the browser bar does not hide the actions); vh above is the fallback. */
+	max-height: calc(100dvh - var(--spacing-6) * 2);
+	/* Two layers (owner form 2026-10-27, radius.md §2.2): text keeps 24px; the action bar hugs the frame at 8px with
+	   48px pill buttons (32 - 8 = 24 = half their height) */
+	--ds-frame-r: var(--surface-3xl);
+	--ds-edge: var(--edge-inset-md);
+	padding: var(--content-pad-lg);
+	border: var(--border-width-default) solid var(--border-color-neutral-subtle);
+	border-radius: var(--surface-3xl);
+	background: var(--surface-neutral-default);
+	color: var(--text-color-neutral-default);
+	box-shadow: var(--elevation-3);
+	font-family: var(--font-family-body);
+	font-size: var(--text-scale-base);
+	line-height: var(--text-body-md--line-height);
+}
+.ds-dialog::backdrop { background: var(--surface-overlay-popup-overlay-neutral); }
+.ds-dialog__title { margin: 0 0 var(--spacing-2); font-size: var(--text-scale-lg); font-weight: var(--font-weight-scale-semibold); }
+.ds-dialog__body { color: var(--text-color-neutral-subtle); }
+.ds-dialog__actions { margin-top: var(--content-pad-lg); }
+.ds-dialog[data-size="sm"] { --ds-dialog-width: 24rem; }
+.ds-dialog[data-size="md"] { --ds-dialog-width: 28rem; }
+.ds-dialog[data-size="lg"] { --ds-dialog-width: 42rem; }
+.ds-dialog[data-size="xl"] { --ds-dialog-width: 56rem; }
+.ds-chip-group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-2); }
+.ds-chip {
+	box-sizing: border-box;
+	display: inline-flex;
+	align-items: center;
+	gap: var(--spacing-1-5);
+	height: var(--control-height-sm);
+	padding: 0 var(--spacing-3);
+	border: var(--border-width-default) solid var(--border-color-neutral-matte);
+	border-radius: var(--pill-shape);
+	background: var(--surface-neutral-default);
+	color: var(--text-color-neutral-default);
+	font-family: var(--font-family-body);
+	font-size: var(--text-scale-base);
+	font-weight: var(--font-weight-scale-medium);
+	line-height: 1;
+	white-space: nowrap;
+	cursor: pointer;
+	transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
+}
+.ds-chip:hover { background: var(--surface-neutral-subtle); }
+.ds-chip[aria-pressed="true"] { border-color: var(--border-color-brand-default); background: var(--fill-brand-subtle); color: var(--text-color-brand-default); }
+.ds-chip:disabled { opacity: var(--opacity-disabled); cursor: not-allowed; }
+.ds-chip__icon { display: inline-flex; flex: none; }
+.ds-chip__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; } /* a long label ends with an ellipsis */
+.ds-chip__count { color: var(--text-color-neutral-secondary); font-variant-numeric: tabular-nums; }
+.ds-chip[aria-pressed="true"] .ds-chip__count { color: inherit; }
+/* WAVE Tooltip 3.4 · 6d91b990 · shared viewport layer */
+.ds-tooltip {
+	box-sizing: border-box;
+	max-width: 18rem;
+	padding: var(--spacing-1) var(--control-padding-xs);
+	border-radius: var(--control-lg-sub); /* 16px: a pill at one line, 16 when it wraps (container radius rule) */
+	background: var(--fill-neutral-inverse);
+	color: var(--text-color-neutral-inverse);
+	font-family: var(--font-family-body);
+	font-size: var(--text-scale-base);
+	line-height: var(--text-body-md--line-height);
+	z-index: var(--z-index-tooltip);
+}
+.ds-tooltip-anchor > .ds-tooltip[data-layer="top"] {
+	--ds-tooltip-x: 0px;
+	--ds-tooltip-y: 0px;
+	position: fixed;
+	inset: auto;
+	left: var(--ds-tooltip-x, 0px);
+	top: var(--ds-tooltip-y, 0px);
+	translate: none;
+	margin: 0;
+	border: 0;
+	overflow: visible;
+}
