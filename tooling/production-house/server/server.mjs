@@ -72,6 +72,7 @@ const staticRoutes = new Map([
   ["/production-house/assets/knowledge-library.mjs", { path: "tooling/production-house/projector/knowledge-library.mjs", contentType: "text/javascript; charset=utf-8" }],
   ["/production-house/guides/showcase.json", { path: "shared/showcase/library.json", contentType: "application/json; charset=utf-8" }],
   ["/production-house/assets/showcase-library.mjs", { path: "tooling/production-house/projector/showcase-library.mjs", contentType: "text/javascript; charset=utf-8" }],
+  ["/production-house/assets/explore-view.mjs", { path: "tooling/production-house/projector/explore-view.mjs", contentType: "text/javascript; charset=utf-8" }],
   ["/production-house/assets/library-groups.mjs", { path: "tooling/production-house/projector/library-groups.mjs", contentType: "text/javascript; charset=utf-8" }],
   ["/production-house/assets/library-jobs.mjs", { path: "tooling/production-house/projector/library-jobs.mjs", contentType: "text/javascript; charset=utf-8" }],
   ["/production-house/assets/ui-states.mjs", { path: "tooling/production-house/projector/ui-states.mjs", contentType: "text/javascript; charset=utf-8" }],

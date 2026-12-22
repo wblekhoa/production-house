@@ -146,7 +146,7 @@ export function createStyleLibrary({ root, sidebar = null, headerControls = null
     root.append(make);
     const text = el('textarea'); text.readOnly = true; text.rows = 6; text.value = s.prompt; text.setAttribute('aria-label', 'Prompt tạo ảnh mẫu');
     const feedback = el('p', '', 'muted'); feedback.setAttribute('role', 'status');
-    const copy = button('Sao chép prompt', async () => {
+    const copy = button('Sao chép cho AI', async () => {
       try { await clipboard.writeText(s.prompt); feedback.textContent = 'Đã sao chép prompt. Sinh ảnh mới vẫn cần duyệt chi phí riêng.'; }
       catch { feedback.textContent = 'Không truy cập được clipboard. Chọn nội dung ô prompt để sao chép.'; text.focus(); text.select(); }
     }, 'button primary');

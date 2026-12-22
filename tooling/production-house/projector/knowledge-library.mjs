@@ -13,15 +13,16 @@ export function scopedStorage(id=workspaceId) {
 // Video knowledge (shared/video/knowledge.json): every video knowledge store in one view, by the shared need and tag
 // vocabulary - reference videos, Prompt Motion prompts with study cards, code-made film styles, motion moves with code, cinematic techniques,
 // recipes and craft resources. The same data an AI reads with `node tooling/video/find.mjs`; map:
-// docs/VIDEO-KNOWLEDGE-MAP.md. Read-only: it links to sources and copies the AI command; it never edits a store.
+// docs/VIDEO-KNOWLEDGE-MAP.md. Read-only: it links to sources and never edits a store.
 import { closeVideoLightbox, mediaUrl, openVideoLightbox } from './reference-library.mjs';
-import { KIND_HOME, KIND_LABELS, KNOWLEDGE_SCOPES, LIBRARY_GROUPS, SCOPE_ALIASES } from './library-groups.mjs';
+import { KIND_HOME, KIND_LABELS, KNOWLEDGE_SCOPES, LIBRARY_GROUPS, SCOPE_ALIASES, displayTitle, namesFile, needLabel, plainText, routeHash, splitText } from './library-groups.mjs';
 import { coverFrame, frameUrl, styleEndpoint, validateStyles } from './style-library.mjs';
 import { safeReturnRoute } from './technique-library.mjs';
 import { styleRegistryEndpoint, validateStyleRegistry } from './extra-libraries.mjs';
 import { createCheckGroup, createPicker, skeleton } from './ui-states.mjs';
 import { styleFacets, styleTraits, excludesSample, sampleMatch, validSample, directions, ideaRoutes, defaultRole, roles, composePrompt, isStyle } from './style-mix.mjs';
 import { itemJob } from './library-jobs.mjs';
+import { renderExplore, renderInventory, shelfCounts } from './explore-view.mjs';
 import { intentLabel } from './style-intent.mjs';
 export const knowledgeSource = 'shared/video/knowledge.json';
 export const knowledgeEndpoint = '/production-house/guides/video-knowledge.json';
@@ -30,9 +31,6 @@ const KIND_ORDER = ['ref', 'link', 'practice', 'prompt', 'style', 'move', 'cinem
 // display order inside a library list; `look` (style registry) and `art` (art styles) are merged in by this view
 const VIEW_ORDER = ['ref', 'link', 'prompt', 'look', 'art', 'style', 'editstyle', 'cinematic', 'move', 'recipe', 'technique', 'template', 'practice', 'resource', 'music', 'sfx', 'pattern', 'still'];
 const lookStatus = { approved: 'Đã duyệt', candidate: 'Đang thử', draft: 'Bản nháp' };
-/** The files the AI reads for the stores find.mjs does not export (merged into Phong cách by PH). */
-export const STYLE_FILES = { look: 'shared/video/style-registry.json', art: 'shared/video/art-styles.json' };
-/** What a copied AI command must cover for the stores on screen: the find.mjs command plus the style files it leaves out. */
 /** Basket (step 2, owner 2026-11-10): ticked cards, copied for the AI in one go. One entry = `kind: id` + its file paths. */
 export const BASKET_KEY = 'ph-knowledge-basket';
 // MF-KNOWLEDGE-002. Accept a catalogue ID and frame interval, never a media path from the card.
@@ -66,7 +64,9 @@ export function bindMotionRange(video, {start, end}) {
     if (video.currentTime >= until() && video.isConnected) video.currentTime = Math.max(from, until() - 1 / 60);
   });
 }
-export function basketEntry(it, paths = []) { return { key: `${it.kind}:${it.id}`, title: it.title, text: [`${it.kind}: ${it.id}`, ...(it.kinetic ? [it.extra] : []), ...paths].join('\n') }; }
+/** The copy keeps what the screen leaves out: the full title, the code, the files and the links. */
+export const sourcesFor = it => it.open.filter(x => !x.startsWith('#'));
+export function basketEntry(it, paths = []) { return { key: `${it.kind}:${it.id}`, title: it.fullTitle ?? it.title, text: [`${it.kind}: ${it.id}`, ...(it.kinetic ? [it.extra] : []), ...paths].join('\n') }; }
 export function basketText(entries) { return entries.map(e => `# ${e.title}\n${e.text}`).join('\n\n'); }
 // Sending the basket to one video (MF-LIB-012): a short list that fits the 1200-character production note. The note is
 // only prefilled; the person saves it on the video's page, so the human lane stays theirs.
@@ -96,15 +96,6 @@ export function readBasket(raw) {
 export const CARD_ACTION_LIMIT = 3;
 export function splitCardActions(actions, limit = CARD_ACTION_LIMIT) {
   return actions.length <= limit ? { shown: actions, more: [] } : { shown: actions.slice(0, 1), more: actions.slice(1) };
-}
-export function aiHandoff(query, need, kinds, everyStore = false, tag = '') {
-  // everyStore: the search page with no store pressed (find.mjs unfiltered, plus the style files on screen)
-  const cmdKinds = everyStore ? [] : kinds.filter(k => !STYLE_FILES[k]), files = kinds.filter(k => STYLE_FILES[k]).map(k => STYLE_FILES[k]);
-  // only style stores selected: the files are the whole answer (never an unfiltered find.mjs)
-  if (!everyStore && kinds.length && !cmdKinds.length) return files.join(' ');
-  // a tag filter leaves the style files out (they carry no tags)
-  if (tag) return aiCommand(query, need, cmdKinds.join(','), tag);
-  return aiCommand(query, need, cmdKinds.join(',')) + (files.length ? ' # và đọc ' + files.join(', ') : '');
 }
 /** Style registry rows and art styles as list items of Phong cách (read-only; their own files stay the source). */
 const withJob = it => ({ ...it, job: itemJob(it) });
@@ -217,6 +208,9 @@ function repoCover(it, data) {
   });
   return match ? '/production-house/repo-cover.jpg?' + new URLSearchParams({id:it.id}) : null;
 }
+
+const sampleUrl = (it, as) => '/production-house/style-sample?' + new URLSearchParams({ id: it.id, as });
+const pictureOf = (it, data) => it.sample ? [sampleUrl(it, 'poster')] : coverSources(it, data);
 
 // Use the same poster in suggestions, grid and detail. Drawings are a last resort.
 export function coverSources(it, data) {
@@ -354,7 +348,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
     for (const box of root.querySelectorAll?.('input[data-basket]') ?? []) box.checked = basket.has(box.dataset.basket);
   };
   basketBar.append(basketCount, basketSay, button('Phối phong cách', () => launchMix(), 'button primary'),
-    button('Sao chép cho AI', async () => { await copyText(basketText([...basket.values()]), t => { basketSay.textContent = t; setTimeout(() => { basketSay.textContent = ''; }, 1500); }); }, 'button'),
+    button('Sao chép cho AI', async () => { await copyText(basketText([...basket.values()]), t => { basketSay.textContent = t; setTimeout(() => { basketSay.textContent = ''; }, 1500); }); }, 'button basket-copy'),
     button('Bỏ chọn hết', () => { basket.clear(); syncBasket(); }, 'button'));
   // The video list is read when the picker is opened, so a catalog that loads later is still offered.
   const sendTo = createPicker({ document, label: 'Gửi vào video…', ariaLabel: 'Gửi giỏ vào ghi chú chung của một video', items: videos, onPick: key => {
@@ -423,8 +417,9 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
   async function show(params) {
     params = new URLSearchParams(params);
     dispose(); const request = generation;
-    if (sidebar) sidebar.hidden = false;
-    root.replaceChildren(skeleton(document, { label: 'Đang đọc tri thức video…' })); root.setAttribute('aria-busy', 'true');
+    const exploring = params.get('library') === 'explore';
+    if (sidebar) sidebar.hidden = exploring;
+    root.replaceChildren(skeleton(document, { label: 'Đang đọc thư viện…' })); root.setAttribute('aria-busy', 'true');
     try {
       const res = await fetcher(knowledgeEndpoint, { cache: 'no-store' }); if (!res.ok) throw Error('Unavailable');
       const loaded = validateKnowledge(await res.json());
@@ -438,7 +433,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
         const [art, registry] = await Promise.all([get(styleEndpoint, validateStyles), get(styleRegistryEndpoint, validateStyleRegistry)]);
         loaded.items = [...styleItems(art, registry), ...loaded.items];
         // never silent: the list says which store is missing (PRODUCTION-HOUSE.md "error messages are never suppressed")
-        loaded.missing = [!registry && `style hệ thống (${STYLE_FILES.look})`, !art && `style vẽ thử nghiệm (${STYLE_FILES.art})`].filter(Boolean);
+        loaded.missing = [!registry && 'style hệ thống', !art && 'style vẽ thử nghiệm'].filter(Boolean);
       }
       // Only request a preview when this installation has an illustration or linked frame.
       loaded.covers = new Set(); loaded.artwork = new Set(); loaded.repos = new Map();
@@ -449,25 +444,87 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
         if (Array.isArray(j?.artworkKeys)) loaded.artwork = new Set(j.artworkKeys);
         if (Array.isArray(j?.repos)) loaded.repos = new Map(j.repos);
       } catch { /* titles, search, and native posters remain available */ }
+      loaded.needs = loaded.needs.map(n => ({ ...n, label: needLabel(n.label) }));
+      loaded.kinds = { ...loaded.kinds, editstyle: KIND_LABELS.editstyle };
+      for (const it of loaded.items) {
+        it.fullTitle = it.title; it.title = displayTitle(it.title);
+        // knowledge.json may still file the short templates under Phong cách.
+        if (it.kind === 'editstyle') it.job = itemJob(it);
+      }
+      if (!exploring && !KNOWLEDGE_SCOPES[scope]) loaded.shelves = await shelfCounts(fetcher);
       if (request !== generation) return; data = loaded;
-      root.setAttribute('aria-busy', 'false'); root.replaceChildren(); browse(params, scoped(loaded, params.get('scope')), loaded.items);
+      root.setAttribute('aria-busy', 'false'); root.replaceChildren();
+      if (exploring) renderExplore({ root, el, button, items: loaded.items, sourcesOf: it => pictureOf(it, loaded), previewImage, onNavigate });
+      else browse(params, scoped(loaded, params.get('scope')), loaded.items);
     } catch {
       if (request !== generation) return;
       data = null; root.setAttribute('aria-busy', 'false');
-      root.replaceChildren(el('p', 'Chưa tải được tri thức video hợp lệ (chạy `npm test`). Nội dung cũ không được hiển thị.', 'empty'), button('Thử tải lại', () => show(params)));
+      root.replaceChildren(el('p', 'Chưa đọc được thư viện. Nội dung cũ không được hiển thị.', 'empty'), button('Thử tải lại', () => show(params)));
     }
   }
-  /** A scoped library page (Tham khảo online, Kinh nghiệm, …) sees only its stores; no scope = search every library. */
+  /** A scoped library page (Tham khảo online, Kinh nghiệm, …) sees only its stores; no scope = search every library (Showcase and Âm thanh answer from their own files). */
   function scoped(all, scope) {
     const kinds = KNOWLEDGE_SCOPES[scope]?.kinds;
-    return kinds ? { ...all, scope, items: all.items.filter(i => kinds.includes(i.kind)) } : { ...all, scope: '' };
+    return kinds ? { ...all, scope, items: all.items.filter(i => kinds.includes(i.kind)) } : { ...all, scope: '', items: all.items.filter(i => !['showcase', 'sound'].includes(KIND_HOME[i.kind])) };
+  }
+  // PH-UI-001. Fictional graphics belong to the sample poster, never to the video or AI prompt.
+  function interviewGraphics(box) {
+    const layer = el('span', undefined, 'interview-graphics');
+    layer.setAttribute('aria-hidden','true');
+    const name = el('span',undefined,'interview-name');
+    name.append(el('span','Học viên'),el('strong','Minh Anh'));
+    const subtitle = el('span',undefined,'interview-subtitle');
+    subtitle.append('Lúc đầu mình ',el('strong','ngại nói'),' lắm.');
+    layer.append(name,subtitle);
+    box.append(layer);
+    box.title = 'Minh họa AI với tên và lời thoại hư cấu';
+  }
+  function previewImage(box, sources, { playable = false, onQuiet, frames, item } = {}) {
+    const img = el('img', undefined, 'knowledge-poster');
+    img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
+    const next = () => {
+      const src = sources.shift();
+      if (src) {
+        if (src.includes('/repo-cover.jpg?') || src.includes('/source-poster?')) img.title = 'Ảnh từ dự án trên GitHub';
+        if (src.includes('/thumbnail.svg?')) img.title = 'Minh họa kỹ thuật của Production House';
+        img.src = src;
+        return;
+      }
+      if (!playable) { if (!box.querySelector('video')) box.remove(); return; }
+      // A playable source without a poster still gets a usable, compact action.
+      box.classList.add('knowledge-play-only');
+      img.replaceWith(el('span', 'Xem trước'));
+      onQuiet?.();
+    };
+    img.addEventListener('error', next);
+    img.addEventListener('load', () => {
+      // A linked video's first frame can be entirely dark. Never reject a curated film poster.
+      if (onQuiet || (sources.length && img.src.includes('/library-cover?'))) {
+        if (flatFrame(img)) { next(); return; }
+      }
+      if (item && ((item.kind === 'look' && /^media-forge\.live-testimonial(?:@|$)/.test(item.id)) ||
+        (item.kind === 'recipe' && item.id === 'live-testimonial-clip')) &&
+        img.getAttribute('src') === libraryCoverUrl(item.kind, item.id)) interviewGraphics(box);
+      if (!frames || !img.src.includes('/reference-media?')) return;
+      if (img.naturalWidth !== 1440 || Math.abs(img.naturalHeight - 1708) > 4) return;
+      box.classList.add('lesson-strip');
+      box.replaceChildren(...frames.map((index, i) => {
+        const tile = el('span', undefined, 'lesson-frame');
+        const picture = i ? img.cloneNode() : img;
+        picture.style.left = -(index % 6) * 100 + '%';
+        picture.style.top = -Math.floor(index / 6) * 100 + '%';
+        tile.append(picture);
+        return tile;
+      }));
+    });
+    box.append(img);
+    next();
   }
   function browse(params, data, allItems) {
     const visit = generation;
     const scope = data.scope, scopeKinds = KNOWLEDGE_SCOPES[scope]?.kinds ?? null;
     // opened from a video (Kỹ thuật rail): keep the way back, and hand it on to the demo pages
     const back = safeReturnRoute(params.get('return'));
-    const home = k => LIBRARY_GROUPS.find(g => g.id === KIND_HOME[k])?.label;
     // PH header strip (head-only .ph-card): library name, live result count, one hint line (owner 2026-10-15).
     const libraryHead = (title, badge, hint) => { const strip = el('section', undefined, 'ph-card is-empty library-head'), head = el('header', undefined, 'ph-card-head'), text = el('div'), h = el('h2', title); h.append(badge); text.append(h, hint); head.append(text); strip.dataset.body = 'flat'; strip.append(head); return strip; };
     // the rail filters by checkboxes (owner 2026-11-10: "check box cho nhu cầu và cho các tag"): ticks in one group match
@@ -479,13 +536,14 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
     const kindName = k => (scope ? KIND_LABELS[k] : null) ?? data.kinds?.[k] ?? KIND_LABELS[k] ?? k;
     let kind = kindOrder.includes(params.get('kind')) ? params.get('kind') : '';
     // a library's chips are jobs (what an item does), not stores (owner 2026-11-11: "đừng có làm theo hướng dựa theo
-    // nguồn", then every library); the source shows only in the detail. The search page keeps its store chips.
-    const jobs = scope && Array.isArray(data.jobs?.[scope]) ? data.jobs[scope].filter(j => data.items.some(i => i.job === j.id)) : null;
+    // nguồn", then every library); the source shows only in the detail. The search page's chips are the libraries themselves.
+    const jobOf = it => scope ? it.job : KIND_HOME[it.kind];
+    const jobs = !scope ? LIBRARY_GROUPS.filter(g => data.items.some(i => jobOf(i) === g.id)) : Array.isArray(data.jobs?.[scope]) ? data.jobs[scope].filter(j => data.items.some(i => i.job === j.id)) : null;
     let job = jobs?.some(j => j.id === params.get('job')) ? params.get('job') : '';
     const jobName = id => jobs?.find(j => j.id === id)?.label ?? id;
     const tagLabel = id => data.tags.find(t => t.id === id)?.label ?? id;
     let allTags = false;
-    const search = el('input'); search.type = 'search'; search.value = params.get('q') || ''; search.placeholder = scope ? 'Tìm trong '+KNOWLEDGE_SCOPES[scope].title.toLowerCase()+'…' : 'Tìm trong thư viện…'; search.setAttribute('aria-label', scope ? 'Tìm trong ' + KNOWLEDGE_SCOPES[scope].title : 'Lọc kết quả tìm');
+    const search = el('input'); search.type = 'search'; search.value = params.get('q') || ''; search.placeholder = scope ? 'Tìm trong '+KNOWLEDGE_SCOPES[scope].title.toLowerCase()+'…' : 'Tìm trong mọi thư viện…'; search.setAttribute('aria-label', scope ? 'Tìm trong ' + KNOWLEDGE_SCOPES[scope].title : 'Lọc kết quả tìm');
     if (scope === 'styles') search.placeholder = 'Thử “POP. bằng gỗ” hoặc “đất sét”';
     const originalHint = search.placeholder;
     const count = el('p', '', 'muted'); count.setAttribute('role', 'status');
@@ -510,7 +568,9 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
     const readyGroup = checkGroup('Tài nguyên',availability,readySel);
     const readyFor = (it,id) => id === 'sample' ? !!it.sample : id === 'prompt' ? promptReady(it, true)
       : id === 'art' ? it.kind === 'art' : !it.sample && it.kind !== 'art';
-    const traits = new Map(data.items.map(it => [it, scope==='styles'?styleTraits(it):new Set()]));
+    // An idea is answered from every kind of style, wherever its library is.
+    const stylePool = scope === 'styles' ? { ...data, items: allItems.filter(isStyle) } : data;
+    const traits = new Map([...new Set([...data.items, ...stylePool.items])].map(it => [it, scope==='styles'?styleTraits(it):new Set()]));
     const sources = new Map();
     for (const [it,values] of traits) if (it.styleSource) {
       sources.set(it.styleSource,it.sourceLabel);
@@ -526,7 +586,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
     });
     const inFacets = (i, skip) => styleGroups.every(({key,selected}) =>
       key === skip || !selected.size || [...selected].some(id => traits.get(i)?.has(id))) &&
-      (skip === 'ready' || !readySel.size || [...readySel].some(id => readyFor(i,id))) && (!job || i.job === job) && (skip === 'family' || !famSel.size || famSel.has(i.family));
+      (skip === 'ready' || !readySel.size || [...readySel].some(id => readyFor(i,id))) && (!job || jobOf(i) === job) && (skip === 'family' || !famSel.size || famSel.has(i.family));
     const filters = el('section', undefined, sidebar ? 'rail-group-section knowledge-filters' : 'knowledge-filters');
     filters.append(readyGroup.fs,...styleGroups.map(g => g.group.fs),needGroup.fs, tagGroup.fs, famGroup.fs);
     if (sidebar) sidebar.replaceChildren(filters);
@@ -534,13 +594,13 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
     // one chip per store with its count: the whole library is one list, the chips narrow it (owner 2026-11-10)
     if (jobs) for (const j of ['', ...jobs.map(x => x.id)]) {
       const b = button('', () => { job = j; kind = ''; update(); }); b.dataset.job = j;
-      const name = j ? jobName(j) : 'Tất cả', n = data.items.filter(i => !j || i.job === j).length;
+      const name = j ? jobName(j) : scope ? 'Tất cả' : 'Mọi thư viện', n = data.items.filter(i => !j || jobOf(i) === j).length;
       b.append(el('span', name,'ds-chip__label'), el('span', String(n), 'ds-chip__count')); b.setAttribute('aria-label', `${name}, ${n} mục`);
       b.className = 'ds-chip'; kinds.append(b);
     }
     else for (const k of ['', ...kindOrder]) {
       const b = button('', () => { kind = k; update(); }); b.dataset.kind = k;
-      const name = k ? kindName(k) : scope ? 'Tất cả' : 'Mọi thư viện', n = data.items.filter(i => !k || i.kind === k).length;
+      const name = k ? kindName(k) : 'Tất cả', n = data.items.filter(i => !k || i.kind === k).length;
       b.append(el('span', name,'ds-chip__label'), el('span', String(n), 'ds-chip__count')); b.setAttribute('aria-label', `${name}, ${n} mục`);
       b.className = 'ds-chip'; kinds.append(b);
     }
@@ -548,21 +608,13 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
       styles:'Chọn một mẫu để bắt đầu, hoặc phối nhiều phong cách cho cùng một video.',
       references:'Lưu đường dẫn hoặc chọn video để phân tích hình ảnh, nhịp dựng và chuyển động.',
       craft:'Lọc theo kỹ thuật cần dùng, rồi mở từng mục để xem cách thực hiện.',
-      lessons:'Tra cứu kinh nghiệm sản xuất theo công đoạn và nguồn tham khảo.'
+      lessons:'Tra công cụ và cách làm theo công đoạn, có nguồn để đọc thêm.'
     };
     const hint = el('p', '', 'ph-card-hint'), badge = el('span', '', 'ph-badge');
-    // Secondary tools sit at the end of the store-chip bar (owner 2026-11-10 "tối giản các phần thông tin phụ"): the AI
-    // command is no longer printed on the page; the copy button shows it on hover and says "Đã sao chép" for a moment.
-    const cmd = { textContent: '' }, barIcon = key => { const i = el('span', undefined, 'ph-icon'); i.dataset.icon = key; i.setAttribute('aria-hidden', 'true'); return i; };
+    // Secondary tools sit at the end of the header strip (owner 2026-11-10 "tối giản các phần thông tin phụ").
+    const barIcon = key => { const i = el('span', undefined, 'ph-icon'); i.dataset.icon = key; i.setAttribute('aria-hidden', 'true'); return i; };
     const feedback = el('span', '', 'knowledge-bar-say'); feedback.setAttribute('role', 'status');
-    let feedbackTimer = null;
-    const flash = text => { feedback.textContent = text; clearTimeout(feedbackTimer); feedbackTimer = setTimeout(() => { feedback.textContent = ''; }, 2600); };
-    const copy = button('', async () => {
-      try { await clipboard.writeText(cmd.textContent); flash('Đã sao chép lệnh cho AI'); }
-      catch { flash('Không sao chép được; rê chuột lên nút để xem lệnh'); }
-    }, 'button knowledge-bar-button');
-    copy.append(barIcon('copy'), el('span', 'Lệnh cho AI'));
-    const tools = el('div', undefined, 'knowledge-bar-actions'); tools.append(feedback, copy);
+    const tools = el('div', undefined, 'knowledge-bar-actions'); tools.append(feedback);
     // "Lưu link" (MF-LIB-015, owner round 3 "hai tầng"): paste a video link, it is kept with what its page says (title,
     // description, YouTube cover, a guessed need marked "tự gắn"); nothing is downloaded and no AI runs.
     // The form lives in a small dialog opened from the "Lưu link" button in the chip bar (owner 2026-11-10: "button phụ mở
@@ -609,60 +661,6 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
       });
     }
     // MF-KNOWLEDGE-004. Suggestions use only the active facets. A mix can span libraries.
-    const sampleUrl = (it,as) => '/production-house/style-sample?' + new URLSearchParams({id:it.id,as});
-    // PH-UI-001. Fictional graphics belong to the sample poster, never to the video or AI prompt.
-    function interviewGraphics(box) {
-      const layer = el('span', undefined, 'interview-graphics');
-      layer.setAttribute('aria-hidden','true');
-      const name = el('span',undefined,'interview-name');
-      name.append(el('span','Học viên'),el('strong','Minh Anh'));
-      const subtitle = el('span',undefined,'interview-subtitle');
-      subtitle.append('Lúc đầu mình ',el('strong','ngại nói'),' lắm.');
-      layer.append(name,subtitle);
-      box.append(layer);
-      box.title = 'Minh họa AI với tên và lời thoại hư cấu';
-    }
-    function previewImage(box, sources, { playable = false, onQuiet, frames, item } = {}) {
-      const img = el('img', undefined, 'knowledge-poster');
-      img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
-      const next = () => {
-        const src = sources.shift();
-        if (src) {
-          if (src.includes('/repo-cover.jpg?') || src.includes('/source-poster?')) img.title = 'Ảnh từ dự án trên GitHub';
-          if (src.includes('/thumbnail.svg?')) img.title = 'Minh họa kỹ thuật của Production House';
-          img.src = src;
-          return;
-        }
-        if (!playable) { if (!box.querySelector('video')) box.remove(); return; }
-        // A playable source without a poster still gets a usable, compact action.
-        box.classList.add('knowledge-play-only');
-        img.replaceWith(el('span', 'Xem trước'));
-        onQuiet?.();
-      };
-      img.addEventListener('error', next);
-      img.addEventListener('load', () => {
-        // A linked video's first frame can be entirely dark. Never reject a curated film poster.
-        if (onQuiet || (sources.length && img.src.includes('/library-cover?'))) {
-          if (flatFrame(img)) { next(); return; }
-        }
-        if (item && ((item.kind === 'look' && /^media-forge\.live-testimonial(?:@|$)/.test(item.id)) ||
-          (item.kind === 'recipe' && item.id === 'live-testimonial-clip')) &&
-          img.getAttribute('src') === libraryCoverUrl(item.kind, item.id)) interviewGraphics(box);
-        if (!frames || !img.src.includes('/reference-media?')) return;
-        if (img.naturalWidth !== 1440 || Math.abs(img.naturalHeight - 1708) > 4) return;
-        box.classList.add('lesson-strip');
-        box.replaceChildren(...frames.map((index, i) => {
-          const tile = el('span', undefined, 'lesson-frame');
-          const picture = i ? img.cloneNode() : img;
-          picture.style.left = -(index % 6) * 100 + '%';
-          picture.style.top = -Math.floor(index / 6) * 100 + '%';
-          tile.append(picture);
-          return tile;
-        }));
-      });
-      box.append(img);
-      next();
-    }
     const proposed = el('section', undefined, 'mix-proposals');
     const editor = el('section', undefined, 'knowledge-card mix-editor');
     editor.hidden = proposed.hidden = true;
@@ -671,7 +669,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
     function useItems(choices) {
       if (detailDialog?.open) detailDialog.close();
       for (const it of choices) {
-        const entry = basketEntry(it,it.open.filter(x => !itemLink(it,x)));
+        const entry = basketEntry(it,sourcesFor(it));
         if (!basket.has(entry.key)) basket.set(entry.key,entry);
       }
       syncBasket();
@@ -679,13 +677,17 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
     }
     const IDEAS = 3;
     let ideaCount = IDEAS, ideaQuery = '';
+    // The picture chosen on Khám phá leads the suggestions until the words change.
+    const picked = params.get('pick'), pickedFor = search.value;
+    const isPicked = r => picked && search.value === pickedFor && r.it.kind + ':' + r.it.id === picked;
+    const pickedFirst = list => [...list.filter(isPicked), ...list.filter(r => !isPicked(r))];
     function drawProposals(need,tag) {
       if (ideaQuery !== search.value) { ideaQuery = search.value; ideaCount = IDEAS; }
       proposed.replaceChildren(); proposed.hidden = true;
       if (scope !== 'styles' && (scope || !search.value.trim())) return;
       if (!search.value.trim() && styleGroups.some(g=>g.key==='repo' && g.selected.size)) return;
-      const pool = searchKnowledge(data, '', need, kind, tag).filter(i => isStyle(i) && inFacets(i));
-      const idea = search.value.trim(), ranked = directions(pool,search.value,ideaCount + 1), options = ranked.slice(0,ideaCount);
+      const pool = searchKnowledge(stylePool, '', need, kind, tag).filter(i => isStyle(i) && inFacets(i));
+      const idea = search.value.trim(), ranked = pickedFirst(directions(pool,search.value,Math.max(ideaCount + 1, picked ? 48 : 0))), options = ranked.slice(0,ideaCount);
       if (!options.length) return;
       proposed.hidden = false;
       const list = el('div',undefined,'mix-grid');
@@ -694,10 +696,10 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
       if (partial) proposed.append(el('p','Thêm chủ đề hoặc cảm xúc để gợi ý sát hơn.','muted'));
       proposed.append(list);
       for (const {it,note,role,match,why} of options) {
-        const entry = el('article',undefined,'knowledge-card mix-choice');
+        const entry = el('article',undefined,'knowledge-card mix-choice'); entry.dataset.item = it.kind + ':' + it.id;
         const preview = button('',() => openDetail(it),'knowledge-media');
         preview.setAttribute('aria-label','Chi tiết ' + it.title);
-        const sources = it.sample ? [sampleUrl(it, 'poster')] : coverSources(it, data);
+        const sources = pictureOf(it, data);
         if (sources.length) {
           entry.append(preview);
           previewImage(preview, sources, {item:it});
@@ -719,7 +721,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
         const withBase = anchor && anchor !== it && !it.sample;
         const use = button(withBase ? 'Phối với ' + anchor.title.split(' · ')[0] : 'Dùng làm mẫu',
           () => useItems(withBase ? [anchor,it] : [it]), it.sample ? 'button primary' : 'button');
-        entry.append(info,el('p',(idea && it.vi) || note),use);
+        entry.append(info,el('p',it.kind === 'look' ? '' : plainText((idea && it.vi) || note)),use);
         list.append(entry);
       }
       if (idea && ranked.length > ideaCount) {
@@ -734,22 +736,22 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
     const warnings = el('p','','muted'), message = el('span','','muted');
     message.setAttribute('role','status');
     const rowList = el('div',undefined,'mix-rows');
-    let rows = [], edited = manualDraft !== null, autoIdea = '';
+    let rows = [], handoff = '', edited = manualDraft !== null, autoIdea = '';
     idea.value = mixIdea; draft.value = manualDraft ?? '';
     const technicalPrompts = new Map();
     function buildDraft(force = false) {
-      const result = composePrompt(rows,idea.value);
+      const result = composePrompt(rows,idea.value); handoff = result.sources;
       warnings.textContent = result.warnings.join(' '); warnings.hidden = !warnings.textContent;
-      if (edited && !force) { message.textContent = 'Bản sửa đang được giữ. Chọn “Tạo lại prompt” để thay bằng lựa chọn mới.'; return; }
-      manualDraft = null; edited = false; draft.value = result.text; message.textContent = '';
+      if (edited && !force) { message.textContent = 'Bản sửa đang được giữ. Chọn “Viết lại” để thay bằng lựa chọn mới.'; return; }
+      manualDraft = null; edited = false; draft.value = result.draft; message.textContent = '';
     }
     draft.addEventListener('input', () => { manualDraft = draft.value; edited = true; message.textContent = ''; });
     idea.addEventListener('input', () => { mixIdea = idea.value; buildDraft(); });
     const editorHead = el('div',undefined,'dialog-head');
     editorHead.append(el('h3','Phối phong cách'),button('Thu gọn',() => { editor.hidden = true; }));
     const controls = el('div',undefined,'knowledge-actions');
-    controls.append(button('Sao chép prompt',() => copyText(draft.value,t => { message.textContent = t; }),'button primary'),
-      button('Tạo lại prompt',() => buildDraft(true)),message);
+    controls.append(button('Sao chép cho AI',() => copyText([draft.value,handoff].filter(Boolean).join('\n\n'),t => { message.textContent = t; }),'button primary'),
+      button('Viết lại',() => buildDraft(true)),message);
     editor.append(editorHead,idea,rowList,warnings,draft,controls);
     function refreshMixer() {
       rows = []; rowList.replaceChildren();
@@ -853,19 +855,28 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
       moreTags.textContent = allTags ? 'Thu gọn' : `Xem thêm ${hiddenTags} tag`; moreTags.hidden = !allTags && !hiddenTags; moreTags.setAttribute('aria-expanded', String(allTags));
       needGroup.clear.hidden = !needSel.size; tagGroup.clear.hidden = !tagSel.size;
       count.textContent = `${found.length} / ${data.items.length} mục`; badge.textContent = String(found.length);
-      for (const b of kinds.children) b.setAttribute('aria-pressed', String(jobs ? b.dataset.job === job : b.dataset.kind === kind));
-      hint.title = need.length === 1 ? data.needs.find(n => n.id === need[0]).need : scope ? KNOWLEDGE_SCOPES[scope].hint + ' Tag ghi "tự gắn" là đoán theo từ khóa, chưa được duyệt.' : 'Tìm trong video tham khảo, mọi style, showcase, nhạc nền, kỹ thuật và kinh nghiệm; chưa gồm SFX. Mỗi nhóm kết quả ghi nó nằm ở thư viện nào. Tag ghi "tự gắn" là đoán theo từ khóa, chưa được duyệt.';
+      kinds.querySelector('[data-clear]')?.remove();
+      for (const b of kinds.children) b.setAttribute('aria-pressed', String(jobs ? b.dataset.job === job && !(kind && !job) : b.dataset.kind === kind));
+      // An old link can still ask for one kind inside a library.
+      if (jobs && kind) {
+        const b = button(kindName(kind), () => { kind = ''; update(); search.focus(); }, 'ds-chip'), x = el('span', undefined, 'ph-icon');
+        x.dataset.icon = 'close'; b.append(x); b.dataset.clear = ''; b.setAttribute('aria-pressed', 'true'); b.setAttribute('aria-label', 'Bỏ lọc ' + kindName(kind)); kinds.append(b);
+      }
+      hint.title = need.length === 1 ? data.needs.find(n => n.id === need[0]).need : scope ? KNOWLEDGE_SCOPES[scope].hint + ' Tag ghi "tự gắn" là đoán theo từ khóa, chưa được duyệt.' : 'Tag ghi "tự gắn" là đoán theo từ khóa, chưa được duyệt.';
       hint.textContent = need.length===1 ? hint.title : shortHints[scope] || 'Tìm nội dung theo từ khóa hoặc chọn một nhóm trong thư viện.';
-      // style stores are not in find.mjs: the handoff names their files instead of widening the command
-      cmd.textContent = kind || scopeKinds ? aiHandoff(search.value, need.join(','), (kind ? [kind] : scopeKinds).filter(k => KIND_ORDER.includes(k) || STYLE_FILES[k]), false, tag.join(',')) : aiHandoff(search.value, need.join(','), kindOrder.filter(k => STYLE_FILES[k]), true, tag.join(','));
-      if (job) cmd.textContent += ` --job ${job}`;
-      copy.title = cmd.textContent; copy.setAttribute('aria-label', `Sao chép lệnh cho AI: ${cmd.textContent}`);
-      const next = new URLSearchParams({ library: 'knowledge' }); if (scope) next.set('scope', scope); if (need.length) next.set('need', need.join(',')); if (kind) next.set('kind', kind); if (job) next.set('job', job); if (tag.length) next.set('tag', tag.join(',')); if (readySel.size) next.set('ready',[...readySel].join(',')); if (famSel.size) next.set('family', [...famSel].join(',')); if (search.value.trim()) next.set('q', search.value.trim()); if (back) next.set('return', back);
+      const next = new URLSearchParams({ library: 'knowledge' }); if (scope) next.set('scope', scope); if (need.length) next.set('need', need.join(',')); if (kind) next.set('kind', kind); if (job) next.set('job', job); if (tag.length) next.set('tag', tag.join(',')); if (readySel.size) next.set('ready',[...readySel].join(',')); if (famSel.size) next.set('family', [...famSel].join(',')); if (search.value.trim()) next.set('q', search.value.trim()); if (picked && search.value === pickedFor) next.set('pick', picked); if (back) next.set('return', back);
       for (const {key,selected} of styleGroups) if (selected.size) next.set(key,[...selected].join(','));
       // keep the view linkable without re-running the router (replaceState fires no hashchange)
       const loc = globalThis.location, hist = globalThis.history;
       if (loc && hist?.replaceState && loc.hash !== '#' + next.toString()) hist.replaceState(null, '', '#' + next.toString());
       results.replaceChildren();
+      const overview = !scope && !search.value.trim() && !kind && !need.length && !tag.length && !readySel.size && !famSel.size && styleGroups.every(g => !g.selected.size);
+      bar.hidden = overview || !bar.children.length; if (sidebar) sidebar.hidden = overview;
+      if (overview) {
+        proposed.hidden = true; count.textContent = '';
+        renderInventory({ root: results, el, items: data.items, shelves: data.shelves, sourcesOf: it => pictureOf(it, data), previewImage });
+        return;
+      }
       drawProposals(need,tag);
       if (scope === 'styles') hint.textContent = hint.title = 'Mô tả ý tưởng để xem gợi ý. Chọn thẻ ở nhiều thư viện rồi mở “Phối phong cách” trong giỏ.';
       if (!proposed.hidden && (!found.length || near)) {
@@ -873,13 +884,24 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
         count.textContent = n + ' gợi ý gần nhất'; badge.textContent = n + ' gợi ý';
         if (near) return;
       }
-      // Kỹ thuật: one section per job; elsewhere one per store
+      if (!scope && data.shelves && (search.value.trim() || need.length) && !job && !kind && !tag.length) {
+        const line = el('p', undefined, 'search-shelves'), hits = data.shelves.find(search.value, need), unread = [];
+        for (const [id, n] of Object.entries(hits)) {
+          const { label, route } = LIBRARY_GROUPS.find(g => g.id === id);
+          if (n === null) unread.push(label);
+          if (!n) continue;
+          const a = el('a', label + ' · ' + n.toLocaleString('vi-VN'), 'button');
+          a.href = routeHash({ ...route, ...(search.value.trim() ? { q: search.value.trim() } : {}), ...(need.length ? { need: need.join(',') } : {}) }); a.dataset.library = id; line.append(a);
+        }
+        if (line.childElementCount) { line.prepend('Cũng có trong '); results.append(line); }
+        if (unread.length) results.append(el('p', 'Chưa đọc được ' + unread.join(', ') + ' nên chưa tìm ở đó.', 'muted'));
+      }
+      // one section per job (a library on the search page); a list without jobs shows one per store
       for (const k of jobs ? jobs.map(j => j.id) : kindOrder) {
-        const group = found.filter(i => (jobs ? i.job : i.kind) === k); if (!group.length) continue;
+        const group = found.filter(i => (jobs ? jobOf(i) : i.kind) === k); if (!group.length) continue;
         const section = el('section', undefined, 'knowledge-group');
-        // on the search page each group names the library it lives in
-        section.append(el('h3', jobs ? `${jobName(k)} · ${group.length}` : `${kindName(k)} · ${group.length}${!scope && home(k) ? ' · trong ' + home(k) : ''}`));
-        if (group.every(i => ['editstyle', 'template'].includes(i.kind))) section.append(el('p', 'Minh họa do Production House dựng theo từng mục.', 'knowledge-credit'));
+        section.append(el('h3', jobs ? `${jobName(k)} · ${group.length}` : `${kindName(k)} · ${group.length}`));
+        if (group.some(i => ['editstyle', 'template'].includes(i.kind))) section.append(el('p', 'Mẫu dựng ngắn dùng minh họa của Production House.', 'knowledge-credit'));
         if (group.some(i => i.kind === 'style' && !i.sample)) section.append(el('p', 'Ưu tiên poster gốc. Các mục thiếu ảnh dùng minh họa của Production House.', 'knowledge-credit'));
         if (scope === 'lessons') {
           const sources = [];
@@ -948,7 +970,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
           blank.append(group);
         }
         results.append(blank);
-      } else if (!found.length && proposed.hidden && !(reading && readySel.has('prompt'))) results.append(el('p', 'Không có mục khớp. Thử từ ngắn hơn hoặc bỏ bộ lọc.', 'empty'), button('Xóa tìm kiếm & bộ lọc', () => { search.value = ''; needSel.clear(); tagSel.clear(); famSel.clear(); readySel.clear();
+      } else if (!found.length && proposed.hidden && !results.querySelector('.search-shelves') && !(reading && readySel.has('prompt'))) results.append(el('p', 'Không có mục khớp. Thử từ ngắn hơn hoặc bỏ bộ lọc.', 'empty'), button('Xóa tìm kiếm & bộ lọc', () => { search.value = ''; needSel.clear(); tagSel.clear(); famSel.clear(); readySel.clear();
         for (const {selected,group} of styleGroups) {
           selected.clear(); group.clear.hidden = true;
           for (const r of group.rows) r.input.checked = false;
@@ -960,6 +982,18 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
     function card(it, full = false, compact = null) {
       const a = el('article', undefined, full ? 'knowledge-card is-detail' : 'knowledge-card');
       a.dataset.kind = it.kind;
+      const paths = sourcesFor(it);
+      // One copy per detail: the prompt when there is one, then the codes and files an AI needs to find the source.
+      const heldBack = (it, said) => [...new Set([it.summary, it.vi, it.useWhen, it.extra].flatMap(t => splitText(t).held))].filter(t => !it.open.includes(t) && !said.includes(t)).join('\n');
+      let copyOffered = false;
+      const copyForAI = say => {
+        copyOffered = true;
+        return button('Sao chép cho AI', async () => {
+          const prompt = it.sample?.prompt ?? it.promptText ?? (it.kind === 'technique' && !it.sourceOnly ? techniquePrompt(await promptOf(it.id)) : '');
+          const said = prompt || it.vi || it.summary || '';
+          await copyText([said, heldBack(it, said), basketText([basketEntry(it, paths)])].filter(Boolean).join('\n\n'), t => { say.textContent = t; });
+        });
+      };
       // 1. the video, when there is one: a reference plays its local copy, a gallery prompt its preview (streamed,
       // never downloaded). Nothing loads until the card is opened: a reference shows its contact sheet (lazy image),
       // a prompt a quiet play tile; the click opens the shared lightbox, which fetches that one video.
@@ -1016,7 +1050,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
       // the title opens the whole card in place (every tag, the full text, paths and study card); the list stays put
       // the list shows only what a person scans (owner 2026-11-10: tối giản); ids, notes and paths are in the detail,
       // whose dialog heading is the title
-      if (full) head.append(el('p', it.sample ? it.sample.format : `${kindName(it.kind)} · ${it.meta ?? it.id}`, 'knowledge-meta'));
+      if (full) head.append(el('p', it.sample ? it.sample.format : [kindName(it.kind), it.meta].filter(Boolean).join(' · '), 'knowledge-meta'));
       else { const h4 = el('h4'), t = button(it.title, () => openDetail(it), 'knowledge-title'); t.setAttribute('aria-haspopup', 'dialog'); h4.append(t); head.append(h4); }
       const overview = full && it.sample ? el('div',undefined,'sample-overview') : a;
       if (overview !== a) {
@@ -1028,10 +1062,12 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
       }
       overview.append(head);
       // the list card is title + one tag (owner 2026-11-10: "bỏ luôn mô tả… chỉ để lại 1 tag chính kèm '+'"); the rest is in the detail
-      if (full && motion) a.append(el('p', it.extra, 'knowledge-summary'));
-      if (full && it.vi && it.vi !== it.summary) overview.append(el('p', it.vi, 'knowledge-summary'));
-      if (full && it.summary) overview.append(el('p', it.summary, 'knowledge-summary'));
-      if (full && it.useWhen) { const p = el('p', undefined, 'knowledge-note'); p.append(el('strong', 'Dùng khi '), it.useWhen); p.title = it.useWhen; overview.append(p); }
+      if (full && motion) a.append(el('p', plainText(it.extra), 'knowledge-summary'));
+      if (full && it.vi && it.vi !== it.summary) overview.append(el('p', plainText(it.vi), 'knowledge-summary'));
+      // The short templates share one summary; their Vietnamese line says what each one is.
+      if (full && it.summary && it.kind !== 'look' && !(it.kind === 'editstyle' && it.vi)) overview.append(el('p', plainText(it.summary), 'knowledge-summary'));
+      const when = full && plainText(it.useWhen);
+      if (when) { const p = el('p', undefined, 'knowledge-note'); p.append(el('strong', 'Dùng khi '), when); overview.append(p); }
       if (full && (isStyle(it) || it.kind === 'technique' || it.kind === 'move' || it.styleSource)) {
         const actions = el('div',undefined,'knowledge-actions'), status = el('span','','muted');
         status.setAttribute('role','status');
@@ -1047,10 +1083,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
             a.append(block);
           };
           const field = (dl,label,value) => dl.append(el('dt',label),el('dd',value));
-          const copy = button('Sao chép prompt', () => {
-            copy.after(status);
-            copyText(it.sample.prompt, t => {status.textContent = t;});
-          });
+          const copy = copyForAI(status);
           section('Prompt mẫu',el('pre',it.sample.prompt,'knowledge-card-text'),copy);
           copy.after(status);
           const recipe = it.sample.ingredients ?? [];
@@ -1066,7 +1099,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
               basket.clear();
               for (const {key,role} of recipe) {
                 const source = inventory.get(key);
-                const entry = basketEntry(source,source.open.filter(x => !itemLink(source,x)));
+                const entry = basketEntry(source,sourcesFor(source));
                 basket.set(key,{...entry,role});
               }
               detailDialog.close(); syncBasket(); openMixer();
@@ -1087,23 +1120,19 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
           const d=el('details',undefined,'knowledge-fold');
           d.open=true;
           d.append(el('summary','Prompt gốc · '+it.sourceLabel),el('pre',it.promptText,'knowledge-card-text'));
-          actions.append(button('Sao chép prompt',()=>copyText(it.promptText,t=>{status.textContent=t;})));
-          a.append(actions,status,d);
-        } else a.append(actions);
+          actions.append(copyForAI(status),status);
+          a.append(actions,d);
+        } else { actions.append(copyForAI(status),status); a.append(actions); }
       }
       if (full && it.kind === 'technique' && !it.sourceOnly) {
         // the agent prompt, in English as EditAtlas wrote it (owner 2026-11-11: content stays English)
         const d = el('details', undefined, 'knowledge-fold'); d.open = true; d.append(el('summary', 'Prompt cho AI (EditAtlas, tiếng Anh)'));
         const pre = el('pre', 'Đang đọc prompt…', 'knowledge-card-text'); d.append(pre); a.append(d);
-        if (it.extra) a.append(el('p', it.extra, 'knowledge-meta'));
-        promptOf(it.id).then(t => { pre.textContent = t ? (t.parameters?.length ? `Fill in: ${t.parameters.join(', ')}\n\n` : '') + t.prompt : 'Chưa đọc được prompt. Tải lại trang để thử lại.';
-          if (t) {
-            const status = el('span','','muted'); status.setAttribute('role','status');
-            d.append(button('Sao chép prompt', () => copyText(pre.textContent, m => {status.textContent = m;})),status);
-          }
+        if (plainText(it.extra)) a.append(el('p', plainText(it.extra), 'knowledge-meta'));
+        promptOf(it.id).then(t => { pre.textContent = techniquePrompt(t) || 'Chưa đọc được prompt. Tải lại trang để thử lại.';
         });
       }
-      if (full && it.kind === 'practice' && it.extra) { const p = el('p', undefined, 'knowledge-note'); p.append(el('strong', 'Học từ '), it.extra); p.title = it.extra; a.append(p); }
+      if (full && it.kind === 'practice' && plainText(it.extra)) { const p = el('p', undefined, 'knowledge-note'); p.append(el('strong', 'Học từ '), plainText(it.extra)); a.append(p); }
       // 3. why it is here: needs (filled) then up to four tags (outlined), the rest folded into "+n"
       const chips = el('div', undefined, 'knowledge-chips');
       // chips stay one line (CSS cuts them with …); the title shows the full label on hover
@@ -1123,8 +1152,8 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
       }
       // 4. where to go. In the list: icon links (full page in PH, the source outside) and one icon that copies what the
       // AI needs (id + file paths), on the label row. In the detail: the same links as text, paths and the study card unfolded.
-      const links = [], paths = [];
-      for (const o of it.open) { const to = itemLink(it, o); if (to) links.push(back && to.href.startsWith('#library=techniques&') ? { ...to, href: to.href + '&return=' + encodeURIComponent(back) } : to); else paths.push(o); }
+      const links = [];
+      for (const o of it.open) { const to = itemLink(it, o); if (to) links.push(back && to.href.startsWith('#library=techniques&') ? { ...to, href: to.href + '&return=' + encodeURIComponent(back) } : to); }
       const icon = key => { const i = el('span', undefined, 'ph-icon'); i.dataset.icon = key; i.setAttribute('aria-hidden', 'true'); return i; };
       const linkEl = to => {
         const link = el('a', to.label, 'knowledge-action'); link.href = to.href;
@@ -1136,7 +1165,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
         // space); every icon names itself in a tooltip; more than three actions keep the first and fold the rest into
         // "Thêm thao tác".
         const actions = [...links.map(to => ({ label: to.label, icon: to.inApp ? 'arrow-right' : 'external', to })),
-          { label: 'Sao chép cho AI', icon: 'copy', aria: 'Sao chép cho AI: mã mục và đường dẫn', copy: basketEntry(it, paths).text }];
+          { label: 'Sao chép cho AI', icon: 'copy', copy: basketEntry(it, paths).text }];
         const { shown: iconActions, more: menuActions } = splitCardActions(actions);
         const bar = el('div', undefined, 'knowledge-icons');
         const entry = basketEntry(it, paths), pick = el('label', undefined, 'knowledge-pick'), box = el('input');
@@ -1152,22 +1181,14 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
       }
       const foot = el('div', undefined, 'knowledge-foot');
       const actions = el('div', undefined, 'knowledge-actions'); links.forEach(to => actions.append(linkEl(to)));
+      if (!copyOffered) { const say = el('span', '', 'muted'); say.setAttribute('role', 'status'); actions.append(copyForAI(say), say); }
       if (actions.children.length) foot.append(actions);
-      if (it.sample || paths.length) {
-        const d = el('details', undefined, 'knowledge-fold');
-        d.open = !it.sample;
-        d.append(el('summary', it.sample ? 'Thông tin kỹ thuật và đường dẫn cho AI' : `Đường dẫn cho AI · ${paths.length}`));
-        if (it.sample) {
-          d.append(el('p','Phim mẫu đã dựng · ' + (it.meta ?? it.id)));
-          if (it.sample.mix.length) d.append(el('p',it.sample.mix.join(' + ')));
-          if (it.sample.sha256) d.append(el('p','Phiên bản · ' + it.sample.sha256.slice(0,12)));
-        }
-        const ul = el('ul');
-        paths.forEach(x => { const li = el('li'); li.append(el('code', x)); ul.append(li); });
-        if (paths.length) d.append(ul);
-        foot.append(d);
+      // The source text stays word for word; one that names files is for the AI, so it starts folded.
+      const card = String(it.card ?? '').split('\n').map(line => it.open.reduce((l, link) => l.endsWith(link) ? l.slice(0, -link.length).trimEnd() : l, line.trimEnd())).join('\n').trim();
+      if (card && !it.sample && it.kind !== 'editstyle') {
+        const d = el('details', undefined, 'knowledge-fold'), own = it.sourceLabel ? 'từ ' + it.sourceLabel : '(lời của studio)'; d.open = !namesFile(card);
+        d.append(el('summary', d.open ? (it.sourceLabel ? 'Tư liệu ' : 'Thẻ phân tích ') + own : 'Bản gốc ' + own), el('pre', card, 'knowledge-card-text')); foot.append(d);
       }
-      if (it.card && !it.sample) { const d = el('details', undefined, 'knowledge-fold'); d.open = true; d.append(el('summary', it.sourceLabel ? 'Tư liệu từ ' + it.sourceLabel : 'Thẻ phân tích (lời của studio)'), el('pre', it.card, 'knowledge-card-text')); foot.append(d); }
       if (foot.children.length) { const dot = el('div', undefined, 'knowledge-divider'); dot.setAttribute('aria-hidden', 'true'); a.append(dot, foot); }
       return a;
     }
@@ -1176,6 +1197,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
       eaTechniques ??= fetcher(editatlasTechniquesEndpoint, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).then(j => new Map((Array.isArray(j?.techniques) ? j.techniques : []).filter(t => typeof t?.prompt === 'string').map(t => [t.slug, t]))).catch(() => new Map());
       return eaTechniques;
     };
+    const techniquePrompt = t => t ? (t.parameters?.length ? `Fill in: ${t.parameters.join(', ')}\n\n` : '') + t.prompt : '';
     const promptOf = slug => loadPrompts().then(m => m.get(slug) ?? null);
     function openDetail(it) {
       if (!detailDialog) {
@@ -1196,7 +1218,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
     const missing = (data.missing ?? []).map(m => el('p', `Chưa tải được ${m}; danh sách đang thiếu kho này.`, 'muted'));
     const bar = el('div', undefined, 'technique-filters knowledge-bar'); bar.append(...(kindOrder.length > 1 ? [kinds] : []));
     bar.hidden = !bar.children.length;
-    const intro=libraryHead(scope ? KNOWLEDGE_SCOPES[scope].title : 'Tìm trong thư viện',badge,hint);
+    const intro=libraryHead(scope ? KNOWLEDGE_SCOPES[scope].title : 'Kết quả trong mọi thư viện',badge,hint);
     intro.querySelector('.ph-card-head').append(tools);
     root.append(intro, ...missing, bar, editor, proposed, results, basketBar); update(); syncBasket();
     // PH-UI-001. The filter chips wrap as counts, fonts or the sidebar change.

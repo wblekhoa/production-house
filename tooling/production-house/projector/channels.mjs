@@ -166,7 +166,7 @@ export function openChannels(api,after){
     const i=model.insights;
     body.append(el('h3',c.goal),el('p',i.measured+' / '+i.published+' bài có số liệu · '+model.dailyDays+' ngày có dữ liệu toàn kênh'));
     for(const a of i.comparisons)body.append(el('p',a.group+' · '+a.n+' bài · trung vị '+a.median+' lượt xem · dẫn đầu “'+a.example.title+'” ('+a.example.views+')'));
-    body.append(el('p',i.prompt),button('Sao chép đề bài cho AI',async()=>{
+    body.append(el('p',i.prompt),button('Sao chép cho AI',async()=>{
       try{await navigator.clipboard.writeText(i.prompt+'\n'+JSON.stringify(i.comparisons));status.textContent='Đã sao chép.';}catch{status.textContent='Hãy chọn nội dung và sao chép thủ công.';}
     }));
   }

@@ -120,6 +120,16 @@ const statusLabel = { approved: 'Đã duyệt', candidate: 'Đang thử', draft:
 const normalize = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 const matches = (query, texts) => { const tokens = normalize(query).trim().split(/\s+/).filter(Boolean); const hay = normalize(texts.join(' ')); return tokens.every(t => hay.includes(t)); };
 
+const bedText = b => [b.title, b.mood, b.search, b.note, ...(b.fits ?? []), ...(b.tags ?? [])];
+const soundText = s => [s.id, s.source, s.license];
+const eventsOf = (s, sfx) => sfx.events.filter(e => s.events.includes(e.id));
+const soundMatches = (s, sfx, query) => matches(query, [...soundText(s), ...eventsOf(s, sfx).map(e => e.title)]) || eventsOf(s, sfx).some(e => matches(query, [e.title, e.place]));
+/** How many beds and effects the sound page lists for the same words. */
+export function searchSounds({ beds, library, sfx }, query) {
+  const effects = library?.sounds?.length ? filterSfx(sfxRows(library, sfx), { query }).length : (sfx?.sounds ?? []).filter(s => soundMatches(s, sfx, query)).length;
+  return (beds?.beds ?? []).filter(b => matches(query, bedText(b))).length + effects;
+}
+
 function makeView({ root, sidebar = null, headerControls, document, fetcher, endpoint, validate, extra = null, loadingText, errorText, placeholder, setup = null, render }) {
   const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
   const button = (label, fn, cls = 'button') => { const b = el('button', label, cls); b.type = 'button'; b.addEventListener('click', fn); return b; };
@@ -232,7 +242,7 @@ export function createSoundLibrary({ root, sidebar = null, headerControls = null
       const state = ctx, ticked = SFX_FILTERS.some(([k]) => state.filters[k].size);
       // Music beds carry none of the SFX tags: they show under Tất cả / Nhạc nền while no rail box is ticked.
       const bedsOn = (!state.job || state.job === 'music') && !ticked;
-      const found = bedsOn ? data.beds.filter(b => matches(query, [b.title, b.mood, b.search, b.note, ...(b.fits ?? []), ...(b.tags ?? [])])) : [];
+      const found = bedsOn ? data.beds.filter(b => matches(query, bedText(b))) : [];
       results.replaceChildren();
       for (const [use, label] of [['file', 'Nhạc nền có giấy phép'], ['in-app', 'Nhạc gắn trong app khi đăng']]) {
         const beds = found.filter(b => b.use === use); if (!beds.length) continue;

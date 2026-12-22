@@ -20,7 +20,7 @@ export const JOBS = {
   ],
   styles: [
     {id: 'cinema', label: 'Điện ảnh & tư liệu'}, {id: 'graphic', label: 'Đồ họa & chữ'}, {id: 'drawn', label: 'Vẽ tay & hoạt hình'},
-    {id: 'material', label: '3D & chất liệu'}, {id: 'ui', label: 'UI & thông tin'}, {id: 'template', label: 'Template dựng ngắn'},
+    {id: 'material', label: '3D & chất liệu'}, {id: 'ui', label: 'UI & thông tin'},
   ],
   lessons: [
     {id: 'image', label: 'Hình & nhân vật AI'}, {id: 'edit', label: 'Quay & dựng'}, {id: 'sound', label: 'Âm thanh'},
@@ -46,9 +46,9 @@ export const SHOWCASE_PATTERN_JOB = {
 export const showcaseJob = patternId => SHOWCASE_PATTERN_JOB[patternId] ?? SHOWCASE_JOBS.at(-1).id;
 /** The library each kind is filed in for jobs (same homes as library-groups.mjs KIND_HOME). */
 export const JOB_SCOPE = {
-  cinematic: 'craft', move: 'craft', recipe: 'craft', technique: 'craft', template: 'craft',
+  cinematic: 'craft', move: 'craft', recipe: 'craft', technique: 'craft', template: 'craft', editstyle: 'craft',
   ref: 'references', link: 'references', prompt: 'references',
-  look: 'styles', art: 'styles', style: 'styles', editstyle: 'styles',
+  look: 'styles', art: 'styles', style: 'styles', 
   practice: 'lessons', resource: 'lessons',
 };
 export const CRAFT_KINDS = Object.keys(JOB_SCOPE).filter((k) => JOB_SCOPE[k] === 'craft');
@@ -63,7 +63,7 @@ const need = (...ids) => (i) => (i.needs ?? []).some((n) => ids.includes(n));
 const text = (re) => (i) => re.test([i.extra, i.title, i.summary].filter(Boolean).join(' · '));
 const RULES = {
   craft: [
-    ['recipe', (i) => i.kind === 'recipe' || i.kind === 'template' || i.family === 'Story & format'],
+    ['recipe', (i) => ['recipe', 'template', 'editstyle'].includes(i.kind) || i.family === 'Story & format'],
     ['shots', (i) => ['broll', 'footage'].includes(i.category) && !/Camera|Light|Color/.test(i.family ?? '')],
     ['sound', (i) => i.category === 'audio' || ownTag(/^sfx$/)(i) || /J-cut|L-cut/.test(i.title)],
     ['delivery', (i) => i.category === 'delivery'],
@@ -83,7 +83,6 @@ const RULES = {
   ],
   // a style is filed by what its picture is made of (category of the code-made film styles, the registry family, words)
   styles: [
-    ['template', (i) => i.kind === 'editstyle'],
     ['ui', (i) => text(/^Information & Keynote|modern-ui|hybrid-cinematic-ui|Screen-first|UI Explainer/)(i)],
     ['material', (i) => text(/^Materials & 3D|\b3D\b|CGI|Clay|Plush|Yarn|Felt|Papercraft|Diorama|Low-Poly|Isometric Journey/i)(i)],
     ['drawn', (i) => text(/^(Hand-drawn & Painting|Cartoon & Anime|East Asian Traditions|Games)|Cel|Gouache|Watercolor|Sketchnote|Mascot|Painted|2D Animation/)(i)],

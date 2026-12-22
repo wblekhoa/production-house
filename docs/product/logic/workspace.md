@@ -4,14 +4,14 @@ type: logic
 product: production-house
 title: "Tách dữ liệu và tích hợp"
 status: active
-updated: 2026-12-22
+updated: 2026-12-23
 summary: "Ranh giới dữ liệu, quyền chạy công cụ, nhận diện phim và bằng chứng lịch."
 tags: [area/video, area/publish]
 export: []
 reqPrefix: PH-DATA
 relations:
   specifiedBy: [production-house-ux-workspace]
-  implements: [workspace.mjs, studio.mjs, tools/catalog.mjs, tools/channels.mjs, test/workspace.test.mjs, test/channels.test.mjs, test/first-run.test.mjs, test/idea-lookup.test.mjs]
+  implements: [workspace.mjs, studio.mjs, tools/catalog.mjs, tools/channels.mjs, test/workspace.test.mjs, test/channels.test.mjs, test/first-run.test.mjs, test/idea-lookup.test.mjs, test/explore.test.mjs]
 ---
 
 # Tách dữ liệu và tích hợp
@@ -56,9 +56,9 @@ Nhãn nổi của thanh bên dùng chung một phần tử bên ngoài vùng cu�
 
 **PH-UI-001 · Live** · Máy chủ dùng ảnh phỏng vấn do AI tạo trong `projector/live-testimonial.webp` cho các phiên bản Live Testimonial và công thức Live Testimonial Clip. Bỏ qua video liên kết khi chọn bìa, kể cả khi ảnh mẫu bị thiếu. Lớp minh họa gồm nhãn, thẻ tên và phụ đề theo tỷ lệ ảnh. Chỉ hiển thị khi ảnh phỏng vấn tải thành công. Kiểm tra vị trí chữ trong thẻ và hộp thoại bằng `tools/check-ui.mjs`. `smoke.test.mjs` kiểm tra nội dung ảnh trả về và việc không tạo bộ nhớ đệm khung hình. `tools/verify-repo.mjs` kiểm tra đúng mã SHA-256 của ảnh.
 
-**PH-UI-001 · Live** · Kinh nghiệm lấy ba khung từ bảng ảnh 6 × 4 của video liên kết nếu đã chọn được khung phù hợp. Với tài liệu thiếu hình, dùng sơ đồ trong `tooling/production-house/server/lesson-art.mjs`. Trình phát chung giới hạn cả hai chiều theo vùng còn lại dưới tiêu đề, căn giữa và giữ nguyên tỷ lệ. Kiểm tra trong `smoke.test.mjs` và `tools/check-ui.mjs`.
+**PH-UI-001 · Live** · Công cụ & kinh nghiệm lấy ba khung từ bảng ảnh 6 × 4 của video liên kết nếu đã chọn được khung phù hợp. Với tài liệu thiếu hình, dùng sơ đồ trong `tooling/production-house/server/lesson-art.mjs`. Trình phát chung giới hạn cả hai chiều theo vùng còn lại dưới tiêu đề, căn giữa và giữ nguyên tỷ lệ. Kiểm tra trong `smoke.test.mjs` và `tools/check-ui.mjs`.
 
-**PH-UI-001 · Live** · `tools/capture-repo-covers.mjs` đọc danh sách nguồn và khung hình trong `shared/video/repo-covers.json` khi người dùng chạy lệnh. Với kho có ảnh trong README, ưu tiên khung mô tả rõ công cụ ở kích thước thẻ. Nếu chỉ có chữ, có thể dùng thẻ chia sẻ của GitHub. Mở Kinh nghiệm không tự tải ảnh bên ngoài. `tooling/production-house/server/repo-covers.mjs` chỉ phục vụ JPEG đã lưu trên máy theo mã nguồn đã khai báo. Giao diện so khớp mã tài nguyên và đường dẫn repo, chuyển về minh họa khi thiếu ảnh. Kiểm tra bằng `smoke.test.mjs` và `tools/check-ui.mjs`.
+**PH-UI-001 · Live** · `tools/capture-repo-covers.mjs` đọc danh sách nguồn và khung hình trong `shared/video/repo-covers.json` khi người dùng chạy lệnh. Với kho có ảnh trong README, ưu tiên khung mô tả rõ công cụ ở kích thước thẻ. Nếu chỉ có chữ, có thể dùng thẻ chia sẻ của GitHub. Mở Công cụ & kinh nghiệm không tự tải ảnh bên ngoài. `tooling/production-house/server/repo-covers.mjs` chỉ phục vụ JPEG đã lưu trên máy theo mã nguồn đã khai báo. Giao diện so khớp mã tài nguyên và đường dẫn repo, chuyển về minh họa khi thiếu ảnh. Kiểm tra bằng `smoke.test.mjs` và `tools/check-ui.mjs`.
 
 **PH-UI-001 · Live** · `tools/style-sources.mjs` đọc cây Git theo HEAD từng nguồn được hỗ trợ, tải các tệp theo cùng phiên bản và so mã Git từng tệp. Chỉ phân tích dữ liệu, kể cả mảng JSON của MG. Ghi nguyên tử theo từng nguồn sau khi kiểm tra mã, liên kết và ảnh. Nguồn lỗi giữ bản trước. Mặc định tắt, `sources enable` bật kiểm tra lúc mở máy chủ và mỗi giờ cho nguồn đã quá 24 giờ. `sources sync` chạy một lần. Kho có mã trùng được bảo toàn. Lemo ghép theo mã và đường dẫn repo. Kiểm chứng bằng `test/style-sources.test.mjs` và `npm run test:ui`.
 
@@ -67,6 +67,10 @@ Nhãn nổi của thanh bên dùng chung một phần tử bên ngoài vùng cu�
 **PH-UI-001 · Live** · Gợi ý phong cách so theo cụm từ. Một âm tiết tiếng Việt đứng riêng trong mô tả thẻ không tính là khớp, từ khóa của thẻ thì có. Đề bài có dấu được so theo dấu, đề bài không dấu được so không dấu. Khi không có thẻ khớp, `style suggest` trả ba điểm bắt đầu chung kèm `reason` và `match: null`. Kiểm tra bằng `test/first-run.test.mjs`.
 
 **PH-UI-001 · Live** · Prompt góp ý và hướng dẫn trên màn hình chỉ nêu lệnh có trong ứng dụng. Trên dữ liệu cục bộ, góp ý về bài đăng trỏ vào `publish/publish-plan.json` của video. AI chỉ sửa giờ của bài chưa duyệt và chưa gửi. Việc duyệt và đặt lịch là của chủ. Studio đã kết nối giữ nguyên prompt cũ. Trang nhận chế độ qua `data-studio`. Số ở Có prompt mẫu không đổi sau khi đọc prompt. Kiểm tra bằng `test/first-run.test.mjs`.
+
+**PH-UI-001 · Live** · Địa chỉ không có phần sau dấu # mở Khám phá, `#catalog` mở Tất cả video. `tooling/production-house/projector/explore-view.mjs` vẽ Khám phá và Kho có gì. Mỗi ảnh ở Khám phá là một phong cách mà chính nhãn đó tìm ra, không ảnh nào lặp lại. Ảnh nguồn đứng trước hình vẽ. Sáu nhãn có ảnh chọn bằng mắt, khai theo tên phong cách, thiếu thì lấy theo thứ tự tìm kiếm. Kho có gì đếm từ dữ liệu đang tải. Showcase và Âm thanh có tệp riêng, đọc lỗi thì không ghi số và không bị coi là trống. Kiểm tra bằng `test/explore.test.mjs` và `tools/check-ui.mjs`.
+
+**PH-UI-001 · Live** · Mẫu dựng ngắn (`editstyle`) nằm trong Kỹ thuật. Địa chỉ cũ `scope=styles` có `kind=editstyle` hoặc `job=template` được chuyển sang đó. Gợi ý theo ý tưởng vẫn xét cả các mẫu này. Trang bỏ phần tiêu đề viết bằng chữ Trung, Nhật, Hàn khi còn phần khác để đọc, dữ liệu gốc giữ nguyên. Trong lời giới thiệu và bản nháp phối, câu nào nhắc tới liên kết, tên tệp hoặc lệnh thì `splitText` chuyển trọn câu đó sang bản sao. Văn bản gốc của nguồn không bị cắt: phần có tên tệp được gập lại dưới nhãn Bản gốc, prompt gốc hiện nguyên văn. Ảnh ở Khám phá gắn `pick` vào địa chỉ để phong cách vừa chọn đứng đầu gợi ý, thứ tự còn lại giữ nguyên. Ô tìm chung đếm Showcase và Âm thanh bằng chính bộ lọc của hai trang đó (`searchShowcase`, `searchSounds`). Địa chỉ cũ hỏi một loại thuộc hai thư viện đó, như `kind=still` hoặc `kind=music`, được chuyển sang đúng trang. `composePrompt` trả `draft` để hiển thị, `sources` để ghép khi sao chép, và `text` đầy đủ cho dòng lệnh.
 
 <a id="nguon-github"></a>
 

@@ -4,13 +4,17 @@ type: releases
 product: production-house
 title: "Lịch sử phiên bản"
 status: active
-updated: 2026-12-22
+updated: 2026-12-23
 summary: "Khởi tạo ứng dụng độc lập với hai mẫu và quản lý kênh."
 tags: [area/video, area/publish]
 export: []
 ---
 
 # Lịch sử phiên bản
+
+## 2026-12-23 · Khám phá và Kho có gì
+
+PH-UI-001 · [Khám phá](ux/workspace.md) là trang mở đầu, bắt đầu từ ý tưởng hoặc từ ảnh theo cảm xúc và chủ đề. Kho có gì giải thích từng thư viện. Mẫu dựng ngắn chuyển sang Kỹ thuật. Mỗi thẻ còn một nút Sao chép cho AI, mã mục và đường dẫn tệp không còn hiện trên trang.
 
 ## 2026-12-22 · Tìm style theo ý tưởng
 

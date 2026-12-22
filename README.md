@@ -35,7 +35,9 @@ Nếu PH báo không nhận ra thư mục, giữ nguyên thư mục đó và ch�
 - **Windows** · bấm đúp `Production House.cmd`.
 - **Terminal** · chạy `npm start`. Muốn chủ động dừng máy chủ, dùng `npm run serve` rồi Ctrl+C. Mở địa chỉ PH in ra trên máy.
 
-Trong **Thư viện → Phong cách**, tìm BLOOM., mở phim rồi chọn **Dùng làm mẫu**. Đổi một vai trò và sao chép prompt cho AI. Bản xem thử là 360×640, 30 fps. Mã cảnh, âm nhạc và công thức nằm trong [hai dự án mẫu](examples/projects/demo).
+Trang **Khám phá** mở đầu tiên. Gõ ý tưởng hoặc chọn một ảnh gợi ý. Trang **Kho có gì** cho biết mỗi thư viện chứa gì.
+
+Trong **Thư viện → Phong cách**, tìm BLOOM., mở phim rồi chọn **Dùng làm mẫu**. Đổi một vai trò rồi chọn **Sao chép cho AI**. Bản xem thử là 360×640, 30 fps. Mã cảnh, âm nhạc và công thức nằm trong [hai dự án mẫu](examples/projects/demo).
 
 ## Thử theo nhu cầu
 
@@ -108,7 +110,7 @@ PH dùng được ngay khi ngoại tuyến với hình minh họa có sẵn. N�
 node tools/capture-repo-covers.mjs cpp-3d-styles
 ```
 
-Bỏ tên cuối để lấy tất cả ảnh trong danh sách. Lệnh chỉ tải ảnh công khai từ GitHub hoặc trang được README của dự án dẫn tới. Ảnh động được chụp tại khung đã chọn. Một số repo dùng thẻ chia sẻ của GitHub. Ảnh lưu ở `~/.cache/production-house/repo-covers/`, riêng trên máy. Tải lại Kinh nghiệm sau khi chạy. Nếu thiếu ảnh, PH vẫn mở được bài học.
+Bỏ tên cuối để lấy tất cả ảnh trong danh sách. Lệnh chỉ tải ảnh công khai từ GitHub hoặc trang được README của dự án dẫn tới. Ảnh động được chụp tại khung đã chọn. Một số repo dùng thẻ chia sẻ của GitHub. Ảnh lưu ở `~/.cache/production-house/repo-covers/`, riêng trên máy. Tải lại Công cụ & kinh nghiệm sau khi chạy. Nếu thiếu ảnh, PH vẫn mở được bài học.
 
 ## Kiểm tra trước khi chia sẻ
 

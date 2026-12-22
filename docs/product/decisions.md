@@ -4,13 +4,15 @@ type: decisions
 product: production-house
 title: "Quyết định kiến trúc"
 status: active
-updated: 2026-12-22
+updated: 2026-12-23
 summary: "Kho độc lập, hồ sơ ngoài Git và bộ kết nối tương thích."
 tags: [area/video, area/publish]
 export: []
 ---
 
 # Quyết định kiến trúc
+
+**2026-12-23** · PH mở ở Khám phá thay cho Tất cả video, vì mục tiêu chính là tra phong cách theo ý tưởng và cho người chưa có ý tưởng một chỗ bắt đầu. Chủ sản phẩm giao tự làm đến khi xong, chưa xem từng lựa chọn. Bốn điểm thay quyết định ngày 2026-11-10 và 2026-11-11: menu xếp lại thành Thư viện và Video của bạn, có lại lối vào tra cứu mọi thư viện, Mẫu dựng ngắn chuyển từ Phong cách sang Kỹ thuật, và Kinh nghiệm đổi tên thành Công cụ & kinh nghiệm. Tên này giữ chữ kinh nghiệm vì kho studio có cả bài học lẫn công cụ. Không xóa dữ liệu, địa chỉ cũ vẫn mở. Quay lại bằng cách hoàn tác commit.
 
 **2026-12-22** · Tìm style theo ý tưởng dùng bảng từ và nhãn có sẵn trong kho, chạy trên máy, không gọi dịch vụ AI. Nhãn nằm ở `shared/video/style-index.json`, tách khỏi dữ liệu đồng bộ để cập nhật nguồn không ghi đè. Nhãn do AI viết từ phần mô tả gốc, chưa đối chiếu từng ảnh. Đổi lại, từ chưa có trong bảng sẽ không ra gợi ý mà đưa các hướng gần. Đo trên 50 ý tưởng chưa dùng để chỉnh, hai AI chấm độc lập thấy 36 và 39 ý tưởng có gợi ý dùng được, bản trước là 5. Mục tiêu 45 chưa đạt. Hai kiểm thử cũ đổi theo: “bất động sản cao cấp” không còn ghim Glass Product Render, và “Quán cà phê” nay có thẻ phù hợp. Lựa chọn mặc định, chờ chủ sản phẩm xác nhận.
 

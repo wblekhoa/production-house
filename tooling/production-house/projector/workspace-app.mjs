@@ -10,7 +10,8 @@ import { createStyleLibrary } from './style-library.mjs';
 import { createReferenceLibrary } from './reference-library.mjs';
 import { createKnowledgeLibrary, NOTE_DRAFT_KEY, readNoteDraft, aiCommand, knowledgeEndpoint, needKindCounts, needsEndpoint, suggestNeeds, validateKnowledge } from './knowledge-library.mjs';
 import { createShowcaseLibrary } from './showcase-library.mjs';
-import { LIBRARY_GROUPS, LIBRARY_ROUTES, listRedirect, routeGroup, routeHash } from './library-groups.mjs';
+import { LIBRARY_GROUPS, LIBRARY_ROUTES, listRedirect, needLabel, routeGroup, routeHash } from './library-groups.mjs';
+import { shelfCounts } from './explore-view.mjs';
 import { createSoundLibrary, createStyleRegistryLibrary } from './extra-libraries.mjs';
 import { createScheduleCalendar, createPostDetail, postKit, postKey, channelParts, needsReview, brandIconsEndpoint, platformNames, publishStates, postStatusOf, statusTone } from './schedule-calendar.mjs';
 import { STAGES, ACTIONS, recheckLine, recheckSummary } from './status.mjs';
@@ -22,7 +23,7 @@ const labels = { frames: 'Phân cảnh', candidates: 'Ứng viên', references: 
 const decisions = decisionLabels;
 const latestDecisionFor = id => latestDecision(events, id);
 let catalog = [], productionKey = '', workspace = null, events = [], eventStore = null, category = '', itemId = '', view = 'work', loadId = 0, packet = null;
-let catalogStatus = '';
+let catalogStatus = '', catalogLoading = true;
 // "Tất cả video" (MF-CAT): the read-only view from /catalog-view and the rail ticks per axis (any value inside an axis matches).
 let catalogView = null;
 // Feedback basket (MF-PUB-045): set once its two modules have loaded, see the lazy import near the end of this file.
@@ -47,7 +48,7 @@ function status(text, error = false, quiet = false) {
 }
 function renderHeader(title, production = null) {
   clear('breadcrumb');
-  const studio = node('a', 'Studio'); studio.href = '#catalog'; $('breadcrumb').append(studio);
+  const studio = node('a', 'Studio'); studio.href = '#library=explore'; $('breadcrumb').append(studio);
   if (production) {
     const link = node('a', production.title || production.slug);
     link.href = '#' + new URLSearchParams({ production: productionKey, view: 'overview' });
@@ -184,7 +185,8 @@ function feedbackLabel(event) {
 }
 
 async function loadCatalog(refresh = false) {
-  status('Đang đọc catalog…', false, true);
+  // An open library keeps its own status line.
+  if (waitsForCatalog()) status('Đang đọc catalog…', false, true);
   // First load: the list's own shape as a skeleton (owner 2026-11-10), cleared by renderCatalog or on error.
   if (!catalogView) $('production-list').replaceChildren(skeleton(document, { label: 'Đang đọc catalog…', layout: 'grid', count: 12 }));
   let result;
@@ -201,7 +203,7 @@ async function loadCatalog(refresh = false) {
   renderCatalogRecheck();
   renderCatalogFilters();
   renderCatalog();
-  if (!productionKey) status(catalogStatus, false, true);
+  if (!productionKey && waitsForCatalog()) status(catalogStatus, false, true);
 }
 function shortDate(iso) { const d = iso ? new Date(iso) : null; return d && !Number.isNaN(d.getTime()) ? d.toLocaleString('vi-VN', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''; }
 function renderPublishing(parent) {
@@ -294,6 +296,7 @@ function renderCatalog() {
   const matches = catalogView ? filterCatalog(catalogView, catalogSelected, query) : [];
   $('catalog-summary').textContent = `${matches.length} video${matches.length !== total ? ` / ${total}` : ''}`;
   $('catalog-reset').disabled = !query && !Object.values(catalogSelected).some(set => set.size);
+  if (!catalogView && !catalog.length && catalogLoading) return;
   if (!catalogView) { $('production-list').replaceChildren(node('p', 'Chưa đọc được danh sách video. Bấm "Cập nhật nguồn" để thử lại.', 'ph-empty')); return; }
   catalogCounts(query);
   renderCampaignLines(document, $('catalog-campaigns'), catalogView, catalogSelected.campaign ?? new Set());
@@ -306,16 +309,25 @@ function renderCatalog() {
   });
 }
 const analyticsView = createAnalyticsView({root: $('analytics-view'), api});
+// PH-UI-001. An empty Showcase or Âm thanh leaves the menu until it holds something; an open page keeps its entry, and a
+// file that cannot be read (null) hides nothing. Tham khảo always stays, because that is where the first link is saved.
+let shelves = connectedStudio ? {} : { showcase: 0, sound: 0 };
+function syncEmptyShelves() {
+  for (const id of ['showcase', 'sound']) { const b = $('library-group-' + id); b.hidden = shelves[id] === 0 && b.getAttribute('aria-pressed') !== 'true'; }
+}
+shelfCounts().then(found => { shelves = found; syncEmptyShelves(); });
 async function restoreRoute(force = false) {
   // an old per-store list (a detail page's back button, an old link) opens its library list instead
   const moved = listRedirect(location.hash.slice(1)); if (moved) globalThis.history?.replaceState(null, '', moved);
   const requestId = ++loadId;
-  const params = new URLSearchParams(moved ? moved.slice(1) : location.hash.slice(1));
+  // PH-UI-001. The bare address opens Khám phá.
+  const params = new URLSearchParams(moved ? moved.slice(1) : location.hash.slice(1) || 'library=explore');
   const previousScope = `${productionKey}:${category}`;
   const inLibrary = params.get('library') === 'techniques';
   const inStyles = params.get('library') === 'styles';
   const inRefs = params.get('library') === 'references';
-  const inKnow = params.get('library') === 'knowledge';
+  const inExplore = params.get('library') === 'explore';
+  const inKnow = params.get('library') === 'knowledge' || inExplore;
   const inShowcase = params.get('library') === 'showcase';
   const inSchedule = params.get('library') === 'schedule';
   const inAnalytics = params.get('library') === 'analytics';
@@ -335,6 +347,9 @@ async function restoreRoute(force = false) {
   // libraries grouped by job (owner 2026-11-10): the rail marks the group, the strip above the view shows its tabs
   const libraryRoute = routeGroup(params);
   for (const g of LIBRARY_GROUPS) $('library-group-' + g.id).setAttribute('aria-pressed', String(libraryRoute?.id === g.id));
+  $('explore-open').setAttribute('aria-pressed', String(inExplore));
+  $('stock-open').setAttribute('aria-pressed', String(inKnow && !inExplore && !libraryRoute));
+  syncEmptyShelves();
   $('analytics-view').hidden = !inAnalytics;
   $('analytics-open').setAttribute('aria-pressed', String(inAnalytics));
   analyticsView.dispose();
@@ -371,7 +386,7 @@ async function restoreRoute(force = false) {
   if (inKnow) {
     $('app-shell').dataset.layout = 'catalog'; $('collection-pane').hidden = true; $('inspector').hidden = true; sidebarResize.update();
     $('catalog-view').hidden = true; $('production-view').hidden = true; clear('project-nav');
-    if (!libraryHeader('Tìm trong thư viện')) status('Một ô tìm cho các thư viện · cùng dữ liệu AI đọc bằng node tooling/video/find.mjs.', false, true);
+    if (!libraryHeader(inExplore ? 'Khám phá' : 'Kho có gì')) status(inExplore ? 'Bắt đầu từ ý tưởng hoặc một hướng gợi ý.' : 'Mọi thư viện và cách AI dùng.', false, true);
     await knowledgeLibrary.show(params); return;
   }
   if (inRefs) {
@@ -399,7 +414,7 @@ async function restoreRoute(force = false) {
     $('catalog-view').hidden = false; $('production-view').hidden = true;
     renderHeader('Tất cả video'); clear('project-nav'); renderCatalogFilters(); renderCatalog(); status(catalogStatus, false, true); return;
   }
-  if (!catalog.some(p => p.key === key)) { status('Link không trỏ tới video trong catalog hiện tại.', true); return; }
+  if (!catalog.some(p => p.key === key)) { if (catalogLoading) return; status('Link không trỏ tới video trong catalog hiện tại.', true); return; }
   if (key !== productionKey || !workspace || force) {
     status('Đang đọc nội dung và kiểm tra revision…');
     try {
@@ -469,7 +484,7 @@ function placeTabIndicator() {
 const studioNavKey = 'ph-studio-nav';
 function studioNavIsOpen() { const d = $('app-shell').dataset; return d.studioNav === 'open' || (d.studioNav === 'auto' && d.layout !== 'work'); }
 function syncStudioNav() {
-  const open = studioNavIsOpen(), toggle = $('studio-nav-toggle'), label = open ? 'Thu gọn menu Studio' : 'Mở rộng menu Studio';
+  const open = studioNavIsOpen(), toggle = $('studio-nav-toggle'), label = open ? 'Thu gọn menu' : 'Mở rộng menu';
   // names show in the WAVE-style tooltip (data-tip), not the browser's title box (owner 2026-11-10)
   toggle.setAttribute('aria-expanded', String(open)); toggle.setAttribute('aria-label', label); if (toggle.dataset) toggle.dataset.tip = label; toggle.removeAttribute?.('title');
   for (const b of $('studio-nav-items').querySelectorAll?.('.rail-nav-item') ?? []) { b.removeAttribute('title'); b.setAttribute('aria-label', b.textContent.trim()); if (open) delete b.dataset.tip; else b.dataset.tip = b.textContent.trim(); }
@@ -1210,11 +1225,11 @@ function renderSuggestions() {
     wait.remove();
     for (const id of ids) {
       const need = data.needs.find(n => n.id === id), kinds = needKindCounts(data, id), group = node('div', undefined, 'overview-suggest-need');
-      const open = button(need.label, () => { location.hash = new URLSearchParams({ library: 'knowledge', need: id }).toString(); }, 'link-button');
+      const open = button(needLabel(need.label), () => { location.hash = new URLSearchParams({ library: 'knowledge', need: id }).toString(); }, 'link-button');
       const chips = node('div', undefined, 'overview-suggest-kinds');
       for (const [kind, label, count] of kinds) { const chip = button('', () => { location.hash = new URLSearchParams({ library: 'knowledge', need: id, kind }).toString(); }, 'button'); chip.append(node('span', label), node('span', String(count), 'chip-count')); chips.append(chip); }
       const say = node('span', '', 'muted'); say.setAttribute('role', 'status');
-      const copy = button('Sao chép lệnh cho AI', async () => { try { await navigator.clipboard.writeText(aiCommand('', id, '')); say.textContent = 'Đã sao chép'; } catch { say.textContent = 'Không sao chép được'; } setTimeout(() => { say.textContent = ''; }, 1500); }, 'link-button');
+      const copy = button('Sao chép cho AI', async () => { try { await navigator.clipboard.writeText(aiCommand('', id, '')); say.textContent = 'Đã sao chép'; } catch { say.textContent = 'Không sao chép được'; } setTimeout(() => { say.textContent = ''; }, 1500); }, 'link-button');
       const foot = node('div', undefined, 'overview-suggest-foot'); foot.append(copy, say);
       if (need.need?.trim()) group.dataset.cardText = '';
       group.append(open, node('p', need.need, 'ph-card-hint'), chips, foot); shell.body.append(group);
@@ -1681,7 +1696,10 @@ const sidebarResize = initSidebarResize($('app-shell'));
 // Tab widths change with web fonts and zoom; keep the sliding underline on its tab.
 if (typeof ResizeObserver === 'function') { const tabsObserver = new ResizeObserver(() => placeTabIndicator()); document.querySelectorAll('#view-tabs [data-view]').forEach(b => tabsObserver.observe(b)); }
 let studioNavSaved = null; try { studioNavSaved = draftStorage.getItem(studioNavKey); } catch { /* No saved choice: auto. */ }
-if (studioNavSaved === 'open' || studioNavSaved === 'closed') setStudioNav(studioNavSaved === 'open', false); else { $('app-shell').dataset.studioNav = 'auto'; syncStudioNav(); }
+if (studioNavSaved === 'open' || studioNavSaved === 'closed') setStudioNav(studioNavSaved === 'open', false);
+// On a phone the menu sits above the page; folded, it leaves the first screen to the question.
+else if (globalThis.matchMedia?.('(max-width: 800px)').matches) setStudioNav(false, false);
+else { $('app-shell').dataset.studioNav = 'auto'; syncStudioNav(); }
 // "auto" follows the layout, so keep the toggle's state and the tooltips in step when the layout changes.
 if (typeof MutationObserver === 'function') new MutationObserver(syncStudioNav).observe($('app-shell'), { attributes: true, attributeFilter: ['data-layout'] });
 $('studio-nav-toggle').addEventListener('click', () => setStudioNav(!studioNavIsOpen()));
@@ -1724,6 +1742,8 @@ Promise.all([import('./feedback-basket.mjs'), import('./feedback-basket-ui.mjs')
 }, () => {});
 $('schedule-open').addEventListener('click', () => { location.hash = 'library=schedule'; });
 $('catalog-back').addEventListener('click', () => { location.hash = 'catalog'; });
+$('explore-open').addEventListener('click', () => { location.hash = 'library=explore'; });
+$('stock-open').addEventListener('click', () => { location.hash = 'library=knowledge'; });
 $('refresh').addEventListener('click', async () => { try { if (!LIBRARY_ROUTES.includes(new URLSearchParams(location.hash.slice(1)).get('library'))) await loadCatalog(true); await restoreRoute(true); } catch (e) { status(e.message, true); } });
 $('production-search').addEventListener('input', renderCatalog);
 $('catalog-reset').addEventListener('click', resetCatalogFilters);
@@ -1807,6 +1827,15 @@ $('close-zoom').addEventListener('click', () => $('zoom-dialog').close());
 $('select-toggle').addEventListener('click', () => { selectMode = !selectMode; selectedIds = new Set(); batchState = null; renderItems(); renderViewer(); });
 $('copy-packet').addEventListener('click', async () => { try { await navigator.clipboard.writeText(JSON.stringify(packet, null, 2)); $('copy-packet').textContent = 'Đã sao chép'; } catch { $('copy-packet').textContent = 'Chọn JSON để sao chép'; } });
 $('download-packet').addEventListener('click', () => { const url = URL.createObjectURL(new Blob([JSON.stringify(packet, null, 2)], { type: 'application/json' })); const a = node('a'); a.href = url; a.download = 'ph-context.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); });
-loadCatalog().catch(e => status(e.message, true)).then(() => restoreRoute()).catch(e => status(e.message, true));
+// PH-UI-001. A library reads no video, so it opens at once and is not redrawn when the video list arrives.
+const waitsForCatalog = () => {
+  const params = new URLSearchParams(location.hash.slice(1) || 'library=explore');
+  return !LIBRARY_ROUTES.includes(params.get('library')) || params.has('return');
+};
+if (waitsForCatalog()) {
+  $('catalog-view').hidden = false;
+  renderHeader(location.hash === '#library=schedule' ? 'Lịch đăng' : location.hash === '#library=analytics' ? 'Hiệu quả nội dung' : location.hash.includes('production=') ? 'Đang mở video' : 'Tất cả video');
+} else restoreRoute().catch(e => status(e.message, true));
+loadCatalog().catch(e => status(e.message, true)).finally(() => { catalogLoading = false; if (waitsForCatalog()) restoreRoute().catch(e => status(e.message, true)); });
 
 $('analytics-open').addEventListener('click', () => { location.hash = 'library=analytics'; });
