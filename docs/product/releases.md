@@ -12,6 +12,10 @@ export: []
 
 # Lịch sử phiên bản
 
+## 2026-12-22 · Tìm style theo ý tưởng
+
+PH-UI-001 · [Phong cách](ux/workspace.md) hiểu ý tưởng gõ bằng lời thường. Mỗi gợi ý có lý do và mô tả tiếng Việt. Khi chưa có style khớp, trang đưa các hướng cảm xúc và chủ đề.
+
 ## 2026-12-22 · Lần đầu dùng đúng hơn
 
 - PH-UI-001 · [Gợi ý phong cách](ux/workspace.md) khớp theo cụm từ và nói rõ khi chưa có thẻ phù hợp. Prompt góp ý và hướng dẫn chỉ nêu lệnh có trong ứng dụng. Số ở Có prompt mẫu đúng ngay từ đầu.

@@ -10,7 +10,7 @@
     "serve": "node ph.mjs serve",
     "ph": "node ph.mjs",
     "style": "node tooling/video/learn-style.mjs",
-    "test": "node --test smoke.test.mjs test/workspace.test.mjs test/launcher.test.mjs test/channels.test.mjs test/social.test.mjs test/onboarding.test.mjs test/style-sources.test.mjs test/first-run.test.mjs",
+    "test": "node --test smoke.test.mjs test/workspace.test.mjs test/launcher.test.mjs test/channels.test.mjs test/social.test.mjs test/onboarding.test.mjs test/style-sources.test.mjs test/first-run.test.mjs test/idea-lookup.test.mjs",
     "test:ui": "node tools/check-ui.mjs",
     "privacy": "node tools/verify-repo.mjs"
   }

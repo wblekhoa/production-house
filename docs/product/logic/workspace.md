@@ -11,7 +11,7 @@ export: []
 reqPrefix: PH-DATA
 relations:
   specifiedBy: [production-house-ux-workspace]
-  implements: [workspace.mjs, studio.mjs, tools/catalog.mjs, tools/channels.mjs, test/workspace.test.mjs, test/channels.test.mjs, test/first-run.test.mjs]
+  implements: [workspace.mjs, studio.mjs, tools/catalog.mjs, tools/channels.mjs, test/workspace.test.mjs, test/channels.test.mjs, test/first-run.test.mjs, test/idea-lookup.test.mjs]
 ---
 
 # Tách dữ liệu và tích hợp
@@ -61,6 +61,8 @@ Nhãn nổi của thanh bên dùng chung một phần tử bên ngoài vùng cu�
 **PH-UI-001 · Live** · `tools/capture-repo-covers.mjs` đọc danh sách nguồn và khung hình trong `shared/video/repo-covers.json` khi người dùng chạy lệnh. Với kho có ảnh trong README, ưu tiên khung mô tả rõ công cụ ở kích thước thẻ. Nếu chỉ có chữ, có thể dùng thẻ chia sẻ của GitHub. Mở Kinh nghiệm không tự tải ảnh bên ngoài. `tooling/production-house/server/repo-covers.mjs` chỉ phục vụ JPEG đã lưu trên máy theo mã nguồn đã khai báo. Giao diện so khớp mã tài nguyên và đường dẫn repo, chuyển về minh họa khi thiếu ảnh. Kiểm tra bằng `smoke.test.mjs` và `tools/check-ui.mjs`.
 
 **PH-UI-001 · Live** · `tools/style-sources.mjs` đọc cây Git theo HEAD từng nguồn được hỗ trợ, tải các tệp theo cùng phiên bản và so mã Git từng tệp. Chỉ phân tích dữ liệu, kể cả mảng JSON của MG. Ghi nguyên tử theo từng nguồn sau khi kiểm tra mã, liên kết và ảnh. Nguồn lỗi giữ bản trước. Mặc định tắt, `sources enable` bật kiểm tra lúc mở máy chủ và mỗi giờ cho nguồn đã quá 24 giờ. `sources sync` chạy một lần. Kho có mã trùng được bảo toàn. Lemo ghép theo mã và đường dẫn repo. Kiểm chứng bằng `test/style-sources.test.mjs` và `npm run test:ui`.
+
+**PH-UI-001 · Live** · Ý tưởng gõ vào Phong cách được đọc thành chủ đề, cảm xúc và mục đích trong `tooling/production-house/projector/style-intent.mjs`, rồi so với nhãn của từng style trong `shared/video/style-index.json`. Cụm dài nhất được đọc trước. Từ đứng sau “không”, “đừng”, “tránh” loại nhãn đó, kể cả khi cách vài từ đệm (“không muốn video buồn”). Hai ngoại lệ: “cách tránh lừa đảo” vẫn là chủ đề lừa đảo, và khi gõ không dấu, “dung” chỉ là lời từ chối trước “lam”, “qua”, “co”, “bi”, “nen”, còn “tranh” luôn được hiểu là bức tranh. Chủ đề và cảm xúc nặng hơn mục đích, nhãn hiếm nặng hơn nhãn phổ biến, và ba thẻ đầu tránh lặp cùng một nhãn. Cụm hiếm trùng với phần “hợp …” trong mô tả được cộng điểm. Khi ba thẻ đầu đều là cảnh cụ thể, thẻ thứ ba nhường cho một kiểu dùng được cho nhiều chủ đề (`broad`). Từ dễ nhầm khi gõ không dấu chỉ được đọc khi có dấu. Style mới đồng bộ chưa có nhãn được đọc từ tên và mô tả gốc. Chỉ khớp mục đích thì đánh dấu `partial`. `style suggest` trả thêm `about` và `why`. Kiểm tra bằng `test/idea-lookup.test.mjs`.
 
 **PH-UI-001 · Live** · Gợi ý phong cách so theo cụm từ. Một âm tiết tiếng Việt đứng riêng trong mô tả thẻ không tính là khớp, từ khóa của thẻ thì có. Đề bài có dấu được so theo dấu, đề bài không dấu được so không dấu. Khi không có thẻ khớp, `style suggest` trả ba điểm bắt đầu chung kèm `reason` và `match: null`. Kiểm tra bằng `test/first-run.test.mjs`.
 

@@ -138,7 +138,7 @@ export async function styleCommand(root,[action='list',...args]) {
   if (action==='list') return items.filter(i=>i.sample).map(i=>({key:key(i),title:i.title,format:i.sample.format}));
   if (action==='suggest') {
     const brief = args.join(' '), found = directions(items,brief,5);
-    const row = ({it,role,match,note})=>({key:key(it),title:it.title,role,match,note});
+    const row = ({it,role,match,note,why})=>({key:key(it),title:it.title,role,match,note,...(it.vi?{about:it.vi}:{}),...(why?.length?{why}:{})});
     if (found.length || !brief.trim()) return found.map(row);
     // No match is an answer. The starting points below are the same for every brief and say so.
     const reason = 'Chưa có thẻ nào khớp mô tả này. Đây là điểm bắt đầu chung. Thử thêm chất liệu, chuyển động hoặc cảm giác mong muốn.';

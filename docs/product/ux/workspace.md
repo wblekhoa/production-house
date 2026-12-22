@@ -18,6 +18,7 @@ export: []
 
 - **PH-DATA-001** · Xem đường dẫn bằng `node ph.mjs doctor --check`. Khi thấy `uninitialized`, chọn `init --empty` nếu muốn kho trống. Mở bằng lối tắt hoặc `npm start`. Người dùng thấy hai mẫu trừ khi đã chọn khởi tạo trống. `doctor` cho biết ứng dụng, kho và chế độ. Khi đổi kho, mở lại PH. Bản nháp trình duyệt được phân tách theo ứng dụng và kho. Ghi chú cũ chưa gửi vẫn thuộc trình duyệt trước khi đổi.
 - **PH-DATA-001** · Tạo dự án bằng `node ph.mjs new`. Quy trình ghi Phim ngắn và việc tiếp theo là khai bản dựng. Danh sách Công cụ & module chỉ có công cụ dùng được trên máy này.
+- **PH-UI-001** · Gõ ý tưởng bằng lời thường ở Phong cách, có dấu hoặc không dấu. Ba thẻ đầu ghi lý do ở dòng “Hợp vì” và mô tả tiếng Việt. Chọn Xem thêm gợi ý để mở thêm sáu thẻ. Khi chỉ nhận ra mục đích, tiêu đề đổi thành Gợi ý theo mục đích video. Khi không nhận ra gì, trang đưa các nút cảm xúc và chủ đề để chọn tiếp.
 - **PH-UI-001** · Khi gợi ý theo đề bài chưa có thẻ khớp, lệnh nói rõ và đưa ba điểm bắt đầu chung. Prompt sao chép từ giỏ góp ý chỉ dùng lệnh và tệp có trên bản vừa tải về. AI không duyệt hoặc đặt lịch thay chủ.
 - **PH-DATA-002** · Chọn BLOOM. trong Phong cách, xem phim, dùng năm vai trò cho một brief khác. Đánh giá tốt lưu công thức trong kho. Đánh giá lại cùng phim không tạo thẻ thứ hai. Báo cáo trùng chỉ giúp xem xét, không thay tệp.
 - **PH-COM-001** · `channels example` đưa mẫu, `channels review` chỉ ra hai bài quá sát cùng kênh. `overview` cho biết độ phủ của dữ liệu cục bộ. Xem [hướng dẫn](../../COMMUNICATIONS.md).

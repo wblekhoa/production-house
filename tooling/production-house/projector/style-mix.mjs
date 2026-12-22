@@ -1,13 +1,12 @@
 // MF-KNOWLEDGE-004. Local, explainable suggestions. Store identifiers are stable across the CLI and PH.
-const fold = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/gu, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, ' ').trim();
+import { fold, plain, facetOf, intentLabel, readIdea } from './style-intent.mjs';
 const has = (text, term) => (' ' + text + ' ').includes(' ' + fold(term) + ' ');
 // Accents tell Vietnamese words apart ("kính" glass, "kinh doanh" business). They count as soon as the brief has one.
-const plain = s => String(s ?? '').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const reader = query => (plain(query) === fold(query) ? fold : plain);
 // One Vietnamese syllable is rarely a word: "sản" is in both "bất động sản" and "sản phẩm". Only a pair says something.
 const syllable = /^(?:ngh?|gh|gi|[ckpt]h|nh|qu|tr|[bcdghklmnprstvx])?(?:(?:[aeiouy]|oa|oe|ua|ue|uy|ie|ye|uo|oo|uye)(?:ch|n[gh]?|[cmpt])?|a[iouy]|e[ou]|i[au]|o[iy]|u[aiu]|uo[iu]|[iy]eu|oa[iyo]|uay|uya|uyu)$/;
 const isSyllable = w => syllable.test(fold(w));
-const filler = 'video tôi muốn một cho làm như theo cách phong the and with giống với mẫu màu bảng bằng và của là có không được trong khi này những các để từ đến trên'.split(' ');
+const filler = 'video tôi muốn một cho làm như theo cách phong the and with giống với mẫu màu bảng bằng và của là có không được trong khi này những các để từ đến trên về clip without'.split(' ');
 /** The words of a brief that may match a description: pairs of words, and single words that are not a lone syllable. */
 function phrases(query, read) {
   const skip = new Set(filler.map(read)), words = read(query).split(' ').filter(Boolean);
@@ -71,32 +70,125 @@ export function defaultRole(it) {
   if (['music','sfx'].includes(it.kind) || it.category === 'audio') return 'Âm thanh';
   return ['technique','move'].includes(it.kind) ? 'Chuyển động' : 'Tham khảo';
 }
+// PH-UI-001. A subject or a mood says more about a look than the job of the video does.
+const weight = { topics: 3, moods: 3, uses: 1.2 }, order = [1, .85, .7, .6];
+const guessed = new WeakMap();
+/** The ids a style is filed under → how strongly. A row the index does not know yet is read from its own description. */
+function filedUnder(it) {
+  if (it.fit) return new Map(Object.values(it.fit).flatMap(ids => ids.map((id, i) => [id, order[i] ?? .6])));
+  if (!guessed.has(it)) guessed.set(it, new Map(readIdea([it.title, it.summary, it.useWhen, ...(it.sample?.keywords ?? [])].join(' ')).wanted.map(w => [w.id, w.implied ? .3 : .6])));
+  return guessed.get(it);
+}
+const spoken = new WeakMap(), endings = new WeakMap();
+/** A style's own words, read once per reading (with or without accents) because the list redraws on every key. */
+function wordsOf(it, read) {
+  const way = read('đ'), kept = spoken.get(it) ?? {};
+  if (kept[way] === undefined) { kept[way] = read([it.title,it.summary,it.vi,it.meta,it.useWhen,it.id].join(' ')); spoken.set(it, kept); }
+  return kept[way];
+}
+/** What the Vietnamese line says the style suits. */
+function endOf(it, read) {
+  const way = read('đ'), kept = endings.get(it) ?? {};
+  if (kept[way] === undefined) { kept[way] = read(it.vi?.split(/, (?:rất |chỉ )?hợp /).at(-1) ?? ''); endings.set(it, kept); }
+  return kept[way];
+}
+/** Reorders the top rows in place: once a subject or mood has a style on screen, the next row may answer another part of the idea. */
+function spreadOut(ranked, rows = 12, pool = 60) {
+  const shown = new Map();
+  for (let at = 0; at < Math.min(rows, ranked.length); at++) {
+    let best = at, top = -Infinity;
+    for (let i = at; i < Math.min(pool, ranked.length); i++) {
+      const {fits = [], score, direct} = ranked[i];
+      const seen = fits.reduce((sum, {id}) => sum + weight[facetOf[id]] * Math.min(shown.get(id) ?? 0, 2), 0) * .2;
+      if (score - (direct ? 0 : seen) > top) { top = score - (direct ? 0 : seen); best = i; }
+    }
+    const [row] = ranked.splice(best, 1);
+    ranked.splice(at, 0, row);
+    for (const {id} of row.fits ?? []) shown.set(id, (shown.get(id) ?? 0) + 1);
+  }
+}
+// Subjects people explain more than they show, unless they say what the video is for.
+const taught = new Set(['health','science','tech','school','money','history']);
+/** Third place goes to a look that carries many subjects and fits the job and mood, when the first two are both picked for their scene. */
+function keepVersatile(ranked, idea) {
+  const jobs = new Map(idea.wanted.filter(w => facetOf[w.id] !== 'topics').map(w => [w.id, w.implied ? .6 : 1]));
+  if (![...jobs.keys()].some(id => facetOf[id] === 'uses') && idea.wanted.some(w => taught.has(w.id))) jobs.set('explain', 1);
+  const broad = ({it}) => it.broad && it.fit;
+  if (!jobs.size || ranked.length < 4 || ranked.slice(0,3).some(broad)) return;
+  const worth = ({it, score}) => [...jobs].reduce((sum,[id,w]) => sum + (it.fit.uses.includes(id) ? 2 : it.fit.moods.includes(id) ? 2.5 : 0) * w, 0) + score * .5;
+  let best = -1, top = 2.5;
+  ranked.forEach((row,i) => { if (i > 2 && broad(row) && worth(row) > top) { top = worth(row); best = i; } });
+  if (best > 2) ranked.splice(2, 0, ...ranked.splice(best, 1));
+}
+/** Ranked styles for an idea. `why` holds the words to show. `partial`: only the job of the video matched, not its subject or mood. */
 export function directions(items, query, limit = 3) {
-  const read = reader(query), q = read(query), ranked = [], wanted = phrases(query,read);
-  const says = (text, term) => (' ' + text + ' ').includes(' ' + read(term) + ' ');
-  for (const it of items.filter(isStyle)) {
+  const read = reader(query), q = read(query), ranked = [], styles = items.filter(isStyle), idea = readIdea(query);
+  // Punctuation or an emoji alone is not an idea.
+  if (!q && String(query ?? '').trim()) return [];
+  const terms = new Map(), needle = term => terms.get(term) ?? terms.set(term, ' ' + read(term) + ' ').get(term);
+  const says = (text, term) => (' ' + text + ' ').includes(needle(term));
+  const dropped = new Set(idea.refused.flatMap(term => read(term).split(' '))), allowed = w => !dropped.size || !read(w).split(' ').some(x => dropped.has(x));
+  // "giới thiệu" or "quảng cáo" fits any video, so as plain text it proves nothing.
+  const generic = term => { const ids = readIdea(term).wanted; return ids.length > 0 && ids.every(w => facetOf[w.id] === 'uses'); };
+  // "giới thiệu dịch vụ" does not hold a phrase "thiệu dịch": its first syllable belongs to the word before.
+  // A pasted page says no more than its first lines, and every phrase is looked up in every style.
+  const pairs = phrases(query,read).filter(w => !/^n[oộ]i dung$/.test(w)).slice(0,40);
+  const spent = new Set(pairs.filter(w => w.includes(' ') && readIdea(w).wanted.length).map(w => w.split(' ')[1]));
+  const wanted = pairs.filter(w => !generic(w) && allowed(w) && !(w.includes(' ') && spent.has(w.split(' ')[0]) && !readIdea(w).wanted.length));
+  // A phrase few styles mention ("màu nước") says far more than one many share, most of all where the line says what the style suits.
+  const texts = new Map(styles.map(it => [it, wordsOf(it,read)]));
+  const special = new Map(wanted.filter(w => w.includes(' ') && !/\b(?:between|two|up|but|not|some|something|your|this|that|how|just|get)\b/.test(w)).map(w => {
+    const count = styles.filter(it => says(texts.get(it),w)).length;
+    return [w, count && count <= styles.length * .08 ? 1 - Math.log(count) / Math.log(styles.length + 1) : 0];
+  }).filter(([,worth]) => worth));
+  const spread = new Map();
+  if (idea.wanted.length) for (const it of styles) for (const id of filedUnder(it).keys()) spread.set(id, (spread.get(id) ?? 0) + 1);
+  const rare = id => 1 - .5 * Math.log(spread.get(id)) / Math.log(styles.length + 1);
+  for (const it of styles) {
     if (it.sample && excludesSample(it,query)) continue;
     const cue = cues.find(c => c[0] === it.id);
-    const hits = [...(cue?.[1].split('|') ?? []), ...(it.sample?.keywords ?? [])].filter(w => says(q,w));
+    const hits = [...(cue?.[1].split('|') ?? []), ...(it.sample?.keywords ?? [])].filter(w => says(q,w) && allowed(w) && !generic(w));
     const name = it.title.split(' · ')[0];
-    const direct = q && (says(q, it.id) || says(q,name) || sampleMatch(it,query));
-    const text = read([it.title,it.summary,it.meta,it.useWhen,it.id].join(' '));
-    const common = wanted.filter(w => says(text,w));
-    const score = (!q && ['glass-product','paper-popup'].includes(it.id) ? 2 : 0) + (direct ? 100 : 0) + hits.length * 8 + common.length + (it.sample && (!q || hits.length || common.length) ? 4 : 0);
-    if (q && !score) continue;
-    const note = it.sample?.keep || cue?.[3] || it.summary || it.useWhen || name;
-    ranked.push({it, score, note, role:defaultRole(it), match: hits[0] || (direct ? name : common[0])});
+    const direct = Boolean(q) && (says(q, it.id) || says(q,name) || sampleMatch(it,query));
+    const text = texts.get(it);
+    const common = wanted.filter(w => says(text,w)), exact = common.filter(w => special.has(w));
+    const filed = idea.wanted.length || idea.avoided.length ? filedUnder(it) : new Map(), fits = idea.wanted.filter(w => filed.has(w.id));
+    if (!direct && idea.avoided.some(id => filed.has(id))) continue;
+    const about = fits.filter(w => !w.implied && facetOf[w.id] !== 'uses');
+    if (q && !direct && !hits.length && !common.length && !fits.some(w => !w.implied)) continue;
+    const fit = fits.reduce((sum, {id, implied, viewer}) => sum + weight[facetOf[id]] * filed.get(id) * rare(id) * (implied ? .4 : viewer ? .6 : 1), 0);
+    const both = new Set(about.map(w => facetOf[w.id])).size > 1 ? 1 : 0;
+    const score = (!q && it.sample ? 4 : 0) + (!q && ['glass-product','paper-popup'].includes(it.id) ? 2 : 0) + (direct ? 100 : 0)
+      + fit + both + Math.min(hits.length, 2) * 1.5 + Math.min(common.length, 2) * .6 + exact.map(w => special.get(w) * (says(endOf(it,read),w) ? 3 : 1)).sort((a,b) => b - a).slice(0,2).reduce((sum,x) => sum + x, 0)
+      + (q && it.broad && !about.length && fits.length ? 1 : 0);
+    if (q && score <= 0) continue;
+    const note = it.sample?.keep || cue?.[3] || it.vi || it.summary || it.useWhen || name;
+    // "quán cà" + "cà phê" read as one phrase.
+    let shared = common[0];
+    for (const pair of common.slice(1)) { const [head, tail] = pair.split(' '); if (tail && shared.split(' ').at(-1) === head) shared += ' ' + tail; }
+    const labels = [...about, ...fits.filter(w => !w.implied && facetOf[w.id] === 'uses')].map(w => intentLabel(w.id));
+    ranked.push({it, score, fits, note, role:defaultRole(it), match: hits[0] || (direct ? name : shared || fits.find(w => !w.implied)?.term), direct,
+      why: labels.length ? labels.slice(0,3) : [hits[0] || (direct ? name : shared)].filter(Boolean), partial: Boolean(q) && !direct && !hits.length && !common.length && !about.length});
   }
   ranked.sort((a,b) => b.score - a.score);
+  spreadOut(ranked);
+  if (q && !ranked[0]?.direct) keepVersatile(ranked, idea);
   const first = ranked[0];
-  if (first?.it.sample) {
+  if (first?.it.sample && (!q || first.direct)) {
     // Keep a named sample as the anchor and propose complementary treatments, even if only the anchor was typed.
     for (const id of ['glass-product','swiss-motion','paper-popup']) {
       const it = items.find(x => x.kind === 'style' && x.id === id);
-      if (it && !ranked.some(r => r.it === it)) ranked.push({it, score:0, note:cues.find(c => c[0] === id)[3], role:defaultRole(it)});
+      if (it && !ranked.some(r => r.it === it)) ranked.push({it, score:0, note:cues.find(c => c[0] === id)[3], role:defaultRole(it), why:[], direct:false, partial:false});
     }
   }
   return ranked.slice(0,limit);
+}
+
+/** Ways into the library for a person whose words matched nothing: the moods and subjects most styles are filed under. */
+export function ideaRoutes(items, each = 6) {
+  const counts = new Map();
+  for (const it of items.filter(isStyle)) for (const id of [...(it.fit?.moods ?? []), ...(it.fit?.topics ?? [])]) counts.set(id, (counts.get(id) ?? 0) + 1);
+  return ['moods','topics'].map(facet => [...counts].filter(([id]) => facetOf[id] === facet).sort((a,b) => b[1] - a[1]).slice(0,each).map(([id]) => intentLabel(id)));
 }
 
 export function composePrompt(rows, idea = '') {

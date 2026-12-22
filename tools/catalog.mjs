@@ -6,6 +6,16 @@ import {itemJob} from '../tooling/production-house/projector/library-jobs.mjs';
 import {validateKnowledge} from '../tooling/production-house/projector/knowledge-library.mjs';
 import {resolveContained} from '../tooling/production-house/lib/paths.mjs';
 
+/** Adds our own Vietnamese line and subject, mood and job ids to the styles that shared/video/style-index.json knows. */
+function describe(data) {
+  const {styles}=json(path.join(APP,'shared/video/style-index.json'));
+  for(const it of data.items) {
+    const row=Object.hasOwn(styles,it.kind+':'+it.id) && styles[it.kind+':'+it.id];
+    if(row) {it.vi=row.vi;it.fit={topics:row.topics,moods:row.moods,uses:row.uses};if(row.broad) it.broad=true;}
+  }
+  return data;
+}
+
 // A single recipe per template. Per-user references and learned movies stay in the data directory.
 // With no overlays requested this is the bundled directory used for inventory checks.
 // Workspace consumers pass their learned rows (possibly empty) and include synced sources.
@@ -23,7 +33,7 @@ export function catalog(root,learned=null) {
         }
       } catch { /* Optional libraries can be absent in a connected studio. */ }
     }
-    return mergeStyles(data,undefined,existing);
+    return describe(mergeStyles(data,undefined,existing));
   };
   if(trusted(root)) {
     const data=read('shared/video/knowledge.json');

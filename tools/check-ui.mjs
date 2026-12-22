@@ -107,6 +107,23 @@ async function libraryLayout(page) {
   assert.ok(await dialog.evaluate(el=>Math.abs(el.getBoundingClientRect().top-el.querySelector('.dialog-head').getBoundingClientRect().top)<2));
   await page.keyboard.press('Escape');
   console.log('PASS brand, mixed grid, sticky filters and sample hierarchy');
+  const search=page.locator('input[type=search]:visible').first(),choices=page.locator('.mix-choice');
+  await search.fill('quán cà phê ấm cúng');
+  await page.locator('.mix-choice').getByText('Hợp vì').first().waitFor();
+  assert.equal(await choices.getByText('Hợp vì').count(),3);
+  await page.getByRole('button',{name:'Xem thêm gợi ý'}).click();
+  assert.ok(await choices.count()>3);
+  assert.ok(await choices.nth(3).locator('.knowledge-title').evaluate(el=>el===document.activeElement));
+  await search.fill('zxqv blorp');
+  const route=page.locator('.empty .ds-chip-group button').first();
+  await route.waitFor();
+  assert.equal(await choices.count(),0);
+  await route.click();
+  await choices.first().waitFor();
+  assert.equal(await choices.count(),3);
+  await search.fill('');
+  assert.equal(await page.getByText('Gợi ý cho ý tưởng của bạn').count(),0);
+  console.log('PASS idea reasons, more suggestions and no-match routes');
 }
 
 async function exercise(page,base) {

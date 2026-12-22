@@ -20,8 +20,9 @@ import { coverFrame, frameUrl, styleEndpoint, validateStyles } from './style-lib
 import { safeReturnRoute } from './technique-library.mjs';
 import { styleRegistryEndpoint, validateStyleRegistry } from './extra-libraries.mjs';
 import { createCheckGroup, createPicker, skeleton } from './ui-states.mjs';
-import { styleFacets, styleTraits, excludesSample, sampleMatch, validSample, directions, defaultRole, roles, composePrompt, isStyle } from './style-mix.mjs';
+import { styleFacets, styleTraits, excludesSample, sampleMatch, validSample, directions, ideaRoutes, defaultRole, roles, composePrompt, isStyle } from './style-mix.mjs';
 import { itemJob } from './library-jobs.mjs';
+import { intentLabel } from './style-intent.mjs';
 export const knowledgeSource = 'shared/video/knowledge.json';
 export const knowledgeEndpoint = '/production-house/guides/video-knowledge.json';
 // MF-KNOWLEDGE-001: support the music store already emitted by find.mjs; keep unknown kinds rejected.
@@ -133,6 +134,8 @@ export function validateKnowledge(data) {
     if (!Array.isArray(it.tags) || it.tags.some(t => !tagIds.has(t))) throw Error(`Unknown tag on ${it.id}`);
     if (!Array.isArray(it.open) || it.open.length > 6 || !it.open.every(o => str(o, 400))) throw Error(`Invalid links on ${it.id}`);
     if (!str(it.summary ?? '') || (it.card !== undefined && !str(it.card, 20000))) throw Error(`Invalid text on ${it.id}`);
+    if (it.vi !== undefined && !str(it.vi,200)) throw Error(`Invalid description on ${it.id}`);
+    if (it.fit !== undefined && !Object.values(it.fit).every(ids => Array.isArray(ids) && ids.every(id => intentLabel(id)))) throw Error(`Invalid subject or mood on ${it.id}`);
     if (it.promptText !== undefined && !str(it.promptText,8000)) throw Error('Invalid prompt text');
     if (it.sample !== undefined && !validSample(it)) throw Error('Invalid style sample');
     if (it.kinetic !== undefined && (!kineticPreview(it) || !it.extra || !str(it.extra, 240))) throw Error(`Invalid token cue on ${it.id}`);
@@ -674,18 +677,23 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
       syncBasket();
       openMixer();
     }
+    const IDEAS = 3;
+    let ideaCount = IDEAS, ideaQuery = '';
     function drawProposals(need,tag) {
+      if (ideaQuery !== search.value) { ideaQuery = search.value; ideaCount = IDEAS; }
       proposed.replaceChildren(); proposed.hidden = true;
       if (scope !== 'styles' && (scope || !search.value.trim())) return;
       if (!search.value.trim() && styleGroups.some(g=>g.key==='repo' && g.selected.size)) return;
       const pool = searchKnowledge(data, '', need, kind, tag).filter(i => isStyle(i) && inFacets(i));
-      const options = directions(pool,search.value);
+      const idea = search.value.trim(), ranked = directions(pool,search.value,ideaCount + 1), options = ranked.slice(0,ideaCount);
       if (!options.length) return;
       proposed.hidden = false;
       const list = el('div',undefined,'mix-grid');
-      const anchor = options[0].it.sample ? options[0].it : null;
-      proposed.append(el('h3', anchor ? 'Bắt đầu từ ' + anchor.title.split(' · ')[0] : 'Gợi ý theo ý tưởng'), list);
-      for (const {it,note,role,match} of options) {
+      const anchor = options[0].it.sample && (!idea || options[0].direct) ? options[0].it : null, partial = options[0].partial;
+      proposed.append(el('h3', anchor ? 'Bắt đầu từ ' + anchor.title.split(' · ')[0] : partial ? 'Gợi ý theo mục đích video' : idea ? 'Gợi ý cho ý tưởng của bạn' : 'Gợi ý để bắt đầu'));
+      if (partial) proposed.append(el('p','Thêm chủ đề hoặc cảm xúc để gợi ý sát hơn.','muted'));
+      proposed.append(list);
+      for (const {it,note,role,match,why} of options) {
         const entry = el('article',undefined,'knowledge-card mix-choice');
         const preview = button('',() => openDetail(it),'knowledge-media');
         preview.setAttribute('aria-label','Chi tiết ' + it.title);
@@ -704,15 +712,20 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
             }, {once:true});
           }
         }
-        const label = it.sample ? 'Phim đã dựng · ' + it.sample.format.split(' · ')[0] : role + (match ? ' · ' + match : '');
+        const label = idea && why.length ? 'Hợp vì ' + why.join(' · ') : it.sample ? 'Phim đã dựng · ' + it.sample.format.split(' · ')[0] : role + (match ? ' · ' + match : '');
         const title = button(it.title.split(' · ')[0],() => openDetail(it),'knowledge-title');
         const info = el('div',undefined,'knowledge-head');
         info.append(title,el('span',label,'muted'));
         const withBase = anchor && anchor !== it && !it.sample;
         const use = button(withBase ? 'Phối với ' + anchor.title.split(' · ')[0] : 'Dùng làm mẫu',
           () => useItems(withBase ? [anchor,it] : [it]), it.sample ? 'button primary' : 'button');
-        entry.append(info,el('p',note),use);
+        entry.append(info,el('p',(idea && it.vi) || note),use);
         list.append(entry);
+      }
+      if (idea && ranked.length > ideaCount) {
+        const more = el('div', undefined, 'button-row');
+        more.append(button('Xem thêm gợi ý',() => { const shown = options.length; ideaCount += IDEAS * 2; update(); proposed.querySelectorAll('.mix-choice .knowledge-title')[shown]?.focus(); }));
+        proposed.append(more);
       }
     }
     const idea = el('input'); idea.type = 'text'; idea.placeholder = 'Ví dụ, giữ nhịp nảy của POP. và đổi sang gỗ sơn mờ';
@@ -924,6 +937,17 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
         blank.append(el('strong',scope==='references'?'Chưa có video tham khảo':'Thư viện chưa có nội dung','ph-empty-title'));
         if(scope==='references') blank.append(el('span','Chọn “Lưu link” để thêm video đầu tiên.','ph-empty-hint'));
         results.append(blank);
+      } else if (scope === 'styles' && !found.length && proposed.hidden && search.value.trim() && !kind && !job && !need.length && !tag.length && !readySel.size && !famSel.size && styleGroups.every(g => !g.selected.size)) {
+        // PH-UI-001: words nobody filed a style under still lead somewhere.
+        const blank = el('div', undefined, 'empty');
+        blank.append(el('span', 'Chưa có style nào khớp mô tả này. Chọn một hướng gần với ý của bạn.'));
+        for (const [i, labels] of ideaRoutes(data.items, 5).entries()) {
+          const name = ['Cảm xúc','Chủ đề'][i];
+          const group = el('div', undefined, 'ds-chip-group'); group.setAttribute('role','group'); group.setAttribute('aria-label',name);
+          for (const label of labels) group.append(button(label, () => { search.value = label; update(); search.focus(); }, 'ds-chip'));
+          blank.append(group);
+        }
+        results.append(blank);
       } else if (!found.length && proposed.hidden && !(reading && readySel.has('prompt'))) results.append(el('p', 'Không có mục khớp. Thử từ ngắn hơn hoặc bỏ bộ lọc.', 'empty'), button('Xóa tìm kiếm & bộ lọc', () => { search.value = ''; needSel.clear(); tagSel.clear(); famSel.clear(); readySel.clear();
         for (const {selected,group} of styleGroups) {
           selected.clear(); group.clear.hidden = true;
@@ -1005,6 +1029,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
       overview.append(head);
       // the list card is title + one tag (owner 2026-11-10: "bỏ luôn mô tả… chỉ để lại 1 tag chính kèm '+'"); the rest is in the detail
       if (full && motion) a.append(el('p', it.extra, 'knowledge-summary'));
+      if (full && it.vi && it.vi !== it.summary) overview.append(el('p', it.vi, 'knowledge-summary'));
       if (full && it.summary) overview.append(el('p', it.summary, 'knowledge-summary'));
       if (full && it.useWhen) { const p = el('p', undefined, 'knowledge-note'); p.append(el('strong', 'Dùng khi '), it.useWhen); p.title = it.useWhen; overview.append(p); }
       if (full && (isStyle(it) || it.kind === 'technique' || it.kind === 'move' || it.styleSource)) {

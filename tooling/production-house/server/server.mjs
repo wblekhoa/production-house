@@ -67,6 +67,7 @@ const staticRoutes = new Map([
   ["/production-house/guides/editatlas-techniques.json", { path: "shared/video/editatlas/techniques.json", contentType: "application/json; charset=utf-8" }],
   // The needs vocabulary with its match words, for "Gợi ý tham khảo" on a video page (MF-LIB-013). Read-only.
   ["/production-house/guides/video-needs.json", { path: "shared/video/needs.json", contentType: "application/json; charset=utf-8" }],
+  ["/production-house/assets/style-intent.mjs", { path: "tooling/production-house/projector/style-intent.mjs", contentType: "text/javascript; charset=utf-8" }],
   ["/production-house/assets/style-mix.mjs", { path: "tooling/production-house/projector/style-mix.mjs", contentType: "text/javascript; charset=utf-8" }],
   ["/production-house/assets/knowledge-library.mjs", { path: "tooling/production-house/projector/knowledge-library.mjs", contentType: "text/javascript; charset=utf-8" }],
   ["/production-house/guides/showcase.json", { path: "shared/showcase/library.json", contentType: "application/json; charset=utf-8" }],

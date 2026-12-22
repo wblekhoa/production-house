@@ -28,8 +28,8 @@ const POP='style:toy-pop-35-20261221',BLOOM='style:toy-mix-35-20261221';
 
 test('PH-UI-001 a stray syllable is not a match, a phrase is',async()=>{
   const estate=await suggest('bất động sản cao cấp');
-  assert.equal(estate[0].key,'style:glass-product');
-  assert.equal(estate[0].match,'cao cấp');
+  assert.equal(estate[0].why[0],'Nhà cửa, kiến trúc');
+  assert.ok(estate.some(r=>r.why.includes('Sang trọng')),JSON.stringify(estate.map(r=>r.why)));
   assert.ok(estate.every(r=>![POP,BLOOM].includes(r.key)),JSON.stringify(estate.map(r=>[r.key,r.match])));
   const toys=await suggest('đồ chơi 3D nảy theo nhạc');
   assert.equal(toys[0].key,POP);
@@ -44,7 +44,7 @@ test('PH-UI-001 accents separate words when the brief has them',async()=>{
   assert.equal((await suggest('do choi go'))[0].match,'đồ chơi');
 });
 test('PH-UI-001 a brief with no match says so and still gives starting points',async()=>{
-  const rows=await suggest('Quán cà phê');
+  const rows=await suggest('zxqv blorp');
   assert.equal(rows.length,3);
   for(const row of rows) {
     assert.equal(row.match,null);
