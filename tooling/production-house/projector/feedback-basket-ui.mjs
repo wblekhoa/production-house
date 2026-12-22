@@ -38,10 +38,10 @@ const after = (step, then) => (step instanceof Promise ? step.then(then) : then(
 
 /**
  * `queue` = { load(), send(body) }, both resolving to the server's queue ({ notes }); null keeps the basket in this
- * browser. `uuid` names each event sent to the queue.
+ * browser. `studio` = a connected studio (see feedbackPrompt). `uuid` names each event sent to the queue.
  */
 export function createFeedbackBasket({ document, storage = null, clipboard = globalThis.navigator?.clipboard, now = () => new Date(), onChange = () => {},
-  queue = null, uuid = () => globalThis.crypto.randomUUID() }) {
+  queue = null, studio = false, uuid = () => globalThis.crypto.randomUUID() }) {
   const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
   const button = (label, onClick, cls = 'button') => { const b = el('button', label, cls); b.type = 'button'; b.addEventListener('click', onClick); return b; };
   let saved = null; try { saved = storage?.getItem(FEEDBACK_KEY); } catch { /* private window: the basket lasts this visit */ }
@@ -92,7 +92,7 @@ export function createFeedbackBasket({ document, storage = null, clipboard = glo
     const waiting = entries.filter(waitsForAi);
     fallback.hidden = true;
     if (!waiting.length) { tell('Không có góp ý nào chờ AI.'); return false; }
-    const text = feedbackPrompt(waiting, { now: now() });
+    const text = feedbackPrompt(waiting, { now: now(), studio });
     try { await clipboard.writeText(text); tell(`Đã sao chép ${waiting.length} góp ý. Dán cho AI.`); return true; }
     catch {
       // Clipboard blocked: show the prompt selected, so ⌘C still copies it.

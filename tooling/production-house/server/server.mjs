@@ -20,7 +20,7 @@ import { sha256HexBytes } from "../lib/hash.mjs";
 import { resolveContained } from "../lib/paths.mjs";
 import { buildWorkspace, readWorkspaceItem, createFeedback, listFeedback, readFeedbackStore, contextPacket, createRunEvent } from '../workspace/model.mjs';
 import { readPublishing, readMaster, readDeclaredStatus, buildSchedule, publishVariant, publishingFile, scheduleThumbnail, NEVER_POST } from '../workspace/publishing.mjs';
-import { readQueue, saveOwnerEvent } from '../workspace/feedback-queue.mjs';
+import { readQueue, saveOwnerEvent, QUEUE_FILE } from '../workspace/feedback-queue.mjs';
 import { loadBrandIcons, loadUiIcons } from './brand-icons.mjs';
 import { coverFrame, linkCovers, latestRender } from '../lib/library-covers.mjs';
 import { loadCatalogView, saveChannelTarget, readVideoFacts, videoStatus } from '../workspace/catalog-view.mjs';
@@ -431,6 +431,15 @@ export function createProductionHouseServer({
 
   const handler = async (request, response) => {
     const method = request.method ?? "GET";
+    // PH-DATA-001. A page on another name that resolves to this machine must not read the workspace (DNS rebinding).
+    const ownHost = `127.0.0.1:${request.socket.localPort}`;
+    if (request.headers.host !== ownHost) {
+      const page = ['/', '/production-house', '/production-house/'].includes((request.url ?? '').split('?', 1)[0]);
+      if (page && ['GET', 'HEAD'].includes(method) && request.headers.host === `localhost:${request.socket.localPort}`) {
+        response.writeHead(302, { Location: `http://${ownHost}/production-house` }); response.end(); return;
+      }
+      sendJson(response, method, 403, { code: 'forbidden_host' }); return;
+    }
     const requestedWorkspace=request.headers['x-ph-workspace'];
     if (requestedWorkspace && requestedWorkspace!==identity(realWorkspaceRoot)) {
       sendJson(response,method,409,{code:'workspace_changed'}); return;
@@ -518,7 +527,7 @@ export function createProductionHouseServer({
         sendJson(response, method, result.status, result.body);
       } catch (error) {
         // A full file is refused before the write (507): nothing is lost, and the page says how to make room.
-        if (error?.code === 'queue_too_large') sendJson(response, method, 507, { code: 'queue_too_large', message: 'Tệp hàng đợi đã đầy. Nhờ AI cất tệp cũ (docs/PRODUCTION-HOUSE.md, Hàng đợi góp ý) rồi thử lại.' });
+        if (error?.code === 'queue_too_large') sendJson(response, method, 507, { code: 'queue_too_large', message: `Tệp hàng đợi đã đầy. Nhờ AI cất tệp cũ (${trusted(realWorkspaceRoot) ? 'docs/PRODUCTION-HOUSE.md, Hàng đợi góp ý' : `${QUEUE_FILE} trong thư mục dữ liệu`}) rồi thử lại.` });
         else sendJson(response, method, 500, { code: error?.code === 'queue_unsafe' ? 'queue_unsafe' : 'queue_failed', message: 'Không đọc hoặc ghi được hàng đợi góp ý.' });
       }
       return;
@@ -749,6 +758,7 @@ export function createProductionHouseServer({
         }
         const content=staticRoute.contentType.startsWith('text/html')
           ? fs.readFileSync(filePath,'utf8').replace('__PH_WORKSPACE__',identity(realWorkspaceRoot))
+            .replace('__PH_STUDIO__',trusted(realWorkspaceRoot)?'connected':'local')
             .replace('__PH_MODE__',trusted(realWorkspaceRoot)?'Studio đã kết nối':'Studio trên máy')
           : fs.readFileSync(filePath);
         send(response, method, 200, content, staticRoute.contentType);

@@ -136,7 +136,14 @@ export async function styleCommand(root,[action='list',...args]) {
       .map(i=>({key:key(i),title:i.title,source:i.sourceLabel}));
   }
   if (action==='list') return items.filter(i=>i.sample).map(i=>({key:key(i),title:i.title,format:i.sample.format}));
-  if (action==='suggest') return directions(items,args.join(' '),5).map(({it,role,match,note})=>({key:key(it),title:it.title,role,match,note}));
+  if (action==='suggest') {
+    const brief = args.join(' '), found = directions(items,brief,5);
+    const row = ({it,role,match,note})=>({key:key(it),title:it.title,role,match,note});
+    if (found.length || !brief.trim()) return found.map(row);
+    // No match is an answer. The starting points below are the same for every brief and say so.
+    const reason = 'Chưa có thẻ nào khớp mô tả này. Đây là điểm bắt đầu chung. Thử thêm chất liệu, chuyển động hoặc cảm giác mong muốn.';
+    return directions(items,'',3).map(r=>({...row(r),match:null,reason}));
+  }
   if (action==='show') return lookup(args[0]);
   if (action==='mix' && args.length>=2) {
     const [idea,...refs] = args;

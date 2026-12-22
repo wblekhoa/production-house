@@ -1,6 +1,20 @@
 // MF-KNOWLEDGE-004. Local, explainable suggestions. Store identifiers are stable across the CLI and PH.
 const fold = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/gu, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, ' ').trim();
 const has = (text, term) => (' ' + text + ' ').includes(' ' + fold(term) + ' ');
+// Accents tell Vietnamese words apart ("kính" glass, "kinh doanh" business). They count as soon as the brief has one.
+const plain = s => String(s ?? '').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const reader = query => (plain(query) === fold(query) ? fold : plain);
+// One Vietnamese syllable is rarely a word: "sản" is in both "bất động sản" and "sản phẩm". Only a pair says something.
+const syllable = /^(?:ngh?|gh|gi|[ckpt]h|nh|qu|tr|[bcdghklmnprstvx])?(?:(?:[aeiouy]|oa|oe|ua|ue|uy|ie|ye|uo|oo|uye)(?:ch|n[gh]?|[cmpt])?|a[iouy]|e[ou]|i[au]|o[iy]|u[aiu]|uo[iu]|[iy]eu|oa[iyo]|uay|uya|uyu)$/;
+const isSyllable = w => syllable.test(fold(w));
+const filler = 'video tôi muốn một cho làm như theo cách phong the and with giống với mẫu màu bảng bằng và của là có không được trong khi này những các để từ đến trên'.split(' ');
+/** The words of a brief that may match a description: pairs of words, and single words that are not a lone syllable. */
+function phrases(query, read) {
+  const skip = new Set(filler.map(read)), words = read(query).split(' ').filter(Boolean);
+  const keep = w => !skip.has(w) && (w.length >= 3 || ['3d','ui'].includes(w));
+  const pairs = words.slice(1).map((w,i) => [words[i],w]).filter(pair => pair.every(w => !skip.has(w))).map(pair => pair.join(' '));
+  return [...new Set([...pairs, ...words.filter(w => keep(w) && (words.length === 1 || !isSyllable(w)))])];
+}
 export const isStyle = it => ['style', 'art', 'look', 'editstyle'].includes(it.kind);
 // MF-KNOWLEDGE-005. A recipe is an ordered list of existing cards and their roles.
 export function validIngredients(entries) {
@@ -58,16 +72,16 @@ export function defaultRole(it) {
   return ['technique','move'].includes(it.kind) ? 'Chuyển động' : 'Tham khảo';
 }
 export function directions(items, query, limit = 3) {
-  const q = fold(query), ranked = [];
+  const read = reader(query), q = read(query), ranked = [], wanted = phrases(query,read);
+  const says = (text, term) => (' ' + text + ' ').includes(' ' + read(term) + ' ');
   for (const it of items.filter(isStyle)) {
     if (it.sample && excludesSample(it,query)) continue;
     const cue = cues.find(c => c[0] === it.id);
-    const hits = [...(cue?.[1].split('|') ?? []), ...(it.sample?.keywords ?? [])].filter(w => has(q,w));
+    const hits = [...(cue?.[1].split('|') ?? []), ...(it.sample?.keywords ?? [])].filter(w => says(q,w));
     const name = it.title.split(' · ')[0];
-    const direct = q && (has(q, it.id) || has(q,name) || sampleMatch(it,q));
-    const text = fold([it.title,it.summary,it.meta,it.useWhen,it.id].join(' '));
-    const words = [...new Set(q.split(' ').filter(w => w.length >= 3 || ['3d','ui'].includes(w)))];
-    const common = words.filter(w => has(text,w) && !['video','toi','muon','mot','cho','lam','nhu','theo','cach','phong','the','and','with','giong','voi','mau','bang'].includes(w));
+    const direct = q && (says(q, it.id) || says(q,name) || sampleMatch(it,query));
+    const text = read([it.title,it.summary,it.meta,it.useWhen,it.id].join(' '));
+    const common = wanted.filter(w => says(text,w));
     const score = (!q && ['glass-product','paper-popup'].includes(it.id) ? 2 : 0) + (direct ? 100 : 0) + hits.length * 8 + common.length + (it.sample && (!q || hits.length || common.length) ? 4 : 0);
     if (q && !score) continue;
     const note = it.sample?.keep || cue?.[3] || it.summary || it.useWhen || name;

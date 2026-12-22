@@ -152,27 +152,53 @@ function queueLines(e) {
   }
   return lines;
 }
-function postBlock(e, i) {
+// Without a studio PH only reads publish-plan.json: it has no command that approves, moves or sends a post of that plan.
+// Those posts are not in the channel store ("Quản lý kênh"), so a prompt that points there would make a second post.
+const LOCAL_DOES = {
+  post: { move: 'Dời bài này sang thời điểm ghi trong góp ý.', approve: 'Chủ đồng ý với bài này. AI không tự ghi duyệt.', status: 'Trạng thái bài có thể sai. Kiểm tra thực tế rồi báo chủ.' },
+  video: { approve: 'Chủ đồng ý với bản video này. Chưa phải đồng ý cho đăng.' },
+};
+function localPostStart(kind, { folder, routeId }) {
+  const entry = `mục \`routeId: ${routeId || '<route>'}\` trong \`${folder || '<thư mục video>'}/publish/publish-plan.json\``;
+  if (kind === 'move' || kind === 'time') return `sửa \`schedule\` của ${entry}, giữ nguyên các trường khác. Bài đã duyệt hoặc đã gửi thì dừng và hỏi chủ.`;
+  if (kind === 'approve') return `đối chiếu ${entry} với góp ý, không sửa \`approval\`. Báo chủ chỗ còn lệch. Muốn đặt lịch từ máy này, chủ lập bài trong Quản lý kênh.`;
+  if (kind === 'status') return `kiểm bài thật trên kênh, đối chiếu với ${entry}, rồi báo chủ chỗ lệch.`;
+  return null;
+}
+const doesOf = (e, k, studio) => (!studio && LOCAL_DOES[e.type][e.kind]) || k.does;
+function postBlock(e, i, studio) {
   const s = e.subject, k = kindOf('post', e.kind);
-  const lines = [`## ${i}. Bài đăng: ${s.title}`, ...queueLines(e), `- Loại góp ý: ${k.label}`, `- Việc cần làm: ${k.does}`];
+  const lines = [`## ${i}. Bài đăng: ${s.title}`, ...queueLines(e), `- Loại góp ý: ${k.label}`, `- Việc cần làm: ${doesOf(e, k, studio)}`];
   if (e.text) lines.push(`- Góp ý của chủ: ${e.text}`);
   lines.push(`- Kênh: ${s.channel}`, `- Route: ${s.routeId}`, `- Trạng thái: ${s.state || 'không rõ'} · duyệt: ${s.approval || 'không rõ'}`,
     `- Giờ đăng: ${s.when ? `${s.when} (giờ VN ${s.whenVn})` : 'chưa có'}`, `- Bản: ${[s.variant, s.mode].filter(Boolean).join(' · ') || 'không rõ'}`);
   if (s.url) lines.push(`- Link bài đã đăng: ${s.url}`);
   lines.push(`- Khóa video trong PH (production key): ${s.postKey}`);
   if (s.folder) lines.push(`- Thư mục video: ${s.folder}`);
+  if (!studio) {
+    const start = localPostStart(e.kind, s);
+    if (start) lines.push(`- Bắt đầu từ: ${start}`);
+    return lines.join('\n');
+  }
   const folder = s.folder || '<thư mục video>', route = s.routeId || '<route>';
   if (e.kind === 'move' || e.kind === 'time') lines.push(`- Bắt đầu từ: \`npm run publish:reschedule -- ${folder} --post ${route} --at <giờ mới, ISO +07:00>\` (chạy thử trước, thêm \`--live\` sau khi kết quả đọc đúng); luật đăng bài ở \`shared/publishing/posting-rules.json\`. Sau khi đổi, đọc lại lịch trên Buffer.`);
   else if (e.kind === 'approve') lines.push(`- Bắt đầu từ: \`npm run publish:approve -- ${folder} --post ${route}\` (chỉ bài này, không dùng \`--all\`).`);
   else if (e.kind === 'status') lines.push(`- Bắt đầu từ: kiểm bài thật trên kênh, rồi \`npm run publish:mark-posted -- ${folder} --post ${route} --url <link bài>\`. \`npm run publish:check-manual\` (không \`--write\`) chỉ để xem danh sách bài đăng tay tới hạn; nó quét cả studio.`);
   return lines.join('\n');
 }
-function videoBlock(e, i) {
+function videoBlock(e, i, studio) {
   const s = e.subject, k = kindOf('video', e.kind);
-  const lines = [`## ${i}. Video: ${s.title}`, ...queueLines(e), `- Loại góp ý: ${k.label}`, `- Việc cần làm: ${k.does}`];
+  const lines = [`## ${i}. Video: ${s.title}`, ...queueLines(e), `- Loại góp ý: ${k.label}`, `- Việc cần làm: ${doesOf(e, k, studio)}`];
   if (e.text) lines.push(`- Góp ý của chủ: ${e.text}`);
   lines.push(`- Thư mục: ${s.ownerPath}`, `- Giai đoạn: ${s.stage || 'không rõ'}`, `- Series: ${s.series || 'không có'}${s.episode !== null && s.episode !== undefined ? ` · tập ${s.episode}` : ''}`,
     `- Khóa production: ${s.productionKey}`);
+  if (!studio) {
+    const verify = `\`node ph.mjs verify --production ${s.ownerPath}\``;
+    if (e.kind === 'fix') lines.push(`- Bắt đầu từ: ${verify}, rồi sửa theo góp ý.`);
+    else if (e.kind === 'approve') lines.push(`- Phạm vi: chủ duyệt bản video này, chưa phải duyệt từng bài đăng. Xem việc đang chờ bằng ${verify}.`);
+    else if (e.kind === 'status') lines.push(`- Bắt đầu từ: ${verify} để xem trạng thái hiện tại, rồi sửa \`status\` trong \`${s.ownerPath}/video.json\` nếu sai.`);
+    return lines.join('\n');
+  }
   if (e.kind === 'fix') lines.push(`- Bắt đầu từ: \`node tooling/production-house/cli.mjs verify --production ${s.ownerPath}\`, rồi làm theo hướng dẫn riêng của dạng video này.`);
   else if (e.kind === 'approve') lines.push(`- Phạm vi: chủ duyệt bản video này, chưa phải duyệt từng bài đăng. Xem việc đang chờ bằng \`node tooling/production-house/cli.mjs verify --production ${s.ownerPath}\`; không chạy \`publish:approve --all\`. Cần duyệt bài đăng nào thì hỏi chủ.`);
   else if (e.kind === 'status') lines.push(`- Bắt đầu từ: \`node tooling/production-house/cli.mjs verify --production ${s.ownerPath}\` để xem trạng thái hiện tại. Bài đã đăng thì ghi bằng \`npm run publish:mark-posted -- ${s.ownerPath} --post <route> --url <link bài>\`, từng bài một.`);
@@ -181,14 +207,17 @@ function videoBlock(e, i) {
 
 /** How the AI reports back on saved notes. One owner for these words: the CLI prints them, the copied prompt carries them. */
 export const REPORT_COMMAND = 'node tooling/production-house/cli.mjs feedback';
+const LOCAL_REPORT_COMMAND = 'node ph.mjs feedback';
 /**
  * One plain-text prompt for the AI. Stable order: posts by time, then videos by title. Notes saved in the queue carry
  * their id, what changed since they were written, and the commands that report the result back to PH.
+ * `studio` = a connected studio, which has its own publishing commands; without it the text names this app's only.
  */
-export function feedbackPrompt(entries, { now = new Date() } = {}) {
+export function feedbackPrompt(entries, { now = new Date(), studio = false } = {}) {
   const posts = entries.filter(e => e.type === 'post').sort((a, b) => (a.subject.when || '9').localeCompare(b.subject.when || '9') || a.key.localeCompare(b.key));
   const videos = entries.filter(e => e.type === 'video').sort((a, b) => a.subject.title.localeCompare(b.subject.title, 'vi') || a.key.localeCompare(b.key));
-  const head = [
+  const report = studio ? REPORT_COMMAND : LOCAL_REPORT_COMMAND;
+  const head = studio ? [
     `Xử lý từng góp ý dưới đây trong repo media-forge (lấy lúc ${vnTime(now.toISOString())} giờ VN). Báo lại từng mục: đã làm gì, lệnh nào, kết quả.`,
     '',
     'Quy tắc:',
@@ -196,13 +225,23 @@ export function feedbackPrompt(entries, { now = new Date() } = {}) {
     '- "Duyệt được" trong góp ý chính là sự đồng ý của chủ, chỉ cho đúng mục đó.',
     '- Sau mọi thay đổi lịch, đọc lại Buffer để chắc lịch đúng.',
     '- Việc nào chưa rõ hoặc cần quyết định của chủ: dừng mục đó và hỏi.',
+  ] : [
+    `Xử lý từng góp ý dưới đây trong Production House trên máy này (lấy lúc ${vnTime(now.toISOString())} giờ VN). Chạy lệnh từ thư mục ứng dụng. Đường dẫn \`projects/…\` tính từ thư mục dữ liệu, xem dòng \`data\` của \`node ph.mjs doctor --check\`. Báo lại từng mục: đã làm gì, lệnh nào, kết quả.`,
+    '',
+    'Quy tắc:',
+    '- Không đăng bài, không duyệt thay chủ, không gửi lịch lên kênh, không tốn tiền. Chỉ sửa giờ trong tệp kế hoạch khi góp ý yêu cầu.',
+    '- Kế hoạch đăng của video là một tệp riêng, tách với bài trong Quản lý kênh. Không tạo bản nháp trùng ở đó.',
+    '- "Duyệt được" trong góp ý là sự đồng ý của chủ cho đúng mục đó, không phải lệnh đăng.',
+    '- Sau mọi thay đổi, đọc lại tệp vừa sửa.',
+    '- Việc nào chưa rõ hoặc cần quyết định của chủ: dừng mục đó và hỏi.',
   ];
   const saved = entries.some(e => e.id);
   if (saved) head.push(
     '- Góp ý được lưu từ trước, có thể đã cũ. Mục ghi "DỪNG" thì không làm.',
-    `- Xong mục nào, báo lại mục đó: \`${REPORT_COMMAND} --done <mã> --note "<đã làm gì, kết quả>"\`. Cần chủ quyết: \`${REPORT_COMMAND} --ask <mã> --note "<câu hỏi>"\`.`,
-    '- Báo `--done` không tự làm việc gì: với "Duyệt được" phải chạy lệnh duyệt trước rồi mới báo.',
+    `- Xong mục nào, báo lại mục đó: \`${report} --done <mã> --note "<đã làm gì, kết quả>"\`. Cần chủ quyết: \`${report} --ask <mã> --note "<câu hỏi>"\`.`,
+    studio ? '- Báo `--done` không tự làm việc gì: với "Duyệt được" phải chạy lệnh duyệt trước rồi mới báo.'
+      : '- Báo `--done` không tự làm việc gì. Bài đăng "Duyệt được" còn chờ chủ lập lịch: báo bằng `--ask`.',
   );
-  const blocks = [...posts, ...videos].map((e, i) => (e.type === 'post' ? postBlock(e, i + 1) : videoBlock(e, i + 1)));
+  const blocks = [...posts, ...videos].map((e, i) => (e.type === 'post' ? postBlock(e, i + 1, studio) : videoBlock(e, i + 1, studio)));
   return `${[...head, '', ...blocks.flatMap(b => [b, ''])].join('\n').trimEnd()}\n`;
 }

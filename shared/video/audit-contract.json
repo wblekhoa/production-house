@@ -9,6 +9,60 @@
     "shotPlan": "absolute path of video.json.shotPlan"
   },
   "recipes": {
+    "short-film": {
+      "title": "Phim ngắn",
+      "description": "Declared by a new draft. It checks what the draft declares and needs a render, never a voice, cast or style the maker did not plan.",
+      "criteria": [
+        {
+          "id": "script-quality",
+          "stage": "Kịch bản",
+          "title": "Declared script passes the script quality gate",
+          "evaluator": "deterministic",
+          "hard": true,
+          "critical": true,
+          "applicableWhen": { "passport": "script" },
+          "gate": { "command": ["node", "tooling/script-quality/audit.mjs", "{script}", "--format", "json", "--fail-on", "error"], "pass": { "exitCode": 0 }, "timeoutMs": 60000 }
+        },
+        {
+          "id": "voice-recorded",
+          "stage": "Voice",
+          "title": "Voice take exists; timing authority is no longer an estimate",
+          "evaluator": "passport",
+          "hard": true,
+          "critical": true,
+          "check": { "field": "voiceStatus", "equals": ["recorded", "processed", "approved", "locked"] },
+          "applicableWhen": { "passport": "voiceStatus" }
+        },
+        {
+          "id": "candidate-render",
+          "stage": "Dựng & phụ đề",
+          "title": "A candidate render is declared",
+          "evaluator": "passport",
+          "hard": true,
+          "critical": true,
+          "check": { "field": "candidate", "present": true }
+        },
+        {
+          "id": "video-qa",
+          "stage": "QA & bàn giao",
+          "title": "Candidate passes video QA for its render profile",
+          "evaluator": "deterministic",
+          "hard": true,
+          "critical": true,
+          "applicableWhen": { "passport": "candidate" },
+          "gate": { "command": ["node", "tooling/video/qa.mjs", "{ownerDir}", "--variant", "primary", "--profile", "{renderProfile}", "--mode", "candidate", "--json"], "pass": { "exitCode": 0 }, "timeoutMs": 300000 }
+        },
+        {
+          "id": "declared-audits-reproducible",
+          "stage": "QA & bàn giao",
+          "title": "Audits declared as prose in video.json.qa are re-run by a gate, not trusted as text",
+          "evaluator": "passport",
+          "hard": false,
+          "critical": false,
+          "check": { "field": "qa", "declaredAudits": true }
+        }
+      ]
+    },
     "product-tutorial": {
       "title": "Product walkthrough",
       "description": "An optional product-experience walkthrough selected by audience goal, not a mandatory tutorial format. Historical recipe ID retained for existing plans and receipts.",

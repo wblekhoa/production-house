@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { APP, toolRoot } from '../../../workspace.mjs';
 import crypto from 'node:crypto';
 import { resolveContained, ContainmentError } from '../lib/paths.mjs';
 import { hashCanonicalHex } from '../lib/hash.mjs';
@@ -15,6 +16,8 @@ const hex = /^[a-f0-9]{64}$/;
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 const types = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.mp4': 'video/mp4', '.webm': 'video/webm', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.md': 'text/plain', '.txt': 'text/plain', '.json': 'application/json', '.srt': 'text/plain', '.vtt': 'text/plain', '.html': 'text/plain' };
 const recipes = {
+  // What `new` declares. It assumes no voice, cast or product, so nothing is asked for that the maker did not plan.
+  'short-film': { title: 'Phim ngắn', stages: ['Kịch bản', 'Voice', 'Dựng & phụ đề', 'QA & bàn giao'] },
   'character-narrative': { title: 'Câu chuyện & nhân vật', stages: ['Kịch bản', 'Thế giới & nhân vật', 'Reference & style', 'Phân cảnh', 'Voice', 'Dựng & phụ đề', 'QA & bàn giao'] },
   'theory-explainer': { title: 'Giải thích lý thuyết', stages: ['Kịch bản', 'Minh họa & reference', 'Phân cảnh', 'Voice', 'Dựng & phụ đề', 'QA & bàn giao'] },
   // Keep the historical key for existing receipts; the user-facing form is product walkthrough.
@@ -22,7 +25,7 @@ const recipes = {
   documentary: { title: 'Tư liệu & phỏng vấn', stages: ['Nghiên cứu & nguồn', 'Kịch bản', 'Footage', 'Voice', 'Dựng & phụ đề', 'QA & bàn giao'] },
   'social-variant': { title: 'Biến thể & mạng xã hội', stages: ['Nguồn & thông điệp', 'Biến thể', 'Voice', 'Dựng & phụ đề', 'QA & bàn giao'] },
 };
-export const capabilities = [
+const capabilities = [
   { id: 'review', title: 'Review & feedback', source: 'tooling/production-house/workspace/model.mjs', mode: 'integrated' },
   { id: 'context', title: 'Gói ngữ cảnh cho AI', source: 'tooling/production-house/workspace/model.mjs', mode: 'handoff-only' },
   { id: 'continuity', title: 'Nhân vật & continuity', source: 'tooling/video/continuity-audit.mjs', mode: 'external-tooling' },
@@ -34,6 +37,8 @@ export const capabilities = [
   { id: 'qa', title: 'QA & input hash', source: 'tooling/video/qa.mjs', mode: 'external-tooling' },
   { id: 'orchestration', title: 'Orchestration', source: 'tooling/video/orchestration/route.mjs', mode: 'fixture-only' },
 ];
+/** Only the tools that are there: this app's own, and those of a connected studio. */
+const installedTools = root => capabilities.filter(({ source }) => [toolRoot(root), APP].some(base => fs.existsSync(path.join(base, source))));
 
 function fail(message, status = 409) { const e = new Error(message); e.status = status; throw e; }
 // "Not made yet" and "refused for safety" are different facts about a declared path, and a reviewer
@@ -414,7 +419,7 @@ export function buildWorkspace({ workspaceRoot, production }) {
   const recipe = chooseRecipe(passport, !!manifest);
   const sourceInputs = [...inputs].sort(([a], [b]) => a.localeCompare(b)).map(([file, sha256]) => ({ path: file, sha256 }));
   return { schemaVersion: 1, authoritative: false, canonPromotion: 'forbidden', production, recipe, recipeOptions: Object.entries(recipes).map(([id, data]) => ({ id, ...data })),
-    items, edges, findings, candidateSets, legacyReceipts, inputHash: hashCanonicalHex(sourceInputs), sourceInputs, capabilities,
+    items, edges, findings, candidateSets, legacyReceipts, inputHash: hashCanonicalHex(sourceInputs), sourceInputs, capabilities: installedTools(workspaceRoot),
     // Read-only projection of the publish plan; deliberately outside sourceInputs and inputHash.
     publishing: readPublishing({ ownerRoot }),
     constraints: { status: passport.status ?? 'unknown', contentType: typeof passport.contentType === 'string' ? passport.contentType.slice(0, 80) : null, voiceStatus: passport.voiceStatus ?? 'not-declared', voiceWorkflow: passport.voiceWorkflow ?? null,

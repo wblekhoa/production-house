@@ -129,7 +129,7 @@ export function projectAuditState({ recipe, eventStore }) {
     authoritative: false, complete, recipe: recipe.id, scope: { type: 'production', stage: null },
     latest: receiptRef(latest), status: latest?.audit.status ?? null, nextBest: latest?.audit.nextBest ?? null,
     gaps: latest?.audit.gaps ?? [], stageAudits, stageRows,
-    ...(!latest ? { note: complete ? 'Chưa verify toàn production ở revision này; chạy production-house verify không kèm --stage.'
+    ...(!latest ? { note: complete ? 'Chưa verify toàn production ở revision này; chạy node ph.mjs verify không kèm --stage.'
       : 'Lịch sử feedback chưa đầy đủ; không thể xác nhận audit hiện hành.' } : {}),
   };
 }

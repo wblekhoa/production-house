@@ -319,6 +319,8 @@ export function searchKnowledge(data, query = '', need = '', kind = '', tag = ''
     return tokens.every(t => words.some(w => w.startsWith(t)));
   });
 }
+/** Before the prompt file is read, only a technique kept in full is known to have one; an entry of the source index is not. */
+export const promptReady = (it, indexed) => !!it.sample || !!it.promptIndex || !!it.promptText || (!indexed && it.kind === 'technique' && !it.sourceOnly);
 /** The command an AI runs for the same view. */
 export function aiCommand(query, need, kind, tag = '') {
   // kind may be one store or a comma list (a scoped library page), as find.mjs --kind accepts
@@ -499,11 +501,11 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
     let allFams = false; const moreFams = button('', () => { allFams = !allFams; update(); }, 'knowledge-filter-more'); famGroup.fs.append(moreFams);
     const availability = [];
     if (data.items.some(i => i.sample)) availability.push(['sample','Phim đã dựng']);
-    if (data.items.some(i => i.kind === 'technique' || i.sample || i.promptText)) availability.push(['prompt','Có prompt mẫu']);
+    if (data.items.some(i => promptReady(i, false))) availability.push(['prompt','Có prompt mẫu']);
     if (scope === 'styles') availability.push(['art','Nghiên cứu hình'],['other','Phong cách khác']);
     const readySel = new Set(ids('ready').filter(id => availability.some(([v]) => v === id)));
     const readyGroup = checkGroup('Tài nguyên',availability,readySel);
-    const readyFor = (it,id) => id === 'sample' ? !!it.sample : id === 'prompt' ? !!it.sample || !!it.promptIndex || !!it.promptText
+    const readyFor = (it,id) => id === 'sample' ? !!it.sample : id === 'prompt' ? promptReady(it, true)
       : id === 'art' ? it.kind === 'art' : !it.sample && it.kind !== 'art';
     const traits = new Map(data.items.map(it => [it, scope==='styles'?styleTraits(it):new Set()]));
     const sources = new Map();
@@ -816,7 +818,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
         }
       }
       readyGroup.clear.hidden = !readySel.size;
-      for (const r of readyGroup.rows) r.n.textContent = String(base.filter(i => inFacets(i,'ready') && (readyFor(i,r.id) || (r.id === 'prompt' && !indexed && i.kind === 'technique'))).length);
+      for (const r of readyGroup.rows) r.n.textContent = String(base.filter(i => inFacets(i,'ready') && (r.id === 'prompt' ? promptReady(i,indexed) : readyFor(i,r.id))).length);
       let famShown = 0, famHidden = 0;
       for (const r of famGroup.rows) {
         const n = base.filter(i => i.family === r.id && inFacets(i, 'family')).length; r.n.textContent = String(n);
@@ -1069,7 +1071,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
         const d = el('details', undefined, 'knowledge-fold'); d.open = true; d.append(el('summary', 'Prompt cho AI (EditAtlas, tiếng Anh)'));
         const pre = el('pre', 'Đang đọc prompt…', 'knowledge-card-text'); d.append(pre); a.append(d);
         if (it.extra) a.append(el('p', it.extra, 'knowledge-meta'));
-        promptOf(it.id).then(t => { pre.textContent = t ? (t.parameters?.length ? `Fill in: ${t.parameters.join(', ')}\n\n` : '') + t.prompt : 'Chưa đọc được prompt; chạy node tooling/video/editatlas.mjs get ' + it.id;
+        promptOf(it.id).then(t => { pre.textContent = t ? (t.parameters?.length ? `Fill in: ${t.parameters.join(', ')}\n\n` : '') + t.prompt : 'Chưa đọc được prompt. Tải lại trang để thử lại.';
           if (t) {
             const status = el('span','','muted'); status.setAttribute('role','status');
             d.append(button('Sao chép prompt', () => copyText(pre.textContent, m => {status.textContent = m;})),status);

@@ -103,7 +103,7 @@ export function createShowcaseLibrary({ root, sidebar = null, headerControls = n
     } catch {
       if (request !== generation) return;
       data = null; root.setAttribute('aria-busy', 'false');
-      root.replaceChildren(el('p', 'Chưa tải được thư viện showcase hợp lệ (kiểm bằng `node tooling/showcase/library.mjs audit`). Nội dung cũ không được hiển thị.', 'empty'), button('Thử tải lại', () => show(params)));
+      root.replaceChildren(el('p', 'Chưa tải được thư viện showcase hợp lệ (shared/showcase/library.json). Nội dung cũ không được hiển thị.', 'empty'), button('Thử tải lại', () => show(params)));
     }
   }
   function thumb(r, cls) {

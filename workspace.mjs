@@ -102,6 +102,11 @@ export function commandFor(root,argv) {
   if (!/^tooling\/[a-z0-9/-]+\.mjs$/i.test(argv[1])) throw Error('Unsupported command in local workspace.');
   return [process.execPath,path.join(APP,argv[1]),...argv.slice(2)];
 }
+// The recipe a new draft declares, when the audit contract in use can check it. A studio keeps its own contract.
+function draftRecipe(root) {
+  try { return json(path.join(toolRoot(root),'shared/video/audit-contract.json')).recipes['short-film'] ? {productionRecipe:'short-film'} : {}; }
+  catch { return {}; }
+}
 export function createDraft(root,slug,title) {
   if (!/^[a-z][a-z0-9-]{1,62}$/.test(slug)||!title?.trim() || title.length>180) throw Error('new <slug> <title> e.g. new morning "Morning coffee"');
   const parent=path.join(root,'projects','local');
@@ -114,6 +119,6 @@ export function createDraft(root,slug,title) {
   for (const part of ['source','output','footage']) fs.mkdirSync(path.join(dir,part));
   const put=(p,v)=>fs.writeFileSync(path.join(dir,p),JSON.stringify(v,null,2)+'\n',{flag:'wx'});
   put('source/brief.json',{idea:title,durationSeconds:35,format:'9:16',mix:[]});
-  put('video.json',{schemaVersion:2,slug,title,engine:'external',status:'draft',format:{w:1080,h:1920,fps:30,ratio:'9:16'},briefRef:'source/brief.json'});
+  put('video.json',{schemaVersion:2,slug,title,engine:'external',status:'draft',...draftRecipe(root),format:{w:1080,h:1920,fps:30,ratio:'9:16'},briefRef:'source/brief.json'});
   return {dir,brief:path.join(dir,'source/brief.json')};
 }

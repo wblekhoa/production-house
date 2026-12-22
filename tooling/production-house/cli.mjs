@@ -25,19 +25,19 @@ import { readQueue, saveAgentOutcome, queueRoot, QUEUE_FILE } from './workspace/
 import { feedbackPrompt } from './projector/feedback-basket.mjs';
 
 const helpText = `Usage:
-  production-house audit [--root <path>] [--write-read-manifest <path>] [--json] [--strict]
-  production-house migrate plan --production <id|all> [--root <path>] [--write <path>] [--json]
-  production-house serve [--root <path>] [--host 127.0.0.1] [--port <0..65535>]
-  production-house list    [--summary | --production <ownerPath|id|slug> [--kind <kind>]] [--root <path>] [--compact]
-  production-house verify  --production <ownerPath|id|slug> [--stage <stage>] [--dry-run] [--root <path>] [--compact]
-  production-house context --production <ownerPath|id|slug> --item <path|id>
-                          [--event <uuid>] [--objective <text>] [--root <path>] [--compact]
-  production-house propose --production <ownerPath|id|slug> --item <path|id> --note <text>
-                          [--mentions <path,path>] [--responds-to <eventId>] [--root <path>] [--compact]
-  production-house run     --production <ownerPath|id|slug> (--action <id> | --next) [--resume] [--dry-run] [--force] [--root <path>] [--compact]
-  production-house runs    --production <ownerPath|id|slug> [--release-lock <runId>] [--root <path>] [--compact]
-  production-house cancel  --production <ownerPath|id|slug> --run <runId> [--note <text>] [--root <path>] [--compact]
-  production-house feedback [--done <id> | --ask <id>] [--note <text>] [--root <path>] [--json]
+  node ph.mjs audit [--root <path>] [--write-read-manifest <path>] [--json] [--strict]
+  node ph.mjs migrate plan --production <id|all> [--root <path>] [--write <path>] [--json]
+  node ph.mjs serve [--root <path>] [--host 127.0.0.1] [--port <0..65535>]
+  node ph.mjs list    [--summary | --production <ownerPath|id|slug> [--kind <kind>]] [--root <path>] [--compact]
+  node ph.mjs verify  --production <ownerPath|id|slug> [--stage <stage>] [--dry-run] [--root <path>] [--compact]
+  node ph.mjs context --production <ownerPath|id|slug> --item <path|id>
+                     [--event <uuid>] [--objective <text>] [--root <path>] [--compact]
+  node ph.mjs propose --production <ownerPath|id|slug> --item <path|id> --note <text>
+                     [--mentions <path,path>] [--responds-to <eventId>] [--root <path>] [--compact]
+  node ph.mjs run     --production <ownerPath|id|slug> (--action <id> | --next) [--resume] [--dry-run] [--force] [--root <path>] [--compact]
+  node ph.mjs runs    --production <ownerPath|id|slug> [--release-lock <runId>] [--root <path>] [--compact]
+  node ph.mjs cancel  --production <ownerPath|id|slug> --run <runId> [--note <text>] [--root <path>] [--compact]
+  node ph.mjs feedback [--done <id> | --ask <id>] [--note <text>] [--root <path>] [--json]
 
 verify runs the audit contract (shared/video/audit-contract.json) for the
 production's recipe: deterministic gates, passport checks and workspace checks,
@@ -201,7 +201,7 @@ export function parseCliArguments(argv) {
   const command = argv.length === 0 ? "(missing)" : argv.join(" ");
   throw new CliArgumentError(
     "CLI_COMMAND_UNSUPPORTED",
-    `Unsupported command: ${command}. Use --help for the Wave 0-1 read-only commands.`,
+    `Unsupported command: ${command}. Use --help for the available commands.`,
   );
 }
 
@@ -356,7 +356,7 @@ export async function runCli({
       if (parsed.flags.json) { stdout.write(`${JSON.stringify({ root: queueAt, ...queue })}\n`); return 0; }
       const open = queue.notes.filter(n => n.state === "open");
       stdout.write(`# Hàng đợi góp ý: ${path.join(queueAt, queue.file)}\n# ${queue.counts.open} chờ AI · ${queue.counts["needs-owner"]} chờ chủ trả lời · ${queue.counts.handled} đã xử lý${queue.rejected ? ` · ${queue.rejected} dòng không đọc được` : ""}\n\n`);
-      stdout.write(open.length ? feedbackPrompt(open) : "Không có góp ý nào chờ AI.\n");
+      stdout.write(open.length ? feedbackPrompt(open, { studio: trusted(root) }) : "Không có góp ý nào chờ AI.\n");
       return 0;
     }
 
@@ -402,7 +402,7 @@ export async function runCli({
         throw new CliArgumentError(
           "CLI_CONTEXT_PRODUCTION_UNRESOLVED",
           productions.length === 0
-            ? `No production matches ${selector}. Use an exact owner path, production id or slug from production-house list.`
+            ? `No production matches ${selector}. Use an exact owner path, production id or slug from node ph.mjs list --summary.`
             : `${selector} matches ${productions.length} productions; use the exact owner path.`,
         );
       }

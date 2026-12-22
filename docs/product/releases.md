@@ -12,6 +12,11 @@ export: []
 
 # Lịch sử phiên bản
 
+## 2026-12-22 · Lần đầu dùng đúng hơn
+
+- PH-UI-001 · [Gợi ý phong cách](ux/workspace.md) khớp theo cụm từ và nói rõ khi chưa có thẻ phù hợp. Prompt góp ý và hướng dẫn chỉ nêu lệnh có trong ứng dụng. Số ở Có prompt mẫu đúng ngay từ đầu.
+- PH-DATA-001 · Dự án mới là Phim ngắn, không bị chặn vì giọng đọc chưa khai. Danh sách công cụ chỉ gồm công cụ có thật. [Máy chủ cục bộ](logic/workspace.md) từ chối tên miền lạ ở mọi tuyến.
+
 ## 2026-12-22 · Ảnh bìa phỏng vấn
 
 PH-UI-001 · Live Testimonial và công thức clip dùng chung ảnh minh họa ngoại tuyến. Thẻ tên và phụ đề mẫu co giãn theo khung hình. Các thẻ này không lấy khung hình từ video của người dùng.

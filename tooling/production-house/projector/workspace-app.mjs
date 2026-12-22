@@ -27,6 +27,8 @@ let catalogStatus = '';
 let catalogView = null;
 // Feedback basket (MF-PUB-045): set once its two modules have loaded, see the lazy import near the end of this file.
 let feedbackBasket = null, feedbackLogic = null;
+// Set by the server: a connected studio has tools and commands that local data does not.
+const connectedStudio = document.documentElement.dataset.studio === 'connected';
 const catalogSelected = {}, catalogGroups = {};
 const viewNames = { overview: 'Tổng quan', work: 'Bàn làm việc', feedback: 'Trao đổi & cần xử lý', workflow: 'Quy trình & kiểm tra' };
 let auditState = null, decisionInbox = null;
@@ -1424,13 +1426,13 @@ async function loadRuns(section, stageDetails) {
   // The poll rewrites only this body; the card head (title, hint) is built once by renderWorkflow.
   const idle = !projection.active.length && !projection.recent.length && !projection.needsPerson;
   // nothing ever ran: one visual empty state instead of a grey badge and an empty disclosure (owner 2026-10-15)
-  section.replaceChildren(idle ? emptyState('Chưa có lần chạy nào', 'Khi AI chạy production-house run, tiến độ, việc cần bạn và biên nhận hiện ở đây.', 'runs')
+  section.replaceChildren(idle ? emptyState('Chưa có lần chạy nào', 'Khi AI chạy node ph.mjs run, tiến độ, việc cần bạn và biên nhận hiện ở đây.', 'runs')
     : badge(projection.active.length ? `${projection.active.length} lần đang chạy` : 'Không có lần nào đang chạy', projection.active.length ? 'active' : ''));
   if (projection.needsPerson) renderInterventions(section, projection, reload);
   for (const run of projection.active) {
     const row = node('div', undefined, 'run-row'); row.append(node('strong', run.actionId), badge(runStatusLabels.running, 'active'), node('p', run.progress || 'Chưa có dòng log.', 'source-path')); section.append(row);
   }
-  if (projection.writerLock && !projection.writerLock.alive) section.append(node('p', `Khóa ghi của run ${projection.writerLock.runId ?? '?'} còn nhưng tiến trình đã mất. Gỡ bằng tay: production-house runs --release-lock <runId>.`, 'note-box'));
+  if (projection.writerLock && !projection.writerLock.alive) section.append(node('p', `Khóa ghi của run ${projection.writerLock.runId ?? '?'} còn nhưng tiến trình đã mất. Gỡ bằng tay: node ph.mjs runs --production ${workspace?.production.ownerPath ?? '<video>'} --release-lock <runId>.`, 'note-box'));
   if (projection.staleSteps.length) section.append(node('p', `Biên nhận đã cũ vì nguồn đổi: ${projection.staleSteps.map(s => s.title).join(', ')}.`, 'muted'));
   const recent = node('details'); recent.append(node('summary', `${projection.recent.length} lần chạy gần nhất`));
   for (const run of projection.recent) {
@@ -1522,7 +1524,7 @@ function renderOverview() {
   // Every to-do of the video's card, in its words and order (MF-STA-004/005): where to go for each one.
   const toPosts = () => jumpTo('overview-posts'), toVideo = () => jumpTo('overview-video'), toFeedback = () => route({ view: 'feedback' });
   const postHints = { 'plan-error': 'publish/publish-plan.json không đọc được', 'send-failed': 'Mở bài để xem lỗi', stuck: 'Mở bài để xem Buffer trả lời gì',
-    'not-sent': 'Mở bài để xem giờ hẹn', 'queue-full': 'Gửi lại khi Buffer có chỗ trống', 'approve-posts': 'Xem caption bên dưới · duyệt bằng lệnh publish:approve' };
+    'not-sent': 'Mở bài để xem giờ hẹn', 'queue-full': 'Gửi lại khi Buffer có chỗ trống', 'approve-posts': connectedStudio ? 'Xem caption bên dưới · duyệt bằng lệnh publish:approve' : 'Xem caption bên dưới' };
   const otherHints = { 'watch-render': ['Xem video ở trên, rồi ghi "Duyệt được" hoặc "Cần sửa"', toVideo], question: ['Trao đổi & cần xử lý', toFeedback],
     'no-plan': ['Video đã có master nhưng chưa có publish/publish-plan.json', toPosts] };
   const proposalCount = decisionInbox?.pendingProposals?.length ?? 0;
@@ -1597,7 +1599,7 @@ function renderWorkflow() {
   const stages = stageCard.body, tools = contextCard.body;
   overview.id = 'workflow-overview'; stageCard.card.id = 'workflow-stages'; contextCard.card.id = 'workflow-context';
   renderAuditOverview(overview);
-  const runs = phCard('Lần chạy', 'AI chạy từng bước bằng `production-house run`; mỗi lần chạy để lại một biên nhận. Ở đây bạn theo dõi và chỉ can thiệp khi cần.', 'runs-overview');
+  const runs = phCard('Lần chạy', 'AI chạy từng bước bằng `node ph.mjs run`; mỗi lần chạy để lại một biên nhận. Ở đây bạn theo dõi và chỉ can thiệp khi cần.', 'runs-overview');
   runs.card.id = 'workflow-runs';
   const runsSection = runs.body; runsSection.append(node('p', 'Đang đọc trạng thái chạy…', 'muted'));
   overview.append(runs.card);
@@ -1610,7 +1612,7 @@ function renderWorkflow() {
     detail.append(heading);
     if (data?.latest) detail.append(node('p', `Căn cứ: ${data.scope?.type === 'stage' ? 'audit riêng công đoạn' : 'audit toàn production'} · ${new Date(data.latest.createdAt).toLocaleString('vi-VN')}`, 'muted'));
     for (const c of data?.criteria ?? []) renderCriterion(c, detail);
-    if (!data?.criteria?.length) detail.append(emptyState('Chưa có tiêu chí được kiểm tra', data?.coverage === 'not-applicable' ? 'Công đoạn này không áp dụng cho loại video này.' : 'Chạy production-house verify để có kết quả cho công đoạn này.', 'checks', true));
+    if (!data?.criteria?.length) detail.append(emptyState('Chưa có tiêu chí được kiểm tra', data?.coverage === 'not-applicable' ? 'Công đoạn này không áp dụng cho loại video này.' : 'Chạy node ph.mjs verify để có kết quả cho công đoạn này.', 'checks', true));
     stages.append(detail);
   }
   const compare = node('details'); compare.append(node('summary', 'Tham khảo quy trình khác'), node('p', 'Chỉ để tham khảo; không đổi loại video hay nhãn audit hiện hành.', 'muted'));
@@ -1666,7 +1668,7 @@ function renderWorkflow() {
   if (c.notes) { const notes = node('details'); notes.append(node('summary', 'Ghi chú và các quyết định từ passport'), node('p', c.notes)); constraints.append(notes); }
   if (c.holds?.length) { const holds = node('details'); holds.append(node('summary', `${c.holds.length} giới hạn và phê duyệt còn giữ lại`)); c.holds.forEach(text => holds.append(node('p', text))); constraints.append(holds); }
   if (c.productLocks || c._decisions) { const locks = node('details'); locks.append(node('summary', 'Quyết định và product locks từ nguồn'), node('pre', JSON.stringify({ productLocks: c.productLocks, decisions: c._decisions }, null, 2), 'source-path')); constraints.append(locks); }
-  const toolList = node('details'); toolList.append(node('summary', 'Công cụ & module'), node('p', 'Các bước chạy bằng `production-house run` theo shared/video/action-registry.json; trạng thái ở mục Lần chạy. Không thay engine hiện có.', 'muted')); tools.append(toolList);
+  const toolList = node('details'); toolList.append(node('summary', 'Công cụ & module'), node('p', 'Các bước chạy bằng `node ph.mjs run` theo shared/video/action-registry.json; trạng thái ở mục Lần chạy. Không thay engine hiện có.', 'muted')); tools.append(toolList);
   const modes = { integrated: 'Đã nối vào PH', 'handoff-only': 'Xuất handoff', 'external-tooling': 'Tooling hiện có', 'fixture-only': 'Fixture / chưa production' };
   for (const tool of workspace.capabilities) { const row = node('div', undefined, 'capability'); row.append(node('h3', tool.title), node('span', modes[tool.mode], 'status-label'), node('p', tool.source, 'source-path')); toolList.append(row); }
   const problems = node('details'); problems.append(node('summary', `${workspace.findings.length} nguồn cần kiểm tra · ${workspace.production.findings.length} cảnh báo passport`));
@@ -1687,7 +1689,7 @@ const techniqueLibrary = createTechniqueLibrary({ root: $('technique-library-vie
 const styleLibrary = createStyleLibrary({ root: $('style-library-view'), sidebar: $('style-sidebar'), headerControls: $('library-header-controls'), document, onNavigate: hash => { location.hash = hash; } });
 const referenceLibrary = createReferenceLibrary({ root: $('reference-library-view'), sidebar: $('reference-sidebar'), headerControls: $('library-header-controls'), document, onNavigate: hash => { location.hash = hash; } });
 const knowledgeLibrary = createKnowledgeLibrary({ root: $('knowledge-library-view'), sidebar: $('knowledge-sidebar'), headerControls: $('library-header-controls'), document, videos: () => catalog.map(p => ({ key: p.key, title: p.title || p.slug || p.ownerPath, group: catalogValue(p, 'project') === '__undeclared__' ? 'Chưa khai báo' : catalogValue(p, 'project') })), saveLink: async url => { const session = await api('/__production-house/workspace-session'); return api('/__production-house/reference-link', { method: 'POST', headers: { 'content-type': 'application/json', 'x-ph-review-token': session.token }, body: JSON.stringify({ url }) }); }, onNavigate: hash => { location.hash = hash; } });
-const soundLibrary = createSoundLibrary({ root: $('sound-library-view'), sidebar: $('sound-sidebar'), headerControls: $('library-header-controls'), document });
+const soundLibrary = createSoundLibrary({ root: $('sound-library-view'), sidebar: $('sound-sidebar'), headerControls: $('library-header-controls'), document, studio: connectedStudio });
 const styleRegistryLibrary = createStyleRegistryLibrary({ root: $('style-registry-view'), headerControls: $('library-header-controls'), document });
 const showcaseLibrary = createShowcaseLibrary({ root: $('showcase-library-view'), sidebar: $('showcase-sidebar'), headerControls: $('library-header-controls'), document, onNavigate: hash => { location.hash = hash; } });
 // rail: one button per library group (opens its first tab); owner 2026-11-10 dropped the rail search box
@@ -1715,7 +1717,7 @@ Promise.all([import('./feedback-basket.mjs'), import('./feedback-basket-ui.mjs')
       return api('/__production-house/feedback-queue', { method: 'POST', headers: { 'content-type': 'application/json', 'x-ph-review-token': session.token }, body: JSON.stringify(body) });
     },
   };
-  feedbackLogic = logic; feedbackBasket = ui.createFeedbackBasket({ document, storage: store, queue });
+  feedbackLogic = logic; feedbackBasket = ui.createFeedbackBasket({ document, storage: store, queue, studio: connectedStudio });
   document.body.append(feedbackBasket.bar);
   if (catalogView) renderCatalog(); // before the catalog answers, its own load draws the cards
   if (workspace && view === 'overview') renderOverview();

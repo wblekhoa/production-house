@@ -28,7 +28,7 @@ export const LIBRARY_GROUPS = [
     aliases: [{ library: 'references' }, { library: 'knowledge', scope: 'online' }] },
   { id: 'styles', label: 'Phong cách', status: 'Chọn look cho video · style hệ thống, style vẽ thử nghiệm và style làm bằng code trong một danh sách.', route: { library: 'knowledge', scope: 'styles' },
     aliases: [{ library: 'styles' }, { library: 'style-registry' }, { library: 'knowledge', scope: 'film-styles' }] },
-  { id: 'showcase', label: 'Showcase', status: 'Cách trình bày giao diện sản phẩm thành ảnh và video · cùng dữ liệu AI đọc bằng node tooling/showcase/library.mjs.', route: { library: 'showcase' }, aliases: [] },
+  { id: 'showcase', label: 'Showcase', status: 'Cách trình bày giao diện sản phẩm thành ảnh và video.', route: { library: 'showcase' }, aliases: [] },
   { id: 'sound', label: 'Âm thanh', status: 'Nhạc nền và hiệu ứng âm thanh (SFX) · nghe thử bản có giấy phép; bài có bản quyền chỉ gắn trong app khi đăng.', route: { library: 'sound' }, aliases: [] },
   { id: 'craft', label: 'Kỹ thuật', status: 'Cách làm theo việc: chuyển cảnh, camera, chữ, đồ họa, hiệu ứng, màu, âm thanh, nhịp dựng, cảnh quay, công thức, xuất bản.', route: { library: 'knowledge', scope: 'craft' },
     aliases: [{ library: 'techniques' }, { library: 'knowledge', scope: 'moves' }, { library: 'knowledge', scope: 'recipes' }] },

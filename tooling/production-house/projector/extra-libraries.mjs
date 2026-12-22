@@ -168,7 +168,7 @@ function makeView({ root, sidebar = null, headerControls, document, fetcher, end
   return { show, dispose };
 }
 
-export function createSoundLibrary({ root, sidebar = null, headerControls = null, document, fetcher = fetch }) {
+export function createSoundLibrary({ root, sidebar = null, headerControls = null, document, fetcher = fetch, studio = false }) {
   const win = document.defaultView;
   return makeView({ root, sidebar, headerControls, document, fetcher, endpoint: musicBedsEndpoint, validate: validateMusicBeds,
     extra: [{ key: 'sfx', endpoint: sfxEndpoint, validate: validateSfx }, { key: 'library', endpoint: sfxLibraryEndpoint, validate: validateSfxLibrary }],
@@ -320,7 +320,7 @@ export function createSoundLibrary({ root, sidebar = null, headerControls = null
         const rest = sounds.filter(s => !s.events.length && hit(s));
         if (rest.length) group('SFX · Chưa xếp theo chuyển động', rest.map(soundCard), 'Có nguồn và giấy phép, chưa nằm trong bảng chọn âm của SOURCES.md.');
         sfxFound = sounds.filter(s => hit(s) || inJob(s) && s.events.some(id => { const e = sfx.events.find(x => x.id === id); return e && matches(query, [e.title, e.place]); })).length;
-        if(sounds.length) results.append(el('p', `Đang hiện ${sounds.length} SFX có nguồn. Cả kho (kèm các gói CC0, lọc theo loại, độ dài, giấy phép) cần chỉ mục máy này: chạy npm run sfx:index rồi tải lại trang.`, 'muted'));
+        if(sounds.length) results.append(el('p', `Đang hiện ${sounds.length} SFX có nguồn.${studio ? ' Cả kho (kèm các gói CC0, lọc theo loại, độ dài, giấy phép) cần chỉ mục máy này: chạy npm run sfx:index rồi tải lại trang.' : ''}`, 'muted'));
       } else results.append(el('p', 'Chưa tải được danh sách SFX (shared/video/sfx.json).', 'muted'));
       if (!data.beds.length && !sfxTotal && !rows.length && !sfx?.sounds?.length) {
         results.append(el('p','Chưa có nhạc nền hoặc hiệu ứng âm thanh trong kho này.','empty'));
