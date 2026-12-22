@@ -541,7 +541,7 @@ dialog::backdrop { background: var(--surface-overlay-popup-overlay-neutral); }
   .rail-footer { display: none; }
   #project-nav { padding: var(--spacing-4); }
   .subsection-label { margin-bottom: var(--spacing-2); }
-  .rail:has(> :is(.technique-sidebar, .catalog-sidebar):not([hidden], :empty)) > .rail-filters-toggle { display: flex; align-items: center; gap: var(--spacing-2); width: 100%; min-height: 48px; padding: var(--spacing-2) var(--spacing-4); padding-inline-start: calc(var(--spacing-4) + var(--spacing-3)); border: 0; background: none; color: var(--ink); font: inherit; font-weight: 500; text-align: left; cursor: pointer; }
+  .rail:has(> .technique-sidebar:not([hidden]) > * > :not([hidden]), > .catalog-sidebar:not([hidden])) > .rail-filters-toggle { display: flex; align-items: center; gap: var(--spacing-2); width: 100%; min-height: 48px; padding: var(--spacing-2) var(--spacing-4); padding-inline-start: calc(var(--spacing-4) + var(--spacing-3)); border: 0; background: none; color: var(--ink); font: inherit; font-weight: 500; text-align: left; cursor: pointer; }
   .rail-filters-toggle::after { content: ''; width: 16px; height: 16px; margin-inline-start: auto; margin-inline-end: var(--spacing-3); background: var(--muted); -webkit-mask: url(/production-house/ui-icons/chevron-right.svg) center / contain no-repeat; mask: url(/production-house/ui-icons/chevron-right.svg) center / contain no-repeat; }
   .rail-filters-toggle[aria-expanded="true"]::after { rotate: 90deg; }
   .rail-filters-toggle:focus-visible { outline: var(--focus-ring-width-md, 3px) solid var(--focus-ring-color, var(--focus)); outline-offset: -3px; }

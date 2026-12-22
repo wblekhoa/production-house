@@ -310,7 +310,8 @@ function renderCatalog() {
 }
 const analyticsView = createAnalyticsView({root: $('analytics-view'), api});
 // PH-UI-001. On a phone the filters wait behind one button, so a new page opens on its results.
-let filteredPage = '';
+let currentPage = '', goingBack = false;
+globalThis.navigation?.addEventListener?.('navigate', event => { goingBack = event.navigationType === 'traverse'; });
 function setRailFilters(open) { $('app-shell').dataset.railFilters = open ? 'open' : 'closed'; $('rail-filters-toggle').setAttribute('aria-expanded', String(open)); }
 // PH-UI-001. An empty Showcase or Âm thanh leaves the menu until it holds something; an open page keeps its entry, and a
 // file that cannot be read (null) hides nothing. Tham khảo always stays: its "Lưu link" button is where the first link is saved.
@@ -325,8 +326,13 @@ async function restoreRoute(force = false) {
   const requestId = ++loadId;
   // PH-UI-001. The bare address opens Khám phá.
   const params = new URLSearchParams(moved ? moved.slice(1) : location.hash.slice(1) || 'library=explore');
-  const page = `${params.get('library')}:${params.get('scope')}`;
-  if (page !== filteredPage) { filteredPage = page; setRailFilters(false); }
+  const page = ['library', 'scope', 'production'].map(key => params.get(key)).join(':');
+  if (page !== currentPage) {
+    setRailFilters(false);
+    // A hash link keeps the old scroll position; only Back and Forward should.
+    if (currentPage && !goingBack) globalThis.scrollTo?.(0, 0);
+    currentPage = page;
+  }
   const previousScope = `${productionKey}:${category}`;
   const inLibrary = params.get('library') === 'techniques';
   const inStyles = params.get('library') === 'styles';

@@ -206,7 +206,15 @@ async function explore(page,base) {
   await page.getByLabel('Bạn muốn làm video gì?').fill('quán cà phê ấm cúng');
   await page.keyboard.press('Enter');
   await suggested();
-  for(const href of picks){await page.goto('about:blank');await page.goto(base+href);await suggested();}
+  // a real tap, so the page that opens has to give up the old scroll position
+  for(const [i,href] of picks.entries()){
+    await page.goto('about:blank');await page.goto(base);await routes.nth(i).click();await suggested();
+    assert.equal(await page.locator('.mix-choice').first().getAttribute('data-item'),new URLSearchParams(href.slice(1)).get('pick'));
+  }
+  await page.goBack();
+  await routes.last().waitFor();
+  await page.waitForFunction(()=>scrollY>0);
+  await page.goto('about:blank');await page.goto(base+picks[0]);await suggested();
   const filters=page.getByRole('button',{name:'Bộ lọc'}),box=page.locator('#knowledge-sidebar input').first();
   assert.equal(await box.isVisible(),false);
   await filters.click();
@@ -217,6 +225,12 @@ async function explore(page,base) {
   await page.setViewportSize({width:1440,height:900});
   assert.equal(await filters.isVisible(),false);
   assert.ok(await box.isVisible());
+  // a library with nothing to filter shows no button
+  await page.setViewportSize({width:375,height:800});
+  await page.goto('about:blank');await page.goto(base+'#library=knowledge&scope=lessons');
+  await page.locator('.knowledge-results .knowledge-title').first().waitFor();
+  assert.equal(await filters.isVisible(),false);
+  await page.setViewportSize({width:1440,height:900});
   console.log('PASS clean details, late list, phone menu, phone results first');
 }
 
