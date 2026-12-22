@@ -134,6 +134,11 @@ async function explore(page,base) {
   assert.ok(await routes.count()>=9);
   const pictures=await routes.locator('img').evaluateAll(imgs=>imgs.map(i=>i.src));
   assert.equal(new Set(pictures).size,pictures.length);
+  // A picture that cannot load keeps its frame, so the label stays in line.
+  const labelTops=()=>page.locator('.explore-group').first().locator('.explore-label').evaluateAll(l=>l.map(x=>Math.round(x.getBoundingClientRect().top+scrollY)));
+  const before=await labelTops();
+  await routes.nth(2).locator('img').evaluate(i=>new Promise(done=>{const step=()=>{if(!i.isConnected)return done();i.dispatchEvent(new Event('error'));setTimeout(step);};step();}));
+  assert.deepEqual(await labelTops(),before);
   // The demo has no showcase or sound yet, so the menu leaves them out.
   assert.deepEqual(await page.locator('#library-group-showcase, #library-group-sound').evaluateAll(b=>b.map(x=>x.checkVisibility())),[false,false]);
   await page.getByLabel('Bạn muốn làm video gì?').fill('quán cà phê ấm cúng');

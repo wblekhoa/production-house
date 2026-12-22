@@ -78,7 +78,7 @@ export function renderExplore({ root, el, button, items, sourcesOf, previewImage
       const link = el('a', undefined, 'explore-route'); link.href = styleSearch(label, it);
       const box = el('span', undefined, 'knowledge-media explore-picture');
       link.append(box, el('span', label, 'explore-label'));
-      previewImage(box, [...sourcesOf(it)], { item: it });
+      previewImage(box, [...sourcesOf(it)], { item: it, keepBox: true });
       grid.append(link);
     }
     group.append(el('h2', ['Theo cảm xúc', 'Theo chủ đề'][i]), grid);

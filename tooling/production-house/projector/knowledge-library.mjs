@@ -479,7 +479,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
     box.append(layer);
     box.title = 'Minh họa AI với tên và lời thoại hư cấu';
   }
-  function previewImage(box, sources, { playable = false, onQuiet, frames, item } = {}) {
+  function previewImage(box, sources, { playable = false, onQuiet, frames, item, keepBox = false } = {}) {
     const img = el('img', undefined, 'knowledge-poster');
     img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
     const next = () => {
@@ -490,6 +490,8 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
         img.src = src;
         return;
       }
+      // In a picture grid an empty frame keeps the label in line with its neighbours.
+      if (keepBox) { img.remove(); return; }
       if (!playable) { if (!box.querySelector('video')) box.remove(); return; }
       // A playable source without a poster still gets a usable, compact action.
       box.classList.add('knowledge-play-only');
