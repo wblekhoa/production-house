@@ -14,7 +14,7 @@ export: []
 
 ## 2026-12-23 · Khám phá và Kho có gì
 
-PH-UI-001 · [Khám phá](ux/workspace.md) là trang mở đầu, bắt đầu từ ý tưởng hoặc từ ảnh theo cảm xúc và chủ đề. Kho có gì giải thích từng thư viện. Mẫu dựng ngắn chuyển sang Kỹ thuật. Mỗi thẻ còn một nút Sao chép cho AI, mã mục và đường dẫn tệp không còn hiện trên trang.
+PH-UI-001 · [Khám phá](ux/workspace.md) là trang mở đầu, bắt đầu từ ý tưởng hoặc từ ảnh theo cảm xúc và chủ đề. Kho có gì giải thích từng thư viện. Mẫu dựng ngắn chuyển sang Kỹ thuật. Mỗi thẻ còn một nút Sao chép cho AI, mã mục và đường dẫn tệp nằm trong bản sao. Bài gốc của nguồn giữ nguyên văn nên có thể còn tên tệp. Trên điện thoại, bộ lọc gập sau một nút để kết quả hiện trước.
 
 ## 2026-12-22 · Tìm style theo ý tưởng
 

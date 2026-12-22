@@ -139,7 +139,8 @@ async function explore(page,base) {
   const before=await labelTops();
   await routes.nth(2).locator('img').evaluate(i=>new Promise(done=>{const step=()=>{if(!i.isConnected)return done();i.dispatchEvent(new Event('error'));setTimeout(step);};step();}));
   assert.deepEqual(await labelTops(),before);
-  // The demo has no showcase or sound yet, so the menu leaves them out.
+  // The demo has no showcase or sound yet, so the menu leaves them out. Tham khảo stays: it adds the first link.
+  assert.ok(await page.locator('#library-group-references').isVisible());
   assert.deepEqual(await page.locator('#library-group-showcase, #library-group-sound').evaluateAll(b=>b.map(x=>x.checkVisibility())),[false,false]);
   await page.getByLabel('Bạn muốn làm video gì?').fill('quán cà phê ấm cúng');
   await page.keyboard.press('Enter');
@@ -199,8 +200,24 @@ async function explore(page,base) {
   await page.goto(base);
   await routes.first().waitFor();
   assert.deepEqual(await page.locator('.studio-nav-items > .rail-nav-item').evaluateAll(b=>b.filter(x=>x.checkVisibility()).map(x=>x.innerText.trim())),['Khám phá']);
+  // an idea or any picture lands on a suggestion, not on the filters
+  const suggested=async()=>{await page.locator('.mix-choice').first().waitFor();const top=(await page.locator('.mix-choice').first().boundingBox()).y;assert.ok(top>0&&top<600,'first suggestion at '+top);};
+  const picks=await routes.evaluateAll(a=>a.map(x=>x.getAttribute('href')));
+  await page.getByLabel('Bạn muốn làm video gì?').fill('quán cà phê ấm cúng');
+  await page.keyboard.press('Enter');
+  await suggested();
+  for(const href of picks){await page.goto('about:blank');await page.goto(base+href);await suggested();}
+  const filters=page.getByRole('button',{name:'Bộ lọc'}),box=page.locator('#knowledge-sidebar input').first();
+  assert.equal(await box.isVisible(),false);
+  await filters.click();
+  assert.equal(await filters.getAttribute('aria-expanded'),'true');
+  await page.locator('#knowledge-sidebar input:not(:disabled)').first().check();
+  assert.equal(await filters.getAttribute('aria-expanded'),'true');
+  assert.match(await filters.innerText(),/đang lọc/);
   await page.setViewportSize({width:1440,height:900});
-  console.log('PASS clean details, late list, phone menu');
+  assert.equal(await filters.isVisible(),false);
+  assert.ok(await box.isVisible());
+  console.log('PASS clean details, late list, phone menu, phone results first');
 }
 
 async function exercise(page,base) {

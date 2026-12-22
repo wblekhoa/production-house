@@ -522,7 +522,7 @@ dialog::backdrop { background: var(--surface-overlay-popup-overlay-neutral); }
 .skip-link { position: fixed; top: -60px; left: 16px; background: var(--text-color-on-color); z-index: 50; padding: var(--spacing-3); }
 .skip-link:focus { top: 12px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.mobile-items-toggle { display: none; }
+.mobile-items-toggle, .rail-filters-toggle { display: none; }
 @media (max-width: 1200px) and (min-width: 801px) {
   .app-shell { --rail-width: 240px; --inspector-width: 280px; }
   .topbar { flex-direction: column; gap: var(--spacing-4); }
@@ -541,6 +541,17 @@ dialog::backdrop { background: var(--surface-overlay-popup-overlay-neutral); }
   .rail-footer { display: none; }
   #project-nav { padding: var(--spacing-4); }
   .subsection-label { margin-bottom: var(--spacing-2); }
+  .rail:has(> :is(.technique-sidebar, .catalog-sidebar):not([hidden], :empty)) > .rail-filters-toggle { display: flex; align-items: center; gap: var(--spacing-2); width: 100%; min-height: 48px; padding: var(--spacing-2) var(--spacing-4); padding-inline-start: calc(var(--spacing-4) + var(--spacing-3)); border: 0; background: none; color: var(--ink); font: inherit; font-weight: 500; text-align: left; cursor: pointer; }
+  .rail-filters-toggle::after { content: ''; width: 16px; height: 16px; margin-inline-start: auto; margin-inline-end: var(--spacing-3); background: var(--muted); -webkit-mask: url(/production-house/ui-icons/chevron-right.svg) center / contain no-repeat; mask: url(/production-house/ui-icons/chevron-right.svg) center / contain no-repeat; }
+  .rail-filters-toggle[aria-expanded="true"]::after { rotate: 90deg; }
+  .rail-filters-toggle:focus-visible { outline: var(--focus-ring-width-md, 3px) solid var(--focus-ring-color, var(--focus)); outline-offset: -3px; }
+  .rail-filters-on { color: var(--text-color-brand-default); font-weight: 400; }
+  .rail:not(:has(> :is(.technique-sidebar, .catalog-sidebar):not([hidden]) input:checked)) .rail-filters-on { display: none; }
+  /* Suggestions come first: the intro card repeats the title above it, and the types take one line that scrolls sideways. */
+  #knowledge-library-view:has(.mix-proposals:not([hidden])) .library-head:not(:has(button)) { display: none; }
+  .knowledge-kinds { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--spacing-1)); padding: var(--spacing-1); }
+  .knowledge-kinds > .ds-chip { flex: none; }
+  .app-shell:not([data-rail-filters="open"]) > .rail > :is(.technique-sidebar, .catalog-sidebar) { display: none; }
   .app-shell[data-layout="work"] .mobile-items-toggle { display: block; text-align: left; padding: var(--spacing-3) var(--spacing-4); min-height: 44px; }
   .app-shell:not([data-mobile-list="open"]) .collection-pane { display: none; }
   .topbar { align-items: flex-start; flex-direction: column; gap: var(--spacing-4); padding: var(--spacing-6) var(--spacing-4) var(--spacing-3); }

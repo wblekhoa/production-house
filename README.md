@@ -102,7 +102,7 @@ node ph.mjs style mix "So sánh hai sản phẩm" POP. recipe:openmontage-produc
 
 Xem [danh sách nguồn và quy tắc tránh trùng](docs/product/logic/workspace.md#nguon-github). `node ph.mjs style list --sources --stats` cho biết từng nguồn bổ sung có bao nhiêu mục mới, trùng hoặc vượt giới hạn. Số lượng có thể khác nhau giữa các kho cá nhân.
 
-## Ảnh repo trong Kinh nghiệm
+## Ảnh repo trong Công cụ & kinh nghiệm
 
 PH dùng được ngay khi ngoại tuyến với hình minh họa có sẵn. Nếu muốn xem ảnh từ GitHub, hãy nhờ AI đọc [danh sách nguồn](shared/video/repo-covers.json) và chạy lệnh sau trên máy đã có Chrome và Playwright.
 

@@ -309,8 +309,11 @@ function renderCatalog() {
   });
 }
 const analyticsView = createAnalyticsView({root: $('analytics-view'), api});
+// PH-UI-001. On a phone the filters wait behind one button, so a new page opens on its results.
+let filteredPage = '';
+function setRailFilters(open) { $('app-shell').dataset.railFilters = open ? 'open' : 'closed'; $('rail-filters-toggle').setAttribute('aria-expanded', String(open)); }
 // PH-UI-001. An empty Showcase or Âm thanh leaves the menu until it holds something; an open page keeps its entry, and a
-// file that cannot be read (null) hides nothing. Tham khảo always stays, because that is where the first link is saved.
+// file that cannot be read (null) hides nothing. Tham khảo always stays: its "Lưu link" button is where the first link is saved.
 let shelves = connectedStudio ? {} : { showcase: 0, sound: 0 };
 function syncEmptyShelves() {
   for (const id of ['showcase', 'sound']) { const b = $('library-group-' + id); b.hidden = shelves[id] === 0 && b.getAttribute('aria-pressed') !== 'true'; }
@@ -322,6 +325,8 @@ async function restoreRoute(force = false) {
   const requestId = ++loadId;
   // PH-UI-001. The bare address opens Khám phá.
   const params = new URLSearchParams(moved ? moved.slice(1) : location.hash.slice(1) || 'library=explore');
+  const page = `${params.get('library')}:${params.get('scope')}`;
+  if (page !== filteredPage) { filteredPage = page; setRailFilters(false); }
   const previousScope = `${productionKey}:${category}`;
   const inLibrary = params.get('library') === 'techniques';
   const inStyles = params.get('library') === 'styles';
@@ -1749,6 +1754,7 @@ $('production-search').addEventListener('input', renderCatalog);
 $('catalog-reset').addEventListener('click', resetCatalogFilters);
 for (const b of $('catalog-mode').querySelectorAll('button')) b.addEventListener('click', () => setCatalogMode(b.dataset.mode));
 $('item-search').addEventListener('input', renderItems);
+$('rail-filters-toggle').addEventListener('click', () => setRailFilters($('app-shell').dataset.railFilters !== 'open'));
 $('mobile-items-toggle').addEventListener('click', () => { const open = $('app-shell').dataset.mobileList !== 'open'; $('app-shell').dataset.mobileList = open ? 'open' : 'closed'; $('mobile-items-toggle').setAttribute('aria-expanded', String(open)); });
 document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => route({ view: b.dataset.view })));
 // Review shortcuts (from the legacy boards' fast loop). Typing in a field is never hijacked, except the save chord.
