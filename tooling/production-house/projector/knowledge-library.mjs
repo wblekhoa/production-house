@@ -19,7 +19,7 @@ import { countText, displayTitle, isAccented, itemLine, itemText, itemTitle, KIN
 import { coverFrame, frameUrl, styleEndpoint, validateStyles } from './style-library.mjs';
 import { safeReturnRoute } from './technique-library.mjs';
 import { styleRegistryEndpoint, validateStyleRegistry } from './extra-libraries.mjs';
-import { createCheckGroup, createPicker, skeleton, leadIcon, closeButton, afterLeave } from './ui-states.mjs';
+import { createCheckGroup, createPicker, skeleton, leadIcon, closeButton, afterLeave, groupTitle, pinBar } from './ui-states.mjs';
 import { styleFacets, styleTraits, excludesSample, sampleMatch, validSample, directions, ideaRoutes, defaultRole, roles, composePrompt, isStyle } from './style-mix.mjs';
 import { itemJob } from './library-jobs.mjs';
 import { renderExplore, renderInventory, shelfCounts } from './explore-view.mjs';
@@ -432,10 +432,10 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
     });
     wrap.append(menu); return wrap;
   };
-  let generation = 0, data = null, detailDialog = null, barSize;
+  let generation = 0, data = null, detailDialog = null, unpin;
   function dispose() {
     generation++;
-    barSize?.disconnect();
+    unpin?.();
     root.style.removeProperty('--anchor-top');
     closeVideoLightbox(document); if (detailDialog?.open) detailDialog.close();
     if (sidebar) { sidebar.replaceChildren(); sidebar.hidden = true; }
@@ -931,7 +931,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
       for (const k of jobs ? jobs.map(j => j.id) : kindOrder) {
         const group = found.filter(i => (jobs ? jobOf(i) : i.kind) === k); if (!group.length) continue;
         const section = el('section', undefined, 'knowledge-group');
-        section.append(el('h3', jobs ? `${jobName(k)} · ${group.length}` : `${kindName(k)} · ${group.length}`));
+        section.append(groupTitle(document, jobs ? jobName(k) : kindName(k), group.length.toLocaleString(locale)));
         if (group.some(i => ['editstyle', 'template'].includes(i.kind))) section.append(el('p', t('Short edit templates use Production House illustrations.'), 'knowledge-credit'));
         if (group.some(i => i.kind === 'style' && !i.sample)) section.append(el('p', t('Original posters come first. Items without one use Production House illustrations.'), 'knowledge-credit'));
         if (scope === 'lessons') {
@@ -1251,11 +1251,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
     const bar = el('div', undefined, 'technique-filters knowledge-bar'); bar.append(...(kindOrder.length > 1 ? [kinds] : []));
     bar.hidden = !bar.children.length;
     root.append(libraryHead(el, hint, tools), ...missing, bar, editor, proposed, results, basketBar); update(); syncBasket();
-    // PH-UI-001. The filter chips wrap as counts, fonts or the sidebar change.
-    barSize = new ResizeObserver(() => {
-      if (bar.isConnected) root.style.setProperty('--anchor-top', bar.getBoundingClientRect().height + 'px');
-    });
-    barSize.observe(bar, {box:'border-box'});
+    unpin = pinBar(bar, kinds); // PH-UI-001
   }
   return { show, dispose };
 }

@@ -565,8 +565,6 @@ dialog.ds-dialog { border-color: var(--border-color-neutral-deep); }
   .rail:not(:has(> :is(.technique-sidebar, .catalog-sidebar):not([hidden]) input:checked)) .rail-filters-on { display: none; }
   /* Suggestions come first: no opening line, and the types take one line that scrolls sideways. */
   #knowledge-library-view:has(.mix-proposals:not([hidden])) .library-head:not(:has(button)) { display: none; }
-  .knowledge-kinds { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--spacing-1)); padding: var(--spacing-1); }
-  .knowledge-kinds > .ds-chip { flex: none; }
   .app-shell:not([data-rail-filters="open"]) > .rail > :is(.technique-sidebar, .catalog-sidebar) { display: none; }
   .app-shell[data-layout="work"] .mobile-items-toggle { display: block; text-align: left; padding: var(--spacing-3) var(--spacing-4); min-height: 44px; }
   .app-shell:not([data-mobile-list="open"]) .collection-pane { display: none; }
@@ -609,6 +607,7 @@ dialog.ds-dialog { border-color: var(--border-color-neutral-deep); }
 @media (forced-colors: active) {
   select { appearance: auto; -webkit-appearance: auto; background-image: none; padding-right: var(--spacing-3); }
   .choice-label { border-color: ButtonText; }
+  .knowledge-bar-move::before { background: ButtonText; forced-color-adjust: none; }
   .choice-option > input:checked + .choice-label { border-color: Highlight; outline: 2px solid Highlight; outline-offset: -3px; }
   .resize-handle:hover::after, .resize-handle:focus-visible::after, .app-shell[data-resizing] .resize-handle::after { background: Highlight; }
 }
@@ -674,7 +673,6 @@ dialog.ds-dialog { border-color: var(--border-color-neutral-deep); }
 /* Thư viện showcase (2026-10-15): stills are 4:3 Dribbble frames, so covers are 4:3 and never cropped tighter; a pending
    reference (download not approved) shows a quiet placeholder, never its CDN image. Filters are pill rows. */
 #showcase-library-view { padding: var(--spacing-6) var(--spacing-8) var(--spacing-10); }
-.showcase-filters { display: flex; flex-direction: column; gap: var(--spacing-2); margin: 0 0 var(--spacing-4); }
 .showcase-pills { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-1-5) var(--spacing-2); }
 .showcase-pills-label { font-size: var(--text-body-md); font-weight: 500; color: var(--muted); margin-right: var(--spacing-1); }
 .showcase-select { height: 32px; min-height: 32px; max-width: 280px; font-size: var(--text-body-md); }
@@ -698,7 +696,7 @@ img.showcase-still { min-height: 0; width: min(100%, 720px); image-rendering: au
 .showcase-composition dd { margin: 0; overflow-wrap: anywhere; }
 #showcase-library-view > .showcase-pills { margin: 0 0 var(--spacing-6); }
 .knowledge-group { margin-top: var(--spacing-8); }
-.knowledge-group > h3 { font-size: var(--text-body-md); margin: 0 0 var(--spacing-3); }
+.knowledge-group > h3 { font-size: var(--text-title-sm); line-height: 24px; }
 .knowledge-credit { margin: calc(-1 * var(--spacing-1-5)) 0 var(--spacing-3); font-size: var(--text-body-md); color: var(--muted); }
 .knowledge-list { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,300px),1fr)); gap: var(--spacing-4); }
 .knowledge-card { padding: var(--spacing-4); border: 1px solid var(--line); border-radius: var(--surface-xl); background: var(--surface); min-width: 0; display: flex; flex-direction: column; gap: var(--spacing-3); }
@@ -1403,11 +1401,29 @@ dialog[open] { transform: none; }
 /* Anchor bars (owner 2026-11-10, "chưa thấy có thanh neo… tra cứu không thuận tiện"): while a long list scrolls, the
  * store chips (or the Showcase filter row) stay pinned at the top and each group's heading pins under them, so the
  * filter and "which group am I in" are always on screen. */
-#knowledge-library-view { --anchor-top: 0px; }
-#sound-library-view { --anchor-top: 56px; }
-#knowledge-library-view > .technique-filters, #sound-library-view > .technique-filters, #showcase-library-view > .showcase-filters { position: sticky; top: 0; z-index: 3; margin-inline: calc(-1 * var(--spacing-8)); padding: var(--spacing-2) var(--spacing-8); background: var(--page); }
-#knowledge-library-view > .technique-filters, #sound-library-view > .technique-filters { margin-block: var(--spacing-2); }
-:is(#knowledge-library-view, #sound-library-view) .knowledge-group > h3 { position: sticky; top: var(--anchor-top); z-index: 2; margin-inline: calc(-1 * var(--spacing-8)); padding: var(--spacing-2) var(--spacing-8); margin-bottom: var(--spacing-1); background: var(--page); }
+:is(#knowledge-library-view, #sound-library-view, #showcase-library-view) { --anchor-top: 0px; }
+.knowledge-bar { position: sticky; top: 0; z-index: 3; margin: var(--spacing-2) calc(-1 * var(--spacing-8)); padding: var(--spacing-1) var(--spacing-8); background: var(--page); }
+.knowledge-group > h3 { position: sticky; top: var(--anchor-top); z-index: 2; margin: 0 calc(-1 * var(--spacing-8)) var(--spacing-2); padding: 0 var(--spacing-8) var(--spacing-2); background: var(--page); }
+/* While it is pinned the strip is one white sheet over the page: chips, then the group's name, closed by a single line
+ * under whichever comes last. At rest it is plain page. */
+.knowledge-bar, .knowledge-group > h3 { transition: background-color var(--ph-fast) var(--ph-ease); }
+:is(.knowledge-bar, .knowledge-group > h3)[data-pinned] { background: var(--surface); }
+:is(.knowledge-bar:not([data-named]), .knowledge-group > h3)[data-pinned]::after { content: ''; position: absolute; inset: 100% 0 auto; height: var(--spacing-3); border-top: 1px solid var(--line); background: linear-gradient(color-mix(in srgb, var(--ink) 5%, transparent), transparent); pointer-events: none; }
+/* One line of chips at every width (owner 2026-12-23): what does not fit fades out at the edge, where an arrow moves on. */
+.knowledge-kinds { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin-inline: calc(-1 * var(--spacing-1)); padding: var(--spacing-1); --fade: 84px; --fade-start: 0px; --fade-end: 0px; }
+.knowledge-kinds > .ds-chip { flex: none; }
+.knowledge-bar[data-more-start] .knowledge-kinds { --fade-start: var(--fade); }
+.knowledge-bar[data-more-end] .knowledge-kinds { --fade-end: var(--fade); }
+.knowledge-bar:is([data-more-start], [data-more-end]) .knowledge-kinds { -webkit-mask: linear-gradient(90deg, transparent calc(var(--fade-start) / 3), #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent calc(100% - var(--fade-end) / 3)); mask: linear-gradient(90deg, transparent calc(var(--fade-start) / 3), #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent calc(100% - var(--fade-end) / 3)); }
+.knowledge-bar-move { position: absolute; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--pill-shape); background: transparent; color: var(--body); cursor: pointer; transition: background-color var(--ph-fast) var(--ph-ease); }
+.knowledge-bar-move[data-to="start"] { left: calc(var(--spacing-8) - var(--spacing-2)); }
+.knowledge-bar-move[data-to="end"] { right: calc(var(--spacing-8) - var(--spacing-2)); }
+.knowledge-bar-move::before { content: ''; width: 16px; height: 16px; background: currentColor; -webkit-mask: url(/production-house/ui-icons/chevron-right.svg) center / contain no-repeat; mask: url(/production-house/ui-icons/chevron-right.svg) center / contain no-repeat; }
+.knowledge-bar-move[data-to="start"]::before { rotate: 180deg; }
+/* A narrow row is swiped: no arrows, and a fade short enough to leave the widest chip whole. */
+@media (max-width: 760px) { .knowledge-kinds { --fade: 32px; } .knowledge-bar-move { display: none; } }
+.knowledge-bar-move:hover { background: var(--hover); color: var(--ink); }
+.knowledge-group > h3 > span { margin-inline-start: var(--spacing-1-5); color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
 .rail-nav-item > .rail-nav-label { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 /* One list per library (owner 2026-11-10): store chips carry their count; a card title opens the whole card in place. */
 .technique-filters .chip-count { margin-left: var(--spacing-1-5); color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -1476,7 +1492,6 @@ main:has(> #knowledge-library-view:not([hidden])) { display: flex; flex-directio
 .knowledge-basket-send { max-width: 220px; }
 /* "Lưu link" row on Tham khảo (MF-LIB-015): one field + button, the result line under it. */
 /* Library chip bar (owner 2026-11-10 "tối giản"): store chips left, secondary tools right; the hint is one line. */
-.knowledge-bar { align-items: flex-start; column-gap: var(--gap-organism); }
 .knowledge-kinds { flex: 1 1 22rem; min-width: 0; }
 .knowledge-bar-actions { display: flex; align-items: center; gap: var(--spacing-2); margin-left: auto; }
 .knowledge-bar-button { display: inline-flex; align-items: center; gap: var(--spacing-1-5); }

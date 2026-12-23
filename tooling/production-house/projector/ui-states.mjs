@@ -273,3 +273,63 @@ export function fadePictures(document) {
     if (canMove(img)) img.animate([{ opacity: 0 }, {}], timing(img, '--ph-normal', '--ph-ease'));
   }, true);
 }
+
+/** The filter strip that stays on top while a library scrolls: tells the page its height (group names stop under it),
+ *  shows an arrow where chips run past the edge, takes a filter picked mid-list back to where the list starts, and marks
+ *  the bar and the group name that are pinned right now, so they can be drawn as one sheet. */
+export function pinBar(bar, row) {
+  const document = bar.ownerDocument, win = document?.defaultView;
+  if (!win?.ResizeObserver) return () => {};
+  const behavior = () => (canMove(row) ? 'smooth' : 'instant');
+  const moves = ['start', 'end'].map(to => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'knowledge-bar-move'; b.dataset.to = to; b.hidden = true;
+    b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); // for the pointer only: Tab brings each chip into view
+    b.addEventListener('click', () => row.scrollBy({ left: (to === 'end' ? 1 : -1) * row.clientWidth * .7, behavior: behavior() }));
+    return b;
+  });
+  bar.append(...moves);
+  const edges = () => {
+    const more = { start: row.scrollLeft > 1, end: row.scrollLeft + row.clientWidth < row.scrollWidth - 1 };
+    for (const b of moves) { b.hidden = !more[b.dataset.to]; bar.toggleAttribute('data-more-' + b.dataset.to, more[b.dataset.to]); }
+  };
+  // the row's own scroll, never scrollIntoView, which could move the page
+  const reveal = (chip, how) => {
+    if (!chip) return;
+    const c = chip.getBoundingClientRect(), r = row.getBoundingClientRect(), fade = parseFloat(win.getComputedStyle(row).getPropertyValue('--fade')) || 0;
+    if (c.left < r.left + fade || c.right > r.right - fade) row.scrollBy({ left: c.left + c.width / 2 - r.left - r.width / 2, behavior: how });
+  };
+  row.addEventListener('scroll', edges, { passive: true });
+  // keyboard focus only: moving the row under a pressed pointer would lose the click
+  row.addEventListener('focusin', event => { if (event.target.matches(':focus-visible')) reveal(event.target, 'instant'); });
+  row.addEventListener('click', event => {
+    const chip = event.target.closest('button'); if (!chip) return;
+    reveal(chip, behavior());
+    bar.style.position = 'static'; const start = bar.getBoundingClientRect().top; bar.style.position = '';
+    if (start < 0) win.scrollBy({ top: start, behavior: 'instant' });
+    pinned(); // the list was redrawn with new group names
+  });
+  const pinned = () => {
+    const box = bar.getBoundingClientRect(), stuck = box.height > 0 && box.top <= .5 && win.scrollY > 0;
+    let named = false;
+    for (const h of bar.parentElement?.querySelectorAll('.knowledge-group > h3') ?? []) {
+      const r = h.getBoundingClientRect(), on = stuck && r.height > 0 && r.top <= box.bottom + .5 && r.bottom > box.bottom;
+      h.toggleAttribute('data-pinned', on); named ||= on;
+    }
+    bar.toggleAttribute('data-pinned', stuck); bar.toggleAttribute('data-named', named);
+  };
+  win.addEventListener('scroll', pinned, { passive: true });
+  let first = true;
+  const size = new win.ResizeObserver(() => {
+    if (!bar.isConnected) return;
+    bar.parentElement.style.setProperty('--anchor-top', bar.getBoundingClientRect().height + 'px'); edges(); pinned();
+    if (first && row.clientWidth) { first = false; reveal(row.querySelector('[aria-pressed="true"]'), 'instant'); }
+  });
+  size.observe(bar, { box: 'border-box' }); size.observe(row); size.observe(bar.parentElement); // the page grows and shrinks with search and filters
+  return () => { size.disconnect(); win.removeEventListener('scroll', pinned); };
+}
+/** A group's name with its count, quieter, beside it. */
+export function groupTitle(document, name, count) {
+  const h = document.createElement('h3'), n = document.createElement('span');
+  h.textContent = name; n.textContent = count; h.append(' ', n);
+  return h;
+}

@@ -7,7 +7,7 @@
 // Neither view edits a store; the AI reads the same data with `node tooling/video/find.mjs <words> --kind music`
 // and `npm run video:brief`.
 import { countText, libraryHead } from './library-groups.mjs';
-import { createCheckGroup, skeleton, leadIcon } from './ui-states.mjs';
+import { createCheckGroup, groupTitle, pinBar, skeleton, leadIcon } from './ui-states.mjs';
 import { SOUND_JOBS, soundJob } from './library-jobs.mjs';
 import { bothWays, dataText, lang, locale, plural, t } from './i18n.mjs';
 import { clock, createSoundPlayer, stopSound } from './sound-player.mjs';
@@ -167,10 +167,10 @@ export function soundSamples(beds, library) {
 function makeView({ root, sidebar = null, headerControls, document, fetcher, endpoint, validate, extra = null, loadingText, errorText, placeholder, setup = null, render }) {
   const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
   const button = (label, fn, cls = 'button') => { const b = el('button', label, cls); b.type = 'button'; b.addEventListener('click', fn); return b; };
-  let generation = 0;
+  let generation = 0, unpin = null;
   function dispose() {
     generation++;
-    stopSound();
+    unpin?.(); stopSound();
     if (sidebar) { sidebar.replaceChildren(); sidebar.hidden = true; }
     if (headerControls) { headerControls.replaceChildren(); headerControls.hidden = true; }
   }
@@ -197,6 +197,7 @@ function makeView({ root, sidebar = null, headerControls, document, fetcher, end
       // `setup` builds what lives through every keystroke (the rail, the store chips) once per show; render only refreshes it.
       const ctx = setup ? setup({ data, params, el, button, sidebar, update: () => update() }) : {};
       root.append(libraryHead(el, hint), ...(ctx.before ?? []), results);
+      unpin = ctx.bar ? pinBar(ctx.bar, ctx.stores) : null;
       const update = () => {
         const shown = render({ data, query: search.value, results, el, hint, update, ctx });
         count.textContent = countText(shown.found, shown.total);
@@ -254,14 +255,14 @@ export function createSoundLibrary({ root, sidebar = null, headerControls = null
       }
       const bar = el('div', undefined, 'technique-filters knowledge-bar'); bar.append(stores); // pinned like the other pages
       bar.hidden = !data.beds.length && !rows.length && !data.sfx?.sounds?.length;
-      state.before = sidebar ? [bar] : [bar, rail];
+      state.bar = bar; state.before = sidebar ? [bar] : [bar, rail];
       return state;
     },
     render({ data, query, results, el, hint, update, ctx }) {
       hint.textContent = t('Licensed music and effects play here. Add copyrighted songs in the app when you post, at 10 to 20% volume.');
       const player = (src, label, missing, seconds = null) => createSoundPlayer(document, { src, label, missing, seconds });
       const group = (label, cards, note) => {
-        const section = el('section', undefined, 'knowledge-group'); section.append(el('h3', `${label} · ${cards.length}`));
+        const section = el('section', undefined, 'knowledge-group'); section.append(groupTitle(document, label, cards.length));
         if (note) { const p = el('p', note, 'muted sound-group-note'); p.title = note; section.append(p); }
         const list = el('div', undefined, 'knowledge-list'); list.append(...cards); section.append(list); results.append(section);
       };
@@ -315,7 +316,7 @@ export function createSoundLibrary({ root, sidebar = null, headerControls = null
         const key = JSON.stringify([query, state.job, SFX_FILTERS.map(([k]) => [...state.filters[k]])]); if (key !== state.key) { state.key = key; state.limit = SFX_PAGE; }
         const shown = filterSfx(rows, { query, filters: state.filters, job: state.job }); sfxFound = shown.length;
         const section = el('section', undefined, 'knowledge-group sfx-library');
-        section.append(el('h3', t('Sound effects') + ' · ' + shown.length.toLocaleString(locale)));
+        section.append(groupTitle(document, t('Sound effects'), shown.length.toLocaleString(locale)));
         const list = el('div', undefined, 'knowledge-list');
         // Card: title, one quiet meta line, then one main tag (its on-screen event, else its kind) and "+n", as on the other pages.
         list.append(...shown.slice(0, state.limit).map(r => {

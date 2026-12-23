@@ -8,7 +8,7 @@ import { knowledgeEndpoint } from './knowledge-library.mjs';
 import { SHOWCASE_JOBS, showcaseJob } from './library-jobs.mjs';
 import { countText, itemText, labelWords, libraryHead } from './library-groups.mjs';
 import { dataText, plural, t } from './i18n.mjs';
-import { closePickers, createCheckGroup, metricRow, skeleton, leadIcon } from './ui-states.mjs';
+import { closePickers, createCheckGroup, metricRow, pinBar, skeleton, leadIcon } from './ui-states.mjs';
 export const showcaseSource = 'shared/showcase/library.json';
 export const showcaseEndpoint = '/production-house/guides/showcase.json';
 const sourceHosts = new Set(['dribbble.com', 'www.behance.net', 'behance.net', 'www.instagram.com', 'www.youtube.com', 'vimeo.com', 'land-book.com', 'www.awwwards.com', 'godly.website', 'mobbin.com']);
@@ -78,12 +78,12 @@ const COMPOSITION = { device: t('Device'), angle: t('Angle'), crop: t('Crop'), g
 export function createShowcaseLibrary({ root, sidebar = null, headerControls = null, document, fetcher = fetch, clipboard = navigator.clipboard, onNavigate }) {
   const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
   const button = (label, fn, cls = 'button') => { const b = el('button', label, cls); b.type = 'button'; b.addEventListener('click', fn); return b; };
-  let generation = 0, data = null, vocab = { needs: new Map(), tags: new Map() };
+  let generation = 0, unpin = null, data = null, vocab = { needs: new Map(), tags: new Map() };
   const needLabel = id => dataText(vocab.needs.get(id) ?? id), tagLabel = id => dataText(vocab.tags.get(id) ?? id);
   const patternTitle = id => dataText(itemText(data.patterns.find(p => p.id === id)?.title ?? id));
   function nav(params, delta) { const next = new URLSearchParams(params); for (const [k, v] of Object.entries(delta)) { if (v) next.set(k, v); else next.delete(k); } onNavigate('#' + next.toString()); }
   function dispose() {
-    generation++; closePickers();
+    generation++; unpin?.(); closePickers();
     if (sidebar) { sidebar.replaceChildren(); sidebar.hidden = true; }
     if (headerControls) { headerControls.replaceChildren(); headerControls.hidden = true; }
   }
@@ -147,9 +147,10 @@ export function createShowcaseLibrary({ root, sidebar = null, headerControls = n
     for (const j of [{ id: '', label: t('All') }, ...jobs.map(j => ({ ...j, label: dataText(j.label) }))]) {
       const b = button('', () => { job = j.id; update(); }); b.dataset.job = j.id; b.className='ds-chip';
       const n = entries.filter(r => !j.id || r.job === j.id).length;
-      b.append(el('span', j.label), el('span', String(n), 'chip-count')); b.setAttribute('aria-label', plural(n, '{1}, {0} item', '{1}, {0} items', j.label));
+      b.append(el('span', j.label, 'ds-chip__label'), el('span', String(n), 'ds-chip__count')); b.setAttribute('aria-label', plural(n, '{1}, {0} item', '{1}, {0} items', j.label));
       filters.append(b);
     }
+    const bar = el('div', undefined, 'technique-filters knowledge-bar'); bar.append(filters); // pinned like the other pages
     const patternCard = el('div');
     const cards = el('div', undefined, 'reference-grid showcase-grid');
     const query = (skip = null) => ({ query: search.value, job, ...Object.fromEntries(Object.keys(facets).map(k => [k, k === skip ? [] : [...ticked[k]]])) });
@@ -186,7 +187,7 @@ export function createShowcaseLibrary({ root, sidebar = null, headerControls = n
       const jobRank = new Map(jobs.map((j, i) => [j.id, i]));
       found.sort((a, b) => jobRank.get(a.job) - jobRank.get(b.job) || (b.ownerPick ? 1 : 0) - (a.ownerPick ? 1 : 0) || (a.status === 'saved' ? 0 : 1) - (b.status === 'saved' ? 0 : 1));
       for (const r of found) cards.append(card(r, () => nav(params, { ref: r.id })));
-      filters.hidden=!entries.length;
+      bar.hidden=!entries.length;
       if (!entries.length) cards.append(el('p',t('No presentation samples here yet.'),'empty'));
       else if (!found.length) cards.append(el('p', t('No references match. Try a shorter word or clear the filters.'), 'empty'), leadIcon(button(t('Clear search & filters'), () => {
         search.value = ''; job = ''; for (const g of groups) { ticked[g.key].clear(); g.rows.forEach(r => { r.input.checked = false; }); } update();
@@ -195,7 +196,7 @@ export function createShowcaseLibrary({ root, sidebar = null, headerControls = n
     search.addEventListener('input', update);
     if (headerControls) { headerControls.hidden = false; headerControls.append(search, count); } else root.append(search, count);
     if (!sidebar) root.append(rail);
-    root.append(libraryHead(el, hint), filters, patternCard, cards); update();
+    root.append(libraryHead(el, hint), bar, patternCard, cards); update(); unpin = pinBar(bar, filters);
   }
   // Minimal card (owner 2026-11-11, same as the other libraries): image, title, one main label (+n), and icon actions on the
   // label row: open the detail, the source outside, copy the brief for the AI. Summary, tags and the button live in the detail.

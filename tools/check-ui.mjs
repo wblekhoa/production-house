@@ -279,6 +279,48 @@ async function explore(page,base) {
   console.log('PASS clean details, late list, phone menu, phone results first');
 }
 
+// PH-UI-001: every library pins one strip, with nothing showing between the chips and the group's name.
+async function exercisePinnedStrip(browser,url) {
+  for(const width of [1440,375]) {
+    const page=await browser.newPage({viewport:{width,height:812},reducedMotion:'reduce',serviceWorkers:'block'});
+    await page.route('**/*',route=>['GET','HEAD'].includes(route.request().method())?route.continue():route.abort());
+    for(const hash of ['#library=knowledge&scope=styles','#library=knowledge&scope=references','#library=knowledge&scope=craft','#library=knowledge&scope=lessons','#library=sound','#library=showcase']) {
+      await page.goto('about:blank');await page.goto(url+hash);
+      const bar=page.locator('.knowledge-bar:visible');
+      if(!await bar.waitFor({timeout:8000}).then(()=>true,()=>false)) continue; // a library this copy does not have
+      const read=()=>bar.evaluate(async n=>{
+        await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+        const b=n.getBoundingClientRect(),name=n.parentElement.querySelector('.knowledge-group > h3[data-pinned]')?.getBoundingClientRect();
+        return {top:b.top,height:b.height,pinned:n.hasAttribute('data-pinned'),gap:name?name.top-b.bottom:null,start:n.parentElement.querySelector('.knowledge-group > h3, .showcase-card')?.getBoundingClientRect().top};
+      });
+      assert.equal((await read()).pinned,false,hash+' at rest');
+      const group=page.locator('.knowledge-group:visible').first();
+      const named=await group.count()>0;
+      await page.evaluate(y=>scrollTo(0,y),await (named?group:bar).evaluate(n=>n.getBoundingClientRect().top+scrollY+40));
+      const strip=await read();
+      assert.ok(strip.pinned&&Math.abs(strip.top)<1&&strip.height<=52&&(!named||Math.abs(strip.gap)<1),width+' '+hash+' '+JSON.stringify(strip));
+      const chips=bar.locator('.ds-chip');
+      // every chip the keyboard reaches, and the picked one, stands clear of the fade
+      const clear=()=>bar.locator('.knowledge-kinds').evaluate((r,on)=>{
+        const c=(on?r.querySelector('[aria-pressed="true"]'):document.activeElement).getBoundingClientRect(),b=r.getBoundingClientRect(),n=parseFloat(getComputedStyle(r).getPropertyValue('--fade'));
+        return c.left>=b.left+(r.scrollLeft>1?n:0)-1&&c.right<=b.right-(r.scrollLeft+r.clientWidth<r.scrollWidth-1?n:0)+1;
+      },picked);
+      let picked=false;
+      await chips.first().focus();
+      for(let i=1;i<await chips.count();i++) { await page.keyboard.press('Tab');await read();assert.ok(await clear(),width+' '+hash+' focus on chip '+i); }
+      picked=true;
+      for(let i=0;i<await chips.count();i++) { await chips.nth(i).click();await read();assert.ok(await clear(),width+' '+hash+' picked chip '+i); }
+      await chips.first().click();
+      if(await chips.count()>2) {
+        await page.evaluate(()=>scrollTo(0,document.body.scrollHeight));await chips.last().click();
+        const after=await read(),seen=await chips.last().evaluate(c=>{const a=c.getBoundingClientRect(),r=c.parentElement.getBoundingClientRect();return a.left>=r.left-1&&a.right<=r.right+1;});
+        assert.ok(seen&&after.top>=-1&&after.start>=after.top+after.height-1,width+' '+hash+' picked mid-list '+JSON.stringify(after));
+      }
+    }
+    await page.close();
+  }
+  console.log('PASS pinned strip: one line, no gap, picking starts the list again');
+}
 // PH-UI-001: opening, closing and folding move, with motion on. Leaving is CSS only, so [open] flips at once.
 async function exerciseMotion(browser,url) {
   const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'no-preference',serviceWorkers:'block'});
@@ -496,6 +538,7 @@ try {
   const quiet=await page.evaluate(()=>document.getAnimations().length);
   assert.equal(quiet,0,'reduced motion leaves nothing moving');
   await exerciseMotion(browser,site+'/production-house');
+  await exercisePinnedStrip(browser,site+'/production-house');
   assert.deepEqual(errors,[]);
   console.log('PASS desktop UI and interactions');
 } finally {
