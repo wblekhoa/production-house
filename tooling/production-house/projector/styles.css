@@ -525,8 +525,11 @@ summary { cursor: pointer; font-weight: 500; padding: var(--spacing-2) 0; list-s
 summary::-webkit-details-marker { display: none; }
 summary::before { content: ''; flex: 0 0 auto; width: 16px; height: 16px; background: var(--muted); -webkit-mask: url(/production-house/ui-icons/chevron-right.svg) center / contain no-repeat; mask: url(/production-house/ui-icons/chevron-right.svg) center / contain no-repeat; transition: transform var(--ph-fast) var(--ph-ease); }
 details[open] > summary::before { transform: rotate(90deg); }
-dialog:not(.ds-dialog) { width: min(840px,calc(100vw - 32px)); max-height: 85vh; border: 1px solid var(--border-color-neutral-soft); border-radius: var(--surface-xl); padding: var(--spacing-8); color: var(--body); }
-dialog::backdrop { background: var(--surface-overlay-popup-overlay-neutral); }
+dialog:not(.ds-dialog) { width: min(840px,calc(100vw - 32px)); max-height: 85vh; border: 1px solid var(--border-color-neutral-deep); border-radius: var(--surface-xl); padding: var(--spacing-8); color: var(--body); }
+/* A dialog must part from the page behind it (owner 2026-12-23): the page blurs, and the frame is two steps darker than a
+   card's line. Unlayered, so it also covers .ds-dialog. */
+dialog::backdrop { background: color-mix(in srgb, var(--surface-overlay-popup-overlay-neutral) 70%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+dialog.ds-dialog { border-color: var(--border-color-neutral-deep); }
 .dialog-head { display: flex; justify-content: space-between; gap: var(--spacing-4); align-items: center; margin-bottom: var(--spacing-4); }
 .dialog-head h2 { margin: 0; }
 .skip-link { position: fixed; top: -60px; left: 16px; background: var(--text-color-on-color); z-index: 50; padding: var(--spacing-3); }
@@ -1108,7 +1111,6 @@ button.schedule-date:hover { background: var(--hover); }
 /* The detail panel has room: facts breathe more than in the hover card (owner 2026-10-15). */
 .ph-drawer .ph-hovercard-facts { gap: var(--spacing-3) var(--spacing-5); }
 .schedule-detail-channel { display: flex; align-items: center; gap: var(--spacing-2); margin-bottom: var(--spacing-2); min-width: 0; }
-.ph-card-actions .schedule-detail-close { width: 32px; height: 32px; min-height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 .schedule-detail-status { display: flex; }
 /* A divider in the detail panel has 24px above (the panel's 16px gap + 8px) and 20px below, so a section's title stays
    closer to its own section than to the one before (owner 2026-11-11 "tăng spacing"; was 16/16). */
@@ -1261,6 +1263,34 @@ dialog[open]::backdrop { animation: ph-fade-in var(--ph-normal) var(--ph-ease); 
 [data-arrow="back"]:is(:hover, :focus-visible):not(:disabled)::before { transform: translateX(-2px); }
 [data-arrow="next"]:is(:hover, :focus-visible):not(:disabled)::after { transform: translateX(2px); }
 [data-arrow="external"]:is(:hover, :focus-visible)::after { transform: translate(1px, -1px); }
+
+/* Icon before the words of an action button (owner 2026-12-23), drawn like data-arrow. Tabs, filters and Cancel stay
+   words only: an icon on every control would point at nothing. */
+[data-lead]::before { content: ''; display: inline-block; flex: 0 0 auto; width: 16px; height: 16px; margin-inline-end: var(--spacing-1-5); vertical-align: -3px; background: currentColor; -webkit-mask: var(--lead) center / contain no-repeat; mask: var(--lead) center / contain no-repeat; }
+[data-lead="bookmark"] { --lead: url(/production-house/ui-icons/bookmark.svg); }
+[data-lead="calendar"] { --lead: url(/production-house/ui-icons/calendar.svg); }
+[data-lead="check"] { --lead: url(/production-house/ui-icons/check.svg); }
+[data-lead="copy"] { --lead: url(/production-house/ui-icons/copy.svg); }
+[data-lead="download"] { --lead: url(/production-house/ui-icons/download.svg); }
+[data-lead="edit"] { --lead: url(/production-house/ui-icons/edit.svg); }
+[data-lead="explore"] { --lead: url(/production-house/ui-icons/explore.svg); }
+[data-lead="filter-clear"] { --lead: url(/production-house/ui-icons/filter-clear.svg); }
+[data-lead="link"] { --lead: url(/production-house/ui-icons/link.svg); }
+[data-lead="mix"] { --lead: url(/production-house/ui-icons/mix.svg); }
+[data-lead="note"] { --lead: url(/production-house/ui-icons/note.svg); }
+[data-lead="play"] { --lead: url(/production-house/ui-icons/play.svg); }
+[data-lead="plus"] { --lead: url(/production-house/ui-icons/plus.svg); }
+[data-lead="refresh"] { --lead: url(/production-house/ui-icons/refresh.svg); }
+[data-lead="search"] { --lead: url(/production-house/ui-icons/search.svg); }
+[data-lead="stock"] { --lead: url(/production-house/ui-icons/stock.svg); }
+[data-lead="trash"] { --lead: url(/production-house/ui-icons/trash.svg); }
+[data-lead="zoom"] { --lead: url(/production-house/ui-icons/zoom.svg); }
+/* Closing a dialog or panel: the glyph alone, quiet until pointed at. The negative end margin puts the glyph itself, not
+   its empty box, on the content edge. */
+.ph-close { flex: 0 0 auto; display: inline-grid; place-items: center; width: 36px; height: 36px; min-height: 36px; padding: 0; margin-inline-end: calc(-1 * var(--spacing-2)); border-radius: var(--pill-shape); color: var(--body); cursor: pointer; transition: background-color var(--ph-fast, var(--ph-normal)) var(--ph-ease); }
+.ph-close::before { content: ''; width: 18px; height: 18px; background: currentColor; -webkit-mask: url(/production-house/ui-icons/close.svg) center / contain no-repeat; mask: url(/production-house/ui-icons/close.svg) center / contain no-repeat; }
+.ph-close:hover { background: var(--fill-neutral-matte, var(--hover)); color: var(--ink); }
+.ph-close:focus-visible { outline: var(--focus-ring-width-md, 3px) solid var(--focus-ring-color, var(--focus)); outline-offset: 0; }
 
 /* Manual posts: nothing publishes them, so the card is hollow with a dashed outline (owner 2026-11-03). */
 .schedule-post[data-manual="true"], .schedule-chip[data-manual="true"] { background: transparent; border: 1.5px dashed var(--muted); }
@@ -1582,6 +1612,12 @@ dialog.catalog-target-dialog { width: min(600px, calc(100vw - 32px)); }
 .catalog-target-now[data-done="true"] { color: var(--text-color-success-default); }
 .catalog-target-field { display: grid; grid-template-columns: 104px minmax(0, 1fr); align-items: center; gap: var(--spacing-2); }
 .catalog-target-row input { width: 100%; padding: var(--spacing-1-5) var(--spacing-3); font-variant-numeric: tabular-nums; }
+/* A phone has no room for four columns: the channel and its count, then the target under them. */
+@media (max-width: 560px) {
+  .catalog-target-row { grid-template-columns: minmax(0, 1fr) 72px; row-gap: var(--spacing-1-5); }
+  .catalog-target-now { text-align: end; }
+  .catalog-target-cols { display: none; }
+}
 .catalog-target-unit, .catalog-target-say { color: var(--text-color-neutral-secondary); font-size: var(--text-body-md); }
 /* Ticked campaign progress (MF-CAT-016): plain lines above the list. */
 #catalog-campaigns { display: grid; gap: var(--spacing-1); margin: 0 0 var(--spacing-6); }
@@ -1868,6 +1904,9 @@ body:has(> .feedback-bar:not([hidden])) main { padding-bottom: calc(var(--spacin
 .knowledge-kinds .ds-chip { max-width: 100%; }
 /* The label clips its overflow, so its line must hold the marks above and below Vietnamese letters. */
 .ds-chip .ds-chip__label { line-height: 1.6; }
+/* A resting chip sits on the grey page, where WAVE's lightest edge almost disappears (owner 2026-12-23): same line as
+   the boxes. The :where() keeps hover, pressed and disabled in charge of their own edge. */
+.ds-chip:where(:not([aria-pressed="true"])) { border-color: var(--line); }
 .studio-nav-items > .rail-nav-item { min-height: 36px; padding-block: var(--spacing-1); }
 .knowledge-bar .knowledge-bar-button { height: var(--control-height-sm); min-height: var(--control-height-sm); padding-inline: var(--spacing-3); border-radius: var(--pill-shape); }
 .knowledge-results, .knowledge-group, .mix-proposals, .mix-grid, .mix-choice { min-width: 0; }
@@ -1938,3 +1977,30 @@ dialog.ds-dialog { overscroll-behavior: contain; }
 @container ph-main (max-width: 520px) { .inventory-pictures { grid-template-columns: repeat(3, minmax(0, 1fr)); } .inventory-pictures > :nth-child(4) { display: none; } .inventory-sound { padding-inline: var(--spacing-2); } }
 @container ph-main (max-width: 520px) { .explore { padding-block-start: var(--spacing-4); gap: var(--spacing-8); } .explore-routes { grid-template-columns: repeat(2, minmax(0, 1fr)); } .explore-line { flex-direction: column; } }
 @media (prefers-reduced-motion: reduce) { .explore-route .explore-picture img { transition: none; } }
+
+/* On a phone a mix row puts the name on its own line, and the basket bar wraps, so it stops being a pill. */
+@media (max-width: 560px) {
+  .mix-line { grid-template-columns: minmax(0, 1fr) auto; }
+  .mix-line > :first-child { grid-column: 1 / -1; }
+  .knowledge-basket { border-radius: var(--surface-xl); padding: var(--spacing-3); }
+}
+
+/* One quiet scroll bar everywhere (owner 2026-12-23): a thin thumb, no track. In a dialog the track stops short of the
+   rounded corners, so nothing sticks out of the frame, and the bar's width comes out of the padding so both sides stay
+   even. Only for a mouse or trackpad: a phone draws its own bar over the content. */
+@media (hover: hover) and (pointer: fine) {
+  @supports selector(::-webkit-scrollbar) {
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+    ::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: var(--pill-shape); background: var(--border-color-neutral-soft) content-box; }
+    ::-webkit-scrollbar-thumb:hover { border-width: 2px; background-color: var(--border-color-neutral-deep); }
+    dialog:not(.zoom-dialog) { scrollbar-gutter: stable; padding-inline-end: calc(var(--content-pad-lg) - 10px); }
+    /* The menu keeps its width whether or not it scrolls: the bar always has its place, inside the menu's own side padding. */
+    .app-shell:not([data-layout="work"]) > .rail { scrollbar-gutter: stable; overflow-x: hidden; }
+    .app-shell:not([data-layout="work"]) > .rail > * { margin-inline-end: -10px; }
+    dialog::-webkit-scrollbar-track { margin-block: var(--surface-3xl); }
+  }
+}
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: var(--border-color-neutral-soft) transparent; }
+}

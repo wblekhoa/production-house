@@ -8,7 +8,7 @@ import { knowledgeEndpoint } from './knowledge-library.mjs';
 import { SHOWCASE_JOBS, showcaseJob } from './library-jobs.mjs';
 import { countText, itemText, labelWords, libraryHead } from './library-groups.mjs';
 import { dataText, plural, t } from './i18n.mjs';
-import { closePickers, createCheckGroup, metricRow, skeleton } from './ui-states.mjs';
+import { closePickers, createCheckGroup, metricRow, skeleton, leadIcon } from './ui-states.mjs';
 export const showcaseSource = 'shared/showcase/library.json';
 export const showcaseEndpoint = '/production-house/guides/showcase.json';
 const sourceHosts = new Set(['dribbble.com', 'www.behance.net', 'behance.net', 'www.instagram.com', 'www.youtube.com', 'vimeo.com', 'land-book.com', 'www.awwwards.com', 'godly.website', 'mobbin.com']);
@@ -105,7 +105,7 @@ export function createShowcaseLibrary({ root, sidebar = null, headerControls = n
     } catch {
       if (request !== generation) return;
       data = null; root.setAttribute('aria-busy', 'false');
-      root.replaceChildren(el('p', t('Could not load a valid showcase library (shared/showcase/library.json). Old content is not shown.'), 'empty'), button(t('Try again'), () => show(params)));
+      root.replaceChildren(el('p', t('Could not load a valid showcase library (shared/showcase/library.json). Old content is not shown.'), 'empty'), leadIcon(button(t('Try again'), () => show(params)), 'refresh'));
     }
   }
   function thumb(r, cls) {
@@ -188,9 +188,9 @@ export function createShowcaseLibrary({ root, sidebar = null, headerControls = n
       for (const r of found) cards.append(card(r, () => nav(params, { ref: r.id })));
       filters.hidden=!entries.length;
       if (!entries.length) cards.append(el('p',t('No presentation samples here yet.'),'empty'));
-      else if (!found.length) cards.append(el('p', t('No references match. Try a shorter word or clear the filters.'), 'empty'), button(t('Clear search & filters'), () => {
+      else if (!found.length) cards.append(el('p', t('No references match. Try a shorter word or clear the filters.'), 'empty'), leadIcon(button(t('Clear search & filters'), () => {
         search.value = ''; job = ''; for (const g of groups) { ticked[g.key].clear(); g.rows.forEach(r => { r.input.checked = false; }); } update();
-      }));
+      }), 'filter-clear'));
     }
     search.addEventListener('input', update);
     if (headerControls) { headerControls.hidden = false; headerControls.append(search, count); } else root.append(search, count);
@@ -290,10 +290,10 @@ export function createShowcaseLibrary({ root, sidebar = null, headerControls = n
     root.append(pats);
     const text = el('textarea'); text.readOnly = true; text.rows = 8; text.value = showcaseBrief(r, data); text.setAttribute('aria-label', t('Showcase reference description for AI'));
     const feedback = el('p', '', 'muted'); feedback.setAttribute('role', 'status');
-    const copy = button(t('Copy for AI'), async () => {
+    const copy = leadIcon(button(t('Copy for AI'), async () => {
       try { await clipboard.writeText(text.value); feedback.textContent = t('Description and layout copied. Paste them into a task when you want to use them.'); }
       catch { feedback.textContent = t('Clipboard not available. Select the text above to copy it.'); text.focus(); text.select(); }
-    }, 'button primary');
+    }, 'button primary'), 'copy');
     root.append(handoffCard(t('Reference for AI'), t('The patterns, layout and use of this reference. Paste them into a task when you want to use them.'), copy, text, feedback));
     const more = el('details'); more.append(el('summary', t('Source, notes, what we learned')));
     const a = el('a', t('Open the original post')); a.dataset.arrow = 'external'; a.href = safeShowcaseUrl(r.sourceUrl); a.target = '_blank'; a.rel = 'noopener noreferrer'; a.referrerPolicy = 'no-referrer'; const p = el('p'); p.append(a); more.append(p);

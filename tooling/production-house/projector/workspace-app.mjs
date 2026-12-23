@@ -4,7 +4,7 @@ import {scopedStorage,workspaceId} from './knowledge-library.mjs';
 const draftStorage=scopedStorage();
 import { createAnalyticsView } from './analytics-view.mjs';
 import { initSidebarResize } from './sidebar-resize.mjs';
-import { skeleton, createCheckGroup, metricRow } from './ui-states.mjs';
+import { skeleton, createCheckGroup, metricRow, leadIcon } from './ui-states.mjs';
 import { catalogAxes, filterCatalog, renderCatalogGrid, renderCatalogTimeline, renderWeekTag, targetDialog, renderCampaignLines } from './catalog-grid.mjs';
 import { createTechniqueLibrary, libraryEntryRoute } from './technique-library.mjs';
 import { createStyleLibrary } from './style-library.mjs';
@@ -716,7 +716,7 @@ function renderViewer() {
   card.setAttribute('aria-label', item.title);
   titles.append(node('h2', item.title), node('p', `${labels[item.kind] ?? t('Content')} · ${Math.max(0, position + 1)} / ${siblings.length}`, 'ph-card-hint'));
   const actions = node('div', undefined, 'ph-card-actions');
-  if (item.mime.startsWith('image/')) actions.append(button(t('Zoom in'), () => openZoom(item)));
+  if (item.mime.startsWith('image/')) actions.append(leadIcon(button(t('Zoom in'), () => openZoom(item)), 'zoom'));
   const sourceVideo = item.timestamp !== null && item.related.map(r => r.relation === 'source-video' && workspace.items.find(i => i.id === r.id)).find(Boolean);
   if (sourceVideo) actions.append(button(t('See in the video · {0} s', Number(item.timestamp).toFixed(1)), () => route({ item: sourceVideo.id, category: sourceVideo.kind, view: 'work', t: String(item.timestamp) })));
   const pager = node('div', undefined, 'viewer-pager'); pager.setAttribute('role', 'group'); pager.setAttribute('aria-label', t('Move between items'));
@@ -788,7 +788,7 @@ function renderBatchPanel() {
   apply.disabled = !ready();
   const confirmBox = node('div', undefined, 'note-box'), confirmText = node('p', question()); confirmBox.hidden = !batchState.confirm;
   confirmBox.append(confirmText);
-  const run = button(t('Confirm and save'), async () => {
+  const run = leadIcon(button(t('Confirm and save'), async () => {
     run.disabled = true; apply.disabled = true;
     const batch = chosen.length > 1 ? { id: crypto.randomUUID(), size: chosen.length } : null;
     const saved = [], refused = [];
@@ -805,7 +805,7 @@ function renderBatchPanel() {
       status(refused.length ? t('Saved {0} of {1} items. Refused: {2}.', saved.length, chosen.length, refused.length) : plural(saved.length, 'Saved {0} item.', 'Saved {0} items, each with its own record.'), refused.length > 0);
       renderItems(); renderBatchPanel();
     }
-  }, 'button primary');
+  }, 'button primary'), 'check');
   confirmBox.append(run, button(t('Cancel'), () => { confirmBox.hidden = true; batchState.confirm = false; }));
   if (batchState.result) {
     state.textContent = batchState.result.refused.length
@@ -970,13 +970,13 @@ function candidateChoice(item) {
   const confirm = node('div', undefined, 'note-box'); confirm.hidden = true;
   const choose = button(t('Choose {0}', item.candidate.label), () => { confirm.hidden = false; choose.disabled = true; }, 'button primary');
   choose.disabled = item.status === 'stale';
-  const run = button(t('Confirm choice'), async () => {
+  const run = leadIcon(button(t('Confirm choice'), async () => {
     run.disabled = true;
     try {
       const result = await sendFeedback({ productionKey: ownerKey, eventId: crypto.randomUUID(), itemId: item.id, itemHash: item.sha256, inputHash: snapshotHash, decision: 'approve', note: '', mentions: [], alternatives: others.map(o => o.id) });
       if (await refreshAfterWrite(ownerKey, snapshotHash, [result.event])) { status(t('{0} is now selected for {1}.', item.candidate.label, set.title)); renderItems(); renderViewer(); }
     } catch (e) { state.textContent = t('Could not save: {0}', e.message); run.disabled = false; }
-  }, 'button primary');
+  }, 'button primary'), 'check');
   confirm.append(node('p', t('Choose {0} for “{1}”?', item.candidate.label, set.title)), run, button(t('Cancel'), () => { confirm.hidden = true; choose.disabled = false; }));
   section.append(choose, confirm, state);
   return section;
@@ -1033,7 +1033,7 @@ function renderInspector(item) {
     field.append(label,keep);
     const result = node('p',t('Saves a copy of the video and its recipe on this computer. The approval status stays the same.'),'muted');
     result.setAttribute('role','status');
-    const save = button(t('Good · Save recipe'), async () => {
+    const save = leadIcon(button(t('Good · Save recipe'), async () => {
       save.disabled = true; result.textContent = t('Saving the sample…');
       try {
         const session = await api('/__production-house/workspace-session');
@@ -1046,7 +1046,7 @@ function renderInspector(item) {
         result.textContent = data.created ? t('Saved. ') : t('Already saved. The old recipe is unchanged. ');
         result.append(link); keep.disabled = true;
       } catch(e) { result.textContent = e.message; save.disabled = false; }
-    });
+    }), 'bookmark');
     learn.append(node('h3',t('Learn from this render')),field,save,result); $('inspector').append(learn);
   }
   const review = node('section', undefined, 'review-panel'); review.append(node('h3', t('Review this item')));
@@ -1126,7 +1126,7 @@ function renderInspector(item) {
     } catch (e) { localState.textContent = t('Not received: {0}. Your draft is kept.', e.message); if (productionKey === ownerKey) status(e.message, true); }
     finally { setDisabled(); }
   };
-  const save = button(t('Save feedback'), () => submit(false), 'button primary'); save.id = 'save-feedback';
+  const save = leadIcon(button(t('Save feedback'), () => submit(false), 'button primary'), 'check'); save.id = 'save-feedback';
   const saveNext = button(t('Save & next'), () => submit(true)); saveNext.id = 'save-next'; saveNext.dataset.arrow = 'next';
   saveNext.title = next ? t('Next: {0}', next.title) : t('This is the last item in the list');
   setDisabled();
@@ -1266,7 +1266,7 @@ function renderSuggestions() {
       const chips = node('div', undefined, 'overview-suggest-kinds');
       for (const [kind, label, count] of kinds) { const chip = button('', () => { location.hash = new URLSearchParams({ library: 'knowledge', need: id, kind }).toString(); }, 'button'); chip.append(node('span', label), node('span', String(count), 'chip-count')); chips.append(chip); }
       const say = node('span', '', 'muted'); say.setAttribute('role', 'status');
-      const copy = button(t('Copy for AI'), async () => { try { await navigator.clipboard.writeText(aiCommand('', id, '')); say.textContent = t('Copied'); } catch { say.textContent = t('Could not copy'); } setTimeout(() => { say.textContent = ''; }, 1500); }, 'link-button');
+      const copy = leadIcon(button(t('Copy for AI'), async () => { try { await navigator.clipboard.writeText(aiCommand('', id, '')); say.textContent = t('Copied'); } catch { say.textContent = t('Could not copy'); } setTimeout(() => { say.textContent = ''; }, 1500); }, 'link-button'), 'copy');
       const foot = node('div', undefined, 'overview-suggest-foot'); foot.append(copy, say);
       if (need.need?.trim()) group.dataset.cardText = '';
       group.append(open, node('p', dataText(need.need), 'ph-card-hint'), chips, foot); shell.body.append(group);
@@ -1364,7 +1364,7 @@ function renderFeedback() {
   const remaining = events.filter(e => !currentIds.has(e.id));
   history.open = !decisionInbox;
   history.append(node('summary', t('History & records · {0}', remaining.length)));
-  const tools = node('div', undefined, 'button-row'); tools.append(button(t('Export all feedback (JSON)'), exportFeedback)); history.append(tools);
+  const tools = node('div', undefined, 'button-row'); tools.append(leadIcon(button(t('Export all feedback (JSON)'), exportFeedback), 'download')); history.append(tools);
   if (!events.length && !eventStore?.rejected?.length && !eventStore?.truncated) history.append(node('p', workspace.items.some(i => i.kind === 'receipts') ? t('No feedback yet. Declared evidence documents are under Evidence.') : t('No feedback or declared evidence documents yet.'), 'empty'));
   remaining.forEach(event => history.append(renderEvent(event)));
   root.append(history);

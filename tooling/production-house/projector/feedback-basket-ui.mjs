@@ -4,6 +4,7 @@
 // Where notes live (MF-PUB-051): once the server's queue answers, every note is saved in its file and the bar shows what
 // the AI did with each one; this browser (localStorage) then keeps only a note that could not be saved, and sends it on
 // the next visit. With no queue (an older server, a static copy) the basket stays in this browser, as in phase 1.
+import { leadIcon, closeButton } from './ui-states.mjs';
 import { FEEDBACK_KEY, NOTE_KINDS, NOTE_LIMIT, NOTE_STATES, NOTE_STATE_ORDER, noteState, waitsForAi, queueSummary, watchedFacts, feedbackEntry, feedbackPrompt, readFeedback, putEntry, changeLabel, titleOf } from './feedback-basket.mjs';
 import { t, plural, dataText } from './i18n.mjs';
 
@@ -64,7 +65,7 @@ export function createFeedbackBasket({ document, storage = null, clipboard = glo
   const list = el('dialog', undefined, 'ds-dialog feedback-dialog'); list.setAttribute('aria-labelledby', 'feedback-list-title');
   list.addEventListener('click', e => { if (e.target === list) list.close(); });
   const listTitle = el('h2', t('Notes for AI')); listTitle.id = 'feedback-list-title';
-  const listHead = el('div', undefined, 'dialog-head'); listHead.append(listTitle, button(t('Close'), () => list.close()));
+  const listHead = el('div', undefined, 'dialog-head'); listHead.append(listTitle, closeButton(document, () => list.close()));
   const LEAD = { local: t('Copy these and paste them to your AI. Each item includes the channel, post time, folder and starting command.'),
     queue: t('Notes are saved in the PH queue. Tell your AI "xử lý góp ý" (handle my notes), or copy and paste them.'),
     broken: t('The PH queue has an error, so new notes stay in this browser only. Copy them to your AI and ask it to check the queue file.') };
@@ -79,7 +80,7 @@ export function createFeedbackBasket({ document, storage = null, clipboard = glo
   const noteDialog = el('dialog', undefined, 'ds-dialog feedback-dialog feedback-note-dialog'); noteDialog.setAttribute('aria-labelledby', 'feedback-note-title');
   noteDialog.addEventListener('click', e => { if (e.target === noteDialog) noteDialog.close(); });
   const noteTitle = el('h2', ''); noteTitle.id = 'feedback-note-title';
-  const noteHead = el('div', undefined, 'dialog-head'); noteHead.append(noteTitle, button(t('Close'), () => noteDialog.close()));
+  const noteHead = el('div', undefined, 'dialog-head'); noteHead.append(noteTitle, closeButton(document, () => noteDialog.close()));
   const noteSlot = el('div');
   noteDialog.append(noteHead, noteSlot);
 
@@ -104,13 +105,13 @@ export function createFeedbackBasket({ document, storage = null, clipboard = glo
   }
 
   let clearArmed = null;
-  const clearButton = button(t('Clear all||notes'), () => {
+  const clearButton = leadIcon(button(t('Clear all||notes'), () => {
     if (!clearArmed) { clearButton.textContent = t('Click again to clear'); clearArmed = setTimeout(() => { clearArmed = null; clearButton.textContent = t('Clear all||notes'); }, 3000); return; }
     clearTimeout(clearArmed); clearArmed = null; clearButton.textContent = t('Clear all||notes');
     after(remove(entries.map(e => e.key)), ok => { if (ok && list.open) list.close(); });
-  }, 'button feedback-clear');
-  bar.append(count, say, button(t('View||notes'), () => { fallback.hidden = true; show(list); refresh(); }), button(t('Copy for AI'), copyAll, 'button primary'), clearButton);
-  listFoot.append(listSay, button(t('Copy for AI'), copyAll, 'button primary'));
+  }, 'button feedback-clear'), 'trash');
+  bar.append(count, say, leadIcon(button(t('View||notes'), () => { fallback.hidden = true; show(list); refresh(); }), 'note'), leadIcon(button(t('Copy for AI'), copyAll, 'button primary'), 'copy'), clearButton);
+  listFoot.append(listSay, leadIcon(button(t('Copy for AI'), copyAll, 'button primary'), 'copy'));
 
   function renderRows() {
     // Saved notes: what waits for the owner first, then what the AI finished, then what waits for the AI.
@@ -125,7 +126,7 @@ export function createFeedbackBasket({ document, storage = null, clipboard = glo
       if (e.text) text.append(el('p', e.text));
       if (e.report) text.append(el('p', `AI: ${e.report}`, 'feedback-row-report'));
       if (changedLine(e)) text.append(el('small', changedLine(e), 'feedback-row-changed'));
-      const drop = button(handled ? t('Done||note') : t('Remove||note'), () => after(remove([e.key]), () => { if (!entries.length && list.open) list.close(); }), 'button');
+      const drop = leadIcon(button(handled ? t('Done||note') : t('Remove||note'), () => after(remove([e.key]), () => { if (!entries.length && list.open) list.close(); }), 'button'), handled ? 'check' : 'trash');
       drop.setAttribute('aria-label', handled ? t('Done, remove note: {0}', titleOf(e.subject)) : t('Remove note: {0}', titleOf(e.subject)));
       row.append(text, drop);
       return row;
@@ -213,7 +214,7 @@ export function createFeedbackBasket({ document, storage = null, clipboard = glo
     });
     pills.append(...kindButtons);
     const paint = () => { for (const b of kindButtons) b.setAttribute('aria-pressed', String(b.dataset.kind === kind)); area.placeholder = NOTE_HINTS[kind] ?? ''; warn.textContent = ''; };
-    const add = button(t('Add note'), () => {
+    const add = leadIcon(button(t('Add note'), () => {
       const entry = feedbackEntry(subject, kind, area.value, now());
       if (!entry) { warn.textContent = t('Write a note before adding it.'); area.focus?.(); return; }
       const kept = save(subject, entry);
@@ -223,8 +224,8 @@ export function createFeedbackBasket({ document, storage = null, clipboard = glo
         if (!ok) { warn.textContent = t('{0} Your note is kept in this browser.', refusal || t('Could not save to the queue.')); return; }
         tell(online ? t('Saved to the queue.') : t('Note added.')); onDone?.();
       });
-    }, 'button primary');
-    const drop = button(t('Remove note'), () => after(remove([subject.key]), ok => { if (ok) onDone?.(); }), 'button');
+    }, 'button primary'), 'plus');
+    const drop = leadIcon(button(t('Remove note'), () => after(remove([subject.key]), ok => { if (ok) onDone?.(); }), 'button'), 'trash');
     const actions = el('div', undefined, 'feedback-note-actions'); actions.append(add, drop, warn);
     if (!heading) actions.append(state);
     node.append(reply, pills, area, actions);

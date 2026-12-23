@@ -105,8 +105,21 @@ async function libraryLayout(page) {
   assert.doesNotMatch(await dialog.innerText(),/shared\/video|projects\/demo/);
   await dialog.evaluate(el=>el.scrollTop=el.scrollHeight);
   assert.ok(await dialog.evaluate(el=>Math.abs(el.getBoundingClientRect().top-el.querySelector('.dialog-head').getBoundingClientRect().top)<2));
-  await page.keyboard.press('Escape');
-  console.log('PASS brand, mixed grid, sticky filters and sample hierarchy');
+  // PH-UI-001: the frame parts from a blurred page, closes with an icon, and keeps the scroll bar inside its corners.
+  const frame=await dialog.evaluate(el=>{
+    const close=el.querySelector('.ph-close'),box=close.getBoundingClientRect(),line=document.createElement('i');
+    line.style.color='var(--border-color-neutral-deep)';el.append(line);const deep=getComputedStyle(line).color;line.remove();
+    return {text:close.textContent,name:close.getAttribute('aria-label'),size:Math.min(box.width,box.height),
+      blur:getComputedStyle(el,'::backdrop').backdropFilter,edge:getComputedStyle(el).borderTopColor===deep,
+      track:parseFloat(getComputedStyle(el,'::-webkit-scrollbar-track').marginTop),radius:parseFloat(getComputedStyle(el).borderTopLeftRadius)};
+  });
+  assert.ok(!frame.text&&frame.name==='Close'&&frame.size>=32&&frame.blur.startsWith('blur(')&&frame.edge&&frame.track>=frame.radius,JSON.stringify(frame));
+  await dialog.locator('.ph-close').click();
+  assert.equal(await dialog.isVisible(),false);
+  // A resting chip on the grey page has the same line as a card.
+  const edges=await page.evaluate(()=>['.ds-chip:not([aria-pressed="true"])','.knowledge-card'].map(s=>getComputedStyle(document.querySelector(s)).borderTopColor));
+  assert.equal(edges[0],edges[1]);
+  console.log('PASS brand, mixed grid, sticky filters, sample hierarchy and dialog frame');
   const search=page.locator('input[type=search]:visible').first(),choices=page.locator('.mix-choice');
   await search.fill('quán cà phê ấm cúng');
   await page.locator('.mix-choice').getByText('Fits because').first().waitFor();

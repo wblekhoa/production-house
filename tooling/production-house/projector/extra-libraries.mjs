@@ -7,7 +7,7 @@
 // Neither view edits a store; the AI reads the same data with `node tooling/video/find.mjs <words> --kind music`
 // and `npm run video:brief`.
 import { countText, libraryHead } from './library-groups.mjs';
-import { createCheckGroup, skeleton } from './ui-states.mjs';
+import { createCheckGroup, skeleton, leadIcon } from './ui-states.mjs';
 import { SOUND_JOBS, soundJob } from './library-jobs.mjs';
 import { bothWays, dataText, lang, locale, plural, t } from './i18n.mjs';
 import { clock, createSoundPlayer, stopSound } from './sound-player.mjs';
@@ -205,7 +205,7 @@ function makeView({ root, sidebar = null, headerControls, document, fetcher, end
     } catch {
       if (request !== generation) return;
       root.setAttribute('aria-busy', 'false');
-      root.replaceChildren(el('p', errorText, 'empty'), button(t('Try again'), () => show(params)));
+      root.replaceChildren(el('p', errorText, 'empty'), leadIcon(button(t('Try again'), () => show(params)), 'refresh'));
     }
   }
   return { show, dispose };

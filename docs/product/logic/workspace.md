@@ -50,6 +50,8 @@ Nhãn nổi của thanh bên dùng chung một phần tử bên ngoài vùng cu�
 
 **PH-UI-001 · Live** · WAVE Card 2.4.1 dùng viền trên 1 px ở thân thẻ khi có văn bản. Nhóm gợi ý có mô tả dùng `data-card-text`, thông báo chờ dùng `role="status"`. Kiểm tra bằng `tools/check-ui.mjs` trên gợi ý, thông tin phiên bản và video.
 
+**PH-UI-001 · Live** · Biểu tượng của nút là thuộc tính `data-lead`, gắn bằng `leadIcon()` trong `projector/ui-states.mjs`, nên đổi chữ trên nút không làm mất biểu tượng. `server/brand-icons.mjs` có sẵn bản vẽ cho mọi biểu tượng và dùng biểu tượng WAVE khi máy có kho WAVE. Hộp thoại đóng bằng `closeButton()`. Kiểm tra bằng `test/ui-icons.test.mjs` và `tools/check-ui.mjs`.
+
 **PH-UI-001 · Live** · `tooling/production-house/server/thumbnail-art.mjs` khai báo minh họa theo loại và mã, trả danh sách qua `library-covers.json`. Khi bổ sung phong cách, kiểm tra chủ thể ở chiều rộng 300 px. Chỉ dùng minh họa khi thiếu ảnh phù hợp. Kiểm tra cả khung ngang và dọc. Tuyến `thumbnail.svg` chỉ chọn hình có sẵn, không đọc đường dẫn từ tham số. Ảnh thật của studio thuộc kho riêng.
 
 `tooling/production-house/projector/knowledge-library.mjs` dùng chung thứ tự chọn ảnh cho thẻ, gợi ý phối và chi tiết. Ảnh gốc, poster phim hoặc demo và khung hình liên kết đứng trước minh họa. Khung mở đầu gần như đơn sắc của video liên kết có thể dùng minh họa thay thế. Prompt có độ lệch chuẩn độ sáng dưới 10 trên thang 255 ở cỡ 48 × 27 px chuyển sang tra cứu gọn khi ảnh tải xong. Phép đo này chỉ phát hiện ảnh gần như đồng màu. Kiểm tra bằng `npm test` và `npm run test:ui` trên kho mẫu.

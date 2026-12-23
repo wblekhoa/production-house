@@ -203,3 +203,13 @@ export function metricRow(document, counts, { icons = null } = {}) {
   }
   return row;
 }
+
+/** Icon before a button's words. An attribute, not a child, so code that rewrites the label ("Copied") keeps the icon. */
+export const leadIcon = (node, key) => { node.dataset.lead = key; return node; };
+/** The one way to close a dialog or panel: an icon, named for screen readers (owner 2026-12-23).
+ *  No title: the dialog focuses this button first, and the tip would cover the glyph on every open. */
+export function closeButton(document, onClose, label = t('Close')) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'ph-close';
+  b.setAttribute('aria-label', label); b.addEventListener('click', onClose);
+  return b;
+}

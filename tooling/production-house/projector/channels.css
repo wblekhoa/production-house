@@ -57,7 +57,7 @@
 #channel-dialog input:read-only:not([type="file"]) { background: var(--surface-neutral-subtle); }
 #channel-dialog label:has([name="pillars"]), #channel-dialog fieldset p, #channel-dialog form > button[type="submit"] { grid-column: 1 / -1; }
 #channel-dialog form > button[type="submit"] { margin-top: var(--gap-atom); justify-self: end; }
-#channel-dialog > .ds-toolbar button { min-height: var(--control-height-sm); height: var(--control-height-sm); border-radius: var(--pill-shape); }
+#channel-dialog > .ds-toolbar .button { min-height: var(--control-height-sm); height: var(--control-height-sm); border-radius: var(--pill-shape); }
 #channel-dialog nav { border-bottom: var(--border-width-default) solid var(--border-color-neutral-subtle); padding-bottom: var(--gap-organism); }
 @media (max-width: 640px) {
   #channel-dialog form, #channel-dialog fieldset { grid-template-columns: minmax(0, 1fr); }

@@ -1,5 +1,5 @@
 import { demoIds, createTechniqueDemo } from './technique-demos.mjs';
-import { skeleton } from './ui-states.mjs';
+import { skeleton, leadIcon } from './ui-states.mjs';
 import { countText, itemText, libraryHead } from './library-groups.mjs';
 import { lang, plural, t } from './i18n.mjs';
 
@@ -136,14 +136,14 @@ export function createTechniqueLibrary({root,sidebar=null,headerControls=null,re
             if(!response.ok)throw Error('Unavailable');const data=await response.json();
             if(request!==generation)return;content.replaceChildren(renderResources(data));loaded=true;
           } catch {
-            if(request===generation)content.replaceChildren(el('p',t('Could not load the sources. You can still read the guide.'),'muted'),button(t('Load sources again'),load));
+            if(request===generation)content.replaceChildren(el('p',t('Could not load the sources. You can still read the guide.'),'muted'),leadIcon(button(t('Load sources again'),load), 'refresh'));
           } finally {busy=false;}
         };
         sources.addEventListener('toggle',()=>{if(sources.open)return load();});root.append(sources);
       }
     } catch {
       if(request!==generation)return;
-      root.replaceChildren(back(),el('p',t('Could not load the guide. Old content is not shown.'),'empty'),button(t('Try again'),()=>show(params,true)));
+      root.replaceChildren(back(),el('p',t('Could not load the guide. Old content is not shown.'),'empty'),leadIcon(button(t('Try again'),()=>show(params,true)), 'refresh'));
     }
     if(request===generation)root.setAttribute('aria-busy','false');
   }
@@ -211,7 +211,7 @@ export function createTechniqueLibrary({root,sidebar=null,headerControls=null,re
       if(params.get('technique')) detail(params); else browse(params);
     } catch {
       if(request!==generation)return;
-      data=null; root.setAttribute('aria-busy','false'); root.replaceChildren(el('p',t('Could not load a valid library. Old content is not sent to the AI.'),'empty'),button(t('Try again'),()=>show(params,true)));
+      data=null; root.setAttribute('aria-busy','false'); root.replaceChildren(el('p',t('Could not load a valid library. Old content is not sent to the AI.'),'empty'),leadIcon(button(t('Try again'),()=>show(params,true)), 'refresh'));
       if(!sidebar){guideEntry(params);returnContext(params);}
     }
   }
@@ -235,7 +235,7 @@ export function createTechniqueLibrary({root,sidebar=null,headerControls=null,re
         else {const sequence=el('ol',undefined,'technique-mini-sequence');item.steps.forEach(s=>sequence.append(el('li',itemText(s))));card.append(sequence);}
         card.append(button(t('View {0}',nameOf(item)),()=>nav(params,{technique:item.id,revision:item.revision,q:search.value,group}))); cards.append(card);
       }
-      if(!results.length)cards.append(el('p',t('No techniques match. Try a shorter word or clear the filters.'),'empty'),button(t('Clear search & filters'),()=>{search.value='';group='';update();}));
+      if(!results.length)cards.append(el('p',t('No techniques match. Try a shorter word or clear the filters.'),'empty'),leadIcon(button(t('Clear search & filters'),()=>{search.value='';group='';update();}), 'filter-clear'));
     }
     search.addEventListener('input',update);
     if(headerControls){headerControls.hidden=false;headerControls.append(search,count);}else root.append(search,count);
@@ -264,7 +264,7 @@ export function createTechniqueLibrary({root,sidebar=null,headerControls=null,re
     const label=el('label',t('What do you want to use from it?')); const intent=el('textarea');intent.id='technique-intent';intent.rows=2;intent.maxLength=2400;intent.placeholder=t('For example: keep the speaker’s voice over the listener’s reaction…');label.htmlFor=intent.id;
     const feedback=el('p','','muted');feedback.setAttribute('role','status');
     const packetBox=el('textarea');packetBox.readOnly=true;packetBox.rows=9;packetBox.hidden=true;packetBox.setAttribute('aria-label',t('Technique reference pack for AI'));
-    const copy=button(t('Copy for AI'),async()=>{
+    const copy=leadIcon(button(t('Copy for AI'),async()=>{
       copy.disabled=true; packetBox.hidden=true; packetBox.value=''; const attempt=generation; let changed=false;
       try {
         const fresh=await fetcher(techniqueEndpoint,{cache:'no-store'}); if(!fresh.ok)throw Error('Unavailable');
@@ -279,7 +279,7 @@ export function createTechniqueLibrary({root,sidebar=null,headerControls=null,re
         catch {feedback.textContent=t('Clipboard not available. Select the whole pack below and copy it by hand.');packetBox.focus();packetBox.select();}
       } catch {feedback.textContent=t('Could not prepare a verified pack. Refresh the source and try again.');}
       finally {copy.disabled=changed;}
-    },'button primary');
+    },'button primary'), 'copy');
     root.append(handoffCard(t('Reference for AI'),t('Sends only the technique and what you want to learn. It does not run the AI or change any decision on the video.'),copy,label,intent,feedback,packetBox));
     const sources=el('details');sources.append(el('summary',t('Sources & limits')),el('p',t('Source data: {0}. The ID and revision are stable; a content change needs a new revision.',techniqueSource), 'muted'),list(item.sourcePaths));
     for(const url of item.sourceUrls) { const a=el('a',t('{0} · read the source',new URL(url).hostname));a.dataset.arrow='external'; a.href=safeTechniqueUrl(url);a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';const p=el('p');p.append(a);sources.append(p); }

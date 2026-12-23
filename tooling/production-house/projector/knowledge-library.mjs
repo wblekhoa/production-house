@@ -19,7 +19,7 @@ import { countText, displayTitle, isAccented, itemLine, itemText, itemTitle, KIN
 import { coverFrame, frameUrl, styleEndpoint, validateStyles } from './style-library.mjs';
 import { safeReturnRoute } from './technique-library.mjs';
 import { styleRegistryEndpoint, validateStyleRegistry } from './extra-libraries.mjs';
-import { createCheckGroup, createPicker, skeleton } from './ui-states.mjs';
+import { createCheckGroup, createPicker, skeleton, leadIcon, closeButton } from './ui-states.mjs';
 import { styleFacets, styleTraits, excludesSample, sampleMatch, validSample, directions, ideaRoutes, defaultRole, roles, composePrompt, isStyle } from './style-mix.mjs';
 import { itemJob } from './library-jobs.mjs';
 import { renderExplore, renderInventory, shelfCounts } from './explore-view.mjs';
@@ -371,9 +371,9 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
     basketCount.title = [...basket.values()].map(e => itemText(e.title)).join(' · ');
     for (const box of root.querySelectorAll?.('input[data-basket]') ?? []) box.checked = basket.has(box.dataset.basket);
   };
-  basketBar.append(basketCount, basketSay, button(t('Mix styles'), () => launchMix(), 'button primary'),
-    button(t('Copy for AI'), async () => { await copyText(basketText([...basket.values()]), t => { basketSay.textContent = t; setTimeout(() => { basketSay.textContent = ''; }, 1500); }); }, 'button basket-copy'),
-    button(t('Clear all'), () => { basket.clear(); syncBasket(); }, 'button'));
+  basketBar.append(basketCount, basketSay, leadIcon(button(t('Mix styles'), () => launchMix(), 'button primary'), 'mix'),
+    leadIcon(button(t('Copy for AI'), async () => { await copyText(basketText([...basket.values()]), t => { basketSay.textContent = t; setTimeout(() => { basketSay.textContent = ''; }, 1500); }); }, 'button basket-copy'), 'copy'),
+    leadIcon(button(t('Clear all'), () => { basket.clear(); syncBasket(); }, 'button'), 'trash'));
   // The video list is read when the picker is opened, so a catalog that loads later is still offered.
   const sendTo = createPicker({ document, label: t('Send to a video…'), ariaLabel: t('Send the basket to the shared note of a video'), items: videos, onPick: key => {
     const text = basketNote([...basket.values()]);
@@ -483,7 +483,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
     } catch {
       if (request !== generation) return;
       data = null; root.setAttribute('aria-busy', 'false');
-      root.replaceChildren(el('p', t('Could not read the library. Old content is not shown.'), 'empty'), button(t('Try again'), () => show(params)));
+      root.replaceChildren(el('p', t('Could not read the library. Old content is not shown.'), 'empty'), leadIcon(button(t('Try again'), () => show(params)), 'refresh'));
     }
   }
   /** A scoped library page (Tham khảo online, Kinh nghiệm, …) sees only its stores; no scope = search every library (Showcase and Âm thanh answer from their own files). */
@@ -649,7 +649,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
     if (scope === 'references' && saveLink) {
       linkForm = el('form', undefined, 'knowledge-link-save'); linkForm.noValidate = true;
       const field = el('input'); field.type = 'url'; field.placeholder = t('Paste a video link to save it (no download)'); field.setAttribute('aria-label', t('Video link to save in References')); field.autocomplete = 'off';
-      const go = el('button', t('Save link'), 'button'); go.type = 'submit';
+      const go = leadIcon(el('button', t('Save link'), 'button'), 'link'); go.type = 'submit';
       const say = el('p', '', 'muted knowledge-link-say'); say.setAttribute('role', 'status');
       linkForm.append(field, go, say);
       const lead = el('p', t('Saves only the title, description and cover that the page gives. No video is downloaded and no AI runs. The purpose is guessed from keywords and marked "auto".'), 'muted knowledge-link-lead');
@@ -658,7 +658,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
           linkDialog = el('dialog', undefined, 'ds-dialog knowledge-link-dialog'); linkDialog.setAttribute('aria-labelledby', 'knowledge-link-title');
           linkDialog.addEventListener('click', e => { if (e.target === linkDialog) linkDialog.close(); });
           const title = el('h2', t('Save a reference link')); title.id = 'knowledge-link-title';
-          const head = el('div', undefined, 'dialog-head'); head.append(title, button(t('Close'), () => linkDialog.close()));
+          const head = el('div', undefined, 'dialog-head'); head.append(title, closeButton(document, () => linkDialog.close()));
           linkDialog.append(head, lead, linkForm); document.body.append(linkDialog);
         }
         say.textContent = '';
@@ -746,8 +746,8 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
         const info = el('div',undefined,'knowledge-head');
         info.append(title,el('span',label,'muted'));
         const withBase = anchor && anchor !== it && !it.sample;
-        const use = button(withBase ? t('Mix with {0}', shortTitle(anchor)) : t('Use as a template'),
-          () => useItems(withBase ? [anchor,it] : [it]), it.sample ? 'button primary' : 'button');
+        const use = leadIcon(button(withBase ? t('Mix with {0}', shortTitle(anchor)) : t('Use as a template'),
+          () => useItems(withBase ? [anchor,it] : [it]), it.sample ? 'button primary' : 'button'), 'mix');
         entry.append(info,el('p',it.kind === 'look' ? '' : plainText((idea && lang === 'vi' && it.vi) || note)),use);
         list.append(entry);
       }
@@ -777,15 +777,15 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
     const editorHead = el('div',undefined,'dialog-head');
     editorHead.append(el('h3',t('Mix styles')),button(t('Hide'),() => { editor.hidden = true; }));
     const controls = el('div',undefined,'knowledge-actions');
-    controls.append(button(t('Copy for AI'),() => copyText([draft.value,handoff].filter(Boolean).join('\n\n'),t => { message.textContent = t; }),'button primary'),
-      button(t('Rewrite'),() => buildDraft(true)),message);
+    controls.append(leadIcon(button(t('Copy for AI'),() => copyText([draft.value,handoff].filter(Boolean).join('\n\n'),t => { message.textContent = t; }),'button primary'), 'copy'),
+      leadIcon(button(t('Rewrite'),() => buildDraft(true)), 'refresh'),message);
     editor.append(editorHead,idea,rowList,warnings,draft,controls);
     function refreshMixer() {
       rows = []; rowList.replaceChildren();
       for (const [key,entry] of basket) {
         const it = inventory.get(key);
         const line = el('div',undefined,'mix-line');
-        const remove = button(t('Remove'), () => { basket.delete(key); syncBasket(); });
+        const remove = leadIcon(button(t('Remove'), () => { basket.delete(key); syncBasket(); }), 'trash');
         remove.setAttribute('aria-label',t('Remove {0}', itemText(entry.title)));
         if (!it) { line.append(el('span',itemText(entry.title)),el('span',t('Source missing, skipped')),remove); rowList.append(line); continue; }
         const row = {it, role: roles.includes(entry.role) ? entry.role : defaultRole(it)};
@@ -998,14 +998,14 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
           blank.append(group);
         }
         results.append(blank);
-      } else if (!found.length && proposed.hidden && !results.querySelector('.search-shelves') && !(reading && readySel.has('prompt'))) results.append(el('p', t('Nothing matches. Try a shorter word or clear the filters.'), 'empty'), button(t('Clear search & filters'), () => { search.value = ''; needSel.clear(); tagSel.clear(); famSel.clear(); readySel.clear();
+      } else if (!found.length && proposed.hidden && !results.querySelector('.search-shelves') && !(reading && readySel.has('prompt'))) results.append(el('p', t('Nothing matches. Try a shorter word or clear the filters.'), 'empty'), leadIcon(button(t('Clear search & filters'), () => { search.value = ''; needSel.clear(); tagSel.clear(); famSel.clear(); readySel.clear();
         for (const {selected,group} of styleGroups) {
           selected.clear(); group.clear.hidden = true;
           for (const r of group.rows) r.input.checked = false;
           const toggle = group.fs.querySelector('.filter-group-toggle');
           toggle.textContent = toggle.textContent.split(' · ')[0];
         }
-        kind = ''; job = ''; for (const r of [...readyGroup.rows, ...needGroup.rows, ...tagGroup.rows, ...famGroup.rows]) r.input.checked = false; update(); }));
+        kind = ''; job = ''; for (const r of [...readyGroup.rows, ...needGroup.rows, ...tagGroup.rows, ...famGroup.rows]) r.input.checked = false; update(); }), 'filter-clear'));
     }
     function card(it, full = false, compact = null) {
       const a = el('article', undefined, full ? 'knowledge-card is-detail' : 'knowledge-card');
@@ -1016,11 +1016,11 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
       let copyOffered = false;
       const copyForAI = say => {
         copyOffered = true;
-        return button(t('Copy for AI'), async () => {
+        return leadIcon(button(t('Copy for AI'), async () => {
           const prompt = itemText(it.sample?.prompt) ?? it.promptText ?? (it.kind === 'technique' && !it.sourceOnly ? techniquePrompt(await promptOf(it.id)) : '');
           const said = prompt || itemLine(it);
           await copyText([said, heldBack(it, said), basketText([basketEntry(it, paths)])].filter(Boolean).join('\n\n'), t => { say.textContent = t; });
-        });
+        }), 'copy');
       };
       // 1. the video, when there is one: a reference plays its local copy, a gallery prompt its preview (streamed,
       // never downloaded). Nothing loads until the card is opened: a reference shows its contact sheet (lazy image),
@@ -1100,7 +1100,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
       if (full && (isStyle(it) || it.kind === 'technique' || it.kind === 'move' || it.styleSource)) {
         const actions = el('div',undefined,'knowledge-actions'), status = el('span','','muted');
         status.setAttribute('role','status');
-        actions.append(button(t('Use as a template'), () => useItems([it]), 'button primary'));
+        actions.append(leadIcon(button(t('Use as a template'), () => useItems([it]), 'button primary'), 'mix'));
         if (it.sample) {
           overview.append(actions);
           const section = (name, content, action) => {
@@ -1118,7 +1118,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
           const recipe = it.sample.ingredients ?? [];
           if (recipe.length) {
             const listing = el('dl');
-            const restore = button(plural(recipe.length, 'Mix {0} card again', 'Mix {0} cards again'), () => {
+            const restore = leadIcon(button(plural(recipe.length, 'Mix {0} card again', 'Mix {0} cards again'), () => {
               // Never replace a different mix or discard a draft silently.
               if ([...basket.keys()].some(k => !recipe.some(r => r.key === k))) {
                 restore.after(status);
@@ -1132,7 +1132,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
                 basket.set(key,{...entry,role});
               }
               detailDialog.close(); syncBasket(); openMixer();
-            });
+            }), 'mix');
             for (const {role,key} of recipe) {
               const source = inventory.get(key);
               if (!source) restore.disabled = true;
@@ -1235,7 +1235,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
         document.body.append(detailDialog);
       }
       const title = el('h2', itemTitle(it)); title.id = 'knowledge-detail-title';
-      const head = el('div', undefined, 'dialog-head'); head.append(title, button(t('Close'), () => detailDialog.close()));
+      const head = el('div', undefined, 'dialog-head'); head.append(title, closeButton(document, () => detailDialog.close()));
       detailDialog.replaceChildren(head, card(it, true));
       if (!detailDialog.open) detailDialog.showModal();
       detailDialog.scrollTop = 0;

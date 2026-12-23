@@ -1,4 +1,5 @@
 // Original geometric schematics: explain mechanics, never impersonate film evidence.
+import { leadIcon } from './ui-states.mjs';
 import { itemText } from './library-groups.mjs';
 import { lang, t } from './i18n.mjs';
 export const demoIds = ['held-performance', 'motivated-reveal', 'reaction-cut', 'cut-on-action', 'match-cut', 'j-cut', 'l-cut', 'ui-action-focus'];
@@ -22,7 +23,7 @@ export function createTechniqueDemo(technique, document, window) {
   svg.setAttribute('viewBox', '0 0 600 260'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', t('Demo of {0}', lang === 'vi' ? technique.title : technique.english));
   const stateLabel = el('p', '', 'demo-state');
   const controls = el('div', undefined, 'demo-controls');
-  const play = el('button', t('Play the demo'), 'button'); play.type = 'button';
+  const play = leadIcon(el('button', t('Play the demo'), 'button'), 'play'); play.type = 'button';
   const range = el('input'); range.type = 'range'; range.min = '0'; range.max = '6'; range.step = '0.01'; range.value = '0'; range.setAttribute('aria-label', t('Demo time'));
   const clock = el('output', '0.0 / 6s');
   controls.append(play, range, clock);

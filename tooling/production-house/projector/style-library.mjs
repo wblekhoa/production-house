@@ -1,7 +1,7 @@
 // Shared art-style library (exploration catalog). Read-only reference: frames, style DNA, production route and the
 // prompt that made each frame. It never generates, approves or registers a style; official styles stay in
 // shared/video/style-registry.json.
-import { skeleton } from './ui-states.mjs';
+import { skeleton, leadIcon } from './ui-states.mjs';
 import { countText, itemText, labelWords, libraryHead } from './library-groups.mjs';
 import { bothWays, lang, t } from './i18n.mjs';
 export const styleGroups = { material: t('Handmade materials'), painted: t('Hand-drawn & print'), flat: t('Flat & characters'), cinematic: t('3D & cinematic anime') };
@@ -87,7 +87,7 @@ export function createStyleLibrary({ root, sidebar = null, headerControls = null
     } catch {
       if (request !== generation) return;
       data = null; root.setAttribute('aria-busy', 'false');
-      root.replaceChildren(el('p', t('Could not load a valid style library. Old content is not shown.'), 'empty'), button(t('Try again'), () => show(params)));
+      root.replaceChildren(el('p', t('Could not load a valid style library. Old content is not shown.'), 'empty'), leadIcon(button(t('Try again'), () => show(params)), 'refresh'));
     }
   }
   function browse(params) {
@@ -111,7 +111,7 @@ export function createStyleLibrary({ root, sidebar = null, headerControls = null
         card.append(cover, el('small', `${styleGroups[s.group]} · ${effortLabels[s.effort]}${s.related.upgradeOf ? ' · ' + t('upgrade of {0}', s.related.upgradeOf) : ''}`), el('h3', nameOf(s)), ...(otherName(s) ? [el('p', otherName(s), 'muted')] : []), swatches, el('p', itemText(s.summary)), el('p', s.bestFor.map(u => useLabels[u] ?? u).join(' · '), 'muted'), button(t('View {0}', nameOf(s)), open));
         cards.append(card);
       }
-      if (!results.length) cards.append(el('p', t('No styles match. Try a shorter word or clear the filters.'), 'empty'), button(t('Clear search & filters'), () => { search.value = ''; group = ''; update(); }));
+      if (!results.length) cards.append(el('p', t('No styles match. Try a shorter word or clear the filters.'), 'empty'), leadIcon(button(t('Clear search & filters'), () => { search.value = ''; group = ''; update(); }), 'filter-clear'));
     }
     search.addEventListener('input', update);
     if (headerControls) { headerControls.hidden = false; headerControls.append(search, count); } else root.append(search, count);
@@ -148,10 +148,10 @@ export function createStyleLibrary({ root, sidebar = null, headerControls = null
     root.append(make);
     const text = el('textarea'); text.readOnly = true; text.rows = 6; text.value = itemText(s.prompt); text.setAttribute('aria-label', t('Sample image prompt'));
     const feedback = el('p', '', 'muted'); feedback.setAttribute('role', 'status');
-    const copy = button(t('Copy for AI'), async () => {
+    const copy = leadIcon(button(t('Copy for AI'), async () => {
       try { await clipboard.writeText(text.value); feedback.textContent = t('Prompt copied. Making new images still needs its own cost approval.'); }
       catch { feedback.textContent = t('Clipboard not available. Select the prompt text to copy it.'); text.focus(); text.select(); }
-    }, 'button primary');
+    }, 'button primary'), 'copy');
     root.append(handoffCard(t('Sample image prompt'), t('Use it as a starting point. Text is always set in code, never drawn by the image model.'), copy, text, feedback));
     const sources = el('details'); sources.append(el('summary', t('Sources')), el('p', t('Source data: {0} · checked {1}.', styleSource, s.checkedAt), 'muted'));
     for (const r of s.references) { const a = el('a', itemText(r.label)); a.dataset.arrow = 'external'; a.href = safeStyleUrl(r.url); a.target = '_blank'; a.rel = 'noopener noreferrer'; a.referrerPolicy = 'no-referrer'; const p = el('p'); p.append(a); sources.append(p); }

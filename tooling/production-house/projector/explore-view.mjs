@@ -1,5 +1,6 @@
 // PH-UI-001. The two pages that need no search words: Explore starts from an idea or a picture, What’s inside says what
 // each library holds and what the AI does with it.
+import { leadIcon } from './ui-states.mjs';
 import { dataText, locale, t } from './i18n.mjs';
 import { intentLabel } from './style-intent.mjs';
 import { LIBRARY_GROUPS, KIND_HOME, routeHash } from './library-groups.mjs';
@@ -84,7 +85,7 @@ export function renderExplore({ root, el, button, items, sourcesOf, previewImage
   const title = el('label', t('What video do you want to make?'), 'explore-title');
   const field = el('input'); field.type = 'search'; field.id = title.htmlFor = 'explore-idea'; field.name = 'q'; field.autocomplete = 'off';
   field.placeholder = t('A cozy coffee shop, slow pace');
-  const go = el('button', t('Find a style'), 'button primary'); go.type = 'submit';
+  const go = leadIcon(el('button', t('Find a style'), 'button primary'), 'search'); go.type = 'submit';
   const line = el('div', undefined, 'explore-line'); line.append(field, go);
   ask.append(title, line);
   ask.addEventListener('submit', event => { event.preventDefault(); onNavigate(styleSearch(field.value)); });
@@ -102,7 +103,7 @@ export function renderExplore({ root, el, button, items, sourcesOf, previewImage
     group.append(el('h2', [t('By mood'), t('By subject')][i]), grid);
     page.append(group);
   }
-  page.append(button(t('See what’s inside'), () => onNavigate(routeHash({ library: 'knowledge' })), 'button explore-more'));
+  page.append(leadIcon(button(t('See what’s inside'), () => onNavigate(routeHash({ library: 'knowledge' })), 'button explore-more'), 'stock'));
   root.append(page);
 }
 

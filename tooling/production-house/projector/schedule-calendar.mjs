@@ -1,7 +1,7 @@
 // Studio posting calendar: every post of every video on a week or month grid, plus what needs attention (missed, failed,
 // double posts, weekend / after-hours slots) and finished videos with nothing posted. Read-only: data comes from each
 // video's publish/publish-plan.json (owner: tooling/publish); approving and rescheduling stay in the publish flow.
-import { closePickers, createPicker, metricRow, skeleton } from './ui-states.mjs';
+import { closePickers, createPicker, metricRow, skeleton, leadIcon, closeButton } from './ui-states.mjs';
 import { POST_STATUS, APPROVAL, STAGES, POST_ICON, postTone } from './status.mjs';
 import { dataText, lang, locale, plural, t } from './i18n.mjs';
 
@@ -139,8 +139,8 @@ export function createPostDetail({ document, clipboard = globalThis.navigator?.c
     // "Dời lịch" (MF-PUB-052): null unless this post waits in Buffer with time to spare, or was just moved.
     const mover = movePost?.(p, { onMoved: onEdited }) ?? null;
     text.append(channelLine, title, el('p', mover ? t('Move the post time here. Text that is approved and sent to Buffer cannot be edited here.') : editor ? t('Edit the caption, set the time and approve, all here.') : t('Read only. Open Channels to schedule or edit a draft.'), 'ph-card-hint'));
-    const closeButton = button('', close, 'button schedule-detail-close'); closeButton.setAttribute('aria-label', t('Close post details')); closeButton.append(uiIcon('close'));
-    const actions = el('div', undefined, 'ph-card-actions'); actions.append(closeButton); head.append(text, actions);
+    const closeControl = closeButton(document, close, t('Close post details'));
+    const actions = el('div', undefined, 'ph-card-actions'); actions.append(closeControl); head.append(text, actions);
     const body = el('div', undefined, 'ph-card-body');
     const { facts, fact } = factList();
     fact(t('Posts to'), surfaceTag(p, true));
@@ -271,7 +271,7 @@ export function createPostDetail({ document, clipboard = globalThis.navigator?.c
   }
   function open(p, { warnings = [] } = {}) {
     openKey = postKey(p); fill(p, warnings); element.hidden = false; onChange(openKey);
-    element.querySelector('.schedule-detail-close')?.focus();
+    element.querySelector('.ph-close')?.focus();
   }
   return { element, open, close, get openKey() { return openKey; }, get isOpen() { return !element.hidden; } };
 }
@@ -298,7 +298,7 @@ export function createScheduleCalendar({ root, sidebar = null, headerControls = 
     } catch {
       if (request !== generation) return;
       root.setAttribute('aria-busy', 'false');
-      root.replaceChildren(el('p', t('Could not load the schedule. Nothing old is shown.'), 'empty'), button(t('Try again'), () => show(params)));
+      root.replaceChildren(el('p', t('Could not load the schedule. Nothing old is shown.'), 'empty'), leadIcon(button(t('Try again'), () => show(params)), 'refresh'));
       return;
     }
     // Platform logos come from WAVE's icon library through the PH server; without them the text marks stay.

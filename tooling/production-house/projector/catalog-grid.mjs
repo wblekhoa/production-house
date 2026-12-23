@@ -4,7 +4,7 @@
 // thing the owner has to do (MF-STA-004). Labels, tones, icons and the rail order come from status.mjs.
 import { platformNames } from './schedule-calendar.mjs';
 import { STAGE_ORDER } from './status.mjs';
-import { metricRow } from './ui-states.mjs';
+import { metricRow, leadIcon, closeButton } from './ui-states.mjs';
 import { bothWays, dataText, plural, t } from './i18n.mjs';
 
 const ACCOUNT_NAMES = {};
@@ -122,7 +122,7 @@ export function renderCatalogGrid(document, root, view, videos, opts) {
     const title = el('h2', heading); title.append(el('span', String(list.length), 'ph-badge'));
     head.append(title);
     if (demos) {
-      const link=el('a',t('Explore styles'),'button primary');
+      const link=leadIcon(el('a',t('Explore styles'),'button primary'), 'explore');
       link.href='#library=knowledge&scope=styles';
       head.append(link);
     }
@@ -226,7 +226,7 @@ export function targetDialog(document, view, { save }) {
   const dialog = el('dialog', undefined, 'ds-dialog catalog-target-dialog'); dialog.setAttribute('aria-labelledby', 'catalog-target-title');
   dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
   const title = el('h2', t('Posting this week')); title.id = 'catalog-target-title';
-  const close = el('button', t('Close'), 'button'); close.type = 'button'; close.addEventListener('click', () => dialog.close());
+  const close = closeButton(document, () => dialog.close());
   const head = el('div', undefined, 'dialog-head'); head.append(title, close);
   const range = view.week ? `${t('Week of {0}.', weekLabel(view.week, null))} ` : '';
   const lead = el('p', `${range}${t('Videos posted and scheduled on each channel. Leave a target empty to only count. The posting rules still set the hard limits.')}`, 'catalog-target-lead');

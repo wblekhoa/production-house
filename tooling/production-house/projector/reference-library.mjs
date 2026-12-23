@@ -1,7 +1,7 @@
 // Reference video library (shared/video/references): videos we learn from, sorted by need (category), each with a
 // summary, use cases and the effects it contains. Read-only: it plays local copies and links to the source; it never
 // downloads, approves or turns a reference into canon. Only the grammar is studied, never the creator's content.
-import { skeleton } from './ui-states.mjs';
+import { skeleton, leadIcon, closeButton } from './ui-states.mjs';
 import { countText, itemText, labelWords, libraryHead } from './library-groups.mjs';
 import { dataText, t } from './i18n.mjs';
 export const referenceSource = 'shared/video/references/references.json';
@@ -70,7 +70,7 @@ export function openVideoLightbox(document, { title, meta = '', src, embed = '',
   text.append(h); if (meta) text.append(el('p', meta, 'muted'));
   const actions = el('div', undefined, 'button-row');
   if (onDetail) actions.append(button(detailLabel, () => { dialog.close(); onDetail(); }));
-  actions.append(button(t('Close'), () => dialog.close()));
+  actions.append(closeButton(document, () => dialog.close()));
   head.append(text, actions);
   const stage = el('div', undefined, 'reference-lightbox-stage');
   // an embed (the original post's player page) plays in a frame instead of a <video>
@@ -139,7 +139,7 @@ export function createReferenceLibrary({ root, sidebar = null, headerControls = 
     } catch {
       if (request !== generation) return;
       data = null; root.setAttribute('aria-busy', 'false');
-      root.replaceChildren(el('p', t('Could not load a valid reference library. Old content is not shown.'), 'empty'), button(t('Try again'), () => show(params)));
+      root.replaceChildren(el('p', t('Could not load a valid reference library. Old content is not shown.'), 'empty'), leadIcon(button(t('Try again'), () => show(params)), 'refresh'));
     }
   }
   function browse(params) {
@@ -167,7 +167,7 @@ export function createReferenceLibrary({ root, sidebar = null, headerControls = 
         card.append(button(t('Details & effects'), open));
         cards.append(card);
       }
-      if (!results.length) cards.append(el('p', t('No videos match. Try a shorter word or clear the filters.'), 'empty'), button(t('Clear search & filters'), () => { search.value = ''; category = ''; update(); }));
+      if (!results.length) cards.append(el('p', t('No videos match. Try a shorter word or clear the filters.'), 'empty'), leadIcon(button(t('Clear search & filters'), () => { search.value = ''; category = ''; update(); }), 'filter-clear'));
     }
     search.addEventListener('input', update);
     if (headerControls) { headerControls.hidden = false; headerControls.append(search, count); } else root.append(search, count);
@@ -198,10 +198,10 @@ export function createReferenceLibrary({ root, sidebar = null, headerControls = 
     cols.append(use, fx, look); root.append(cols);
     const text = el('textarea'); text.readOnly = true; text.rows = 7; text.value = referenceBrief(r, data); text.setAttribute('aria-label', t('Reference video description for AI'));
     const feedback = el('p', '', 'muted'); feedback.setAttribute('role', 'status');
-    const copy = button(t('Copy for AI'), async () => {
+    const copy = leadIcon(button(t('Copy for AI'), async () => {
       try { await clipboard.writeText(text.value); feedback.textContent = t('Description and effects copied. Paste them into a task when you want to use them.'); }
       catch { feedback.textContent = t('Clipboard not available. Select the text above to copy it.'); text.focus(); text.select(); }
-    }, 'button primary');
+    }, 'button primary'), 'copy');
     root.append(handoffCard(t('Reference for AI'), t('The description and effects of this video. Paste them into a task when you want to use them.'), copy, text, feedback));
     const more = el('details'); more.append(el('summary', t('Source, contact sheet, what we learned')));
     const a = el('a', t('Open the original source')); a.dataset.arrow = 'external'; a.href = safeReferenceUrl(r.sourceUrl); a.target = '_blank'; a.rel = 'noopener noreferrer'; a.referrerPolicy = 'no-referrer'; const p = el('p'); p.append(a); more.append(p);

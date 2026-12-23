@@ -1,3 +1,4 @@
+import { leadIcon, closeButton } from './ui-states.mjs';
 import {dataText,plural,t} from './i18n.mjs';
 const providerNames={manual:t('Manual||connection'),youtube:'YouTube',buffer:'Buffer'};
 const el=(tag,value='',cls='')=>{
@@ -26,7 +27,7 @@ export function openChannels(api,after){
   const dialog=el('dialog','','ds-dialog'),heading=el('h2',t('Channels'),'ds-dialog__title'),bar=el('div','','ds-toolbar ds-dialog__header');
   dialog.dataset.size='lg';
   dialog.id='channel-dialog';dialog.setAttribute('aria-label',heading.textContent);
-  const close=button(t('Close'),()=>dialog.close()),status=el('p','','channel-notice'),body=el('div','','channel-content');
+  const close=closeButton(document, () => dialog.close()),status=el('p','','channel-notice'),body=el('div','','channel-content');
   bar.append(heading,close);status.setAttribute('role','status');dialog.append(bar,status,body);
   document.body.append(dialog);dialog.showModal();
   let dirty=false,channel='',busy=false,model;
@@ -110,14 +111,14 @@ export function openChannels(api,after){
     switcher.setAttribute('aria-label',t('Selected channel'));
     for(const v of model.profiles)switcher.append(new Option(v.id,v.id));
     switcher.value=c.id;switcher.onchange=()=>{channel=switcher.value;run(null,'improve');};
-    const top=el('div','','ds-toolbar');top.append(switcher,button(t('Add channel'),()=>render('add')),el('span',providerNames[c.provider]+' · '+c.timeZone,'muted'));
+    const top=el('div','','ds-toolbar');top.append(switcher,leadIcon(button(t('Add channel'),()=>render('add')), 'plus'),el('span',providerNames[c.provider]+' · '+c.timeZone,'muted'));
     for(const [name,label] of Object.entries(tabNames)){
       const b=button(label,()=>{status.textContent='';render(name);});b.className='ds-chip';b.setAttribute('aria-pressed',String(tab===name));nav.append(b);
     }
     body.append(top,nav);
     if(tab==='add'||tab==='profile')return profile(tab==='profile'?c:null);
     if(tab==='data'){
-      if(c.provider!=='manual')body.append(button(t('Sync {0}', providerNames[c.provider]),()=>run({action:'sync'},tab)));
+      if(c.provider!=='manual')body.append(leadIcon(button(t('Sync {0}', providerNames[c.provider]),()=>run({action:'sync'},tab)), 'refresh'));
       if(c.provider==='buffer'){
         const {form,save}=formFor('track',t('Track a live post'),'posts');
         field(form,'remoteId',t('Post ID in Buffer'));form.append(save);
@@ -153,18 +154,18 @@ export function openChannels(api,after){
         if(p.caption)main.append(el('p',p.caption,'channel-caption'));
         if(p.media)main.append(el('p',p.media));
         if(p.remoteId)main.append(el('p',t('Post ID: {0}', p.remoteId)));
-        if(p.status==='draft')actions.append(button(t('Approve on this computer'),()=>perform('approve')));
-        if(['draft','approved'].includes(p.status))actions.append(button(t('Edit text and time'),()=>render('write',p)),button(t('Cancel plan'),()=>perform('cancel')));
+        if(p.status==='draft')actions.append(leadIcon(button(t('Approve on this computer'),()=>perform('approve')), 'check'));
+        if(['draft','approved'].includes(p.status))actions.append(leadIcon(button(t('Edit text and time'),()=>render('write',p)), 'edit'),button(t('Cancel plan'),()=>perform('cancel')));
         if(p.status==='approved'&&c.provider==='buffer'){
           main.append(el('p',t('Buffer channel: {0} · {1}', p.remoteName, c.externalId)));
-          actions.append(button(t('Schedule in Buffer'),()=>{
+          actions.append(leadIcon(button(t('Schedule in Buffer'),()=>{
             if(confirm([t('Send this post to Buffer?'),p.remoteName,c.externalId,p.local,c.timeZone,p.caption,p.media].join('\n')))perform('schedule',{confirm:p.id});
-          }));
+          }), 'calendar'));
         }
         if(p.status==='pending')actions.append(button(t('Match post ID'),()=>{
           const remoteId=prompt(t('Enter the post ID you found in Buffer'));if(remoteId)perform('reconcile',{remoteId});
         }));
-        if(c.provider==='buffer'&&p.remoteId&&p.source!=='import')actions.append(button(t('Check in Buffer'),()=>perform('sync')));
+        if(c.provider==='buffer'&&p.remoteId&&p.source!=='import')actions.append(leadIcon(button(t('Check in Buffer'),()=>perform('sync')), 'refresh'));
         if(actions.children.length)main.append(actions);
         card.append(main);body.append(card);
       }
@@ -173,9 +174,9 @@ export function openChannels(api,after){
     const i=model.insights,advice=dataText(i.prompt);
     body.append(el('h3',c.goal),el('p',t('Posts with numbers: {0} / {1} · days with channel totals: {2}', i.measured, i.published, model.dailyDays)));
     for(const a of i.comparisons)body.append(el('p',t('{0} · {1} posts · median {2} views · best “{3}” ({4})', a.group, a.n, a.median, a.example.title, a.example.views)));
-    body.append(el('p',advice),button(t('Copy for AI'),async()=>{
+    body.append(el('p',advice),leadIcon(button(t('Copy for AI'),async()=>{
       try{await navigator.clipboard.writeText(advice+'\n'+JSON.stringify(i.comparisons));status.textContent=t('Copied.');}catch{status.textContent=t('Select the text and copy it yourself.');}
-    }));
+    }), 'copy'));
   }
   run(null,'improve');
 }
