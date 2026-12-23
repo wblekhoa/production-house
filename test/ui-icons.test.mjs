@@ -30,3 +30,9 @@ test('PH-UI-001: icons are shapes, never text glyphs, and a dialog closes with t
   for(const name of fs.readdirSync(dir).filter(name=>name.endsWith('.mjs'))) assert.doesNotMatch(read(name),/button(?:'|\()[^\n]{0,12}t\('Close'\)/,name);
   assert.doesNotMatch(read('index.html'),/<button[^>]*>Close</);
 });
+
+test('PH-UI-001: reduced motion survives a browser that lacks a newer selector',()=>{
+  // one unknown selector voids its whole list, so ::details-content always stands alone
+  for(const [,list] of read('styles.css').replace(/\/\*[\s\S]*?\*\//g,'').matchAll(/([^{}]*::details-content[^{}]*)\{/g)) assert.doesNotMatch(list.replace(/^\s*@supports.*$/,''),/,/,list.trim());
+  assert.match(read('styles.css'),/prefers-reduced-motion: reduce\) \{\s+\*, \*::before, \*::after \{ transition: none !important; animation: none !important;/);
+});

@@ -141,7 +141,7 @@ export function createFeedbackBasket({ document, storage = null, clipboard = glo
   function sync({ save = true } = {}) {
     if (save) store();
     bar.hidden = entries.length === 0;
-    count.textContent = broken ? t('Notes: {0} · queue error', queueSummary(entries)) : t('Notes: {0}', queueSummary(entries));
+    if (entries.length) count.textContent = broken ? t('Notes: {0} · queue error', queueSummary(entries)) : t('Notes: {0}', queueSummary(entries));
     listLead.textContent = broken ? LEAD.broken : online ? LEAD.queue : LEAD.local;
     count.title = entries.map(e => `${kindLabel(e.type, e.kind)}: ${titleOf(e.subject)}`).join(' · ');
     renderRows();

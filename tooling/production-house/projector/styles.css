@@ -600,7 +600,12 @@ dialog.ds-dialog { border-color: var(--border-color-neutral-deep); }
   .search input { width: 100%; }
   .document { padding: var(--spacing-4); }
 }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after, ::backdrop, details::details-content { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+  /* On their own: one selector a browser cannot read would drop the whole rule, and all motion would come back. */
+  ::backdrop { transition: none !important; }
+  details::details-content { transition: none !important; animation: none !important; }
+}
 @media (forced-colors: active) {
   select { appearance: auto; -webkit-appearance: auto; background-image: none; padding-right: var(--spacing-3); }
   .choice-label { border-color: ButtonText; }
@@ -1211,10 +1216,10 @@ button.schedule-date:hover { background: var(--hover); }
 
 /* Motion (owner 2026-10-15: "thêm motion để thân thiện, vẫn ưu tiên performance"; 2026-12-23: every open, close, fold and
    load has its transition). Durations and curves are WAVE tokens, each with its literal fallback. Rules:
-   · overlays move with transform + opacity; only a fold changes height; nothing runs longer than 300ms;
+   · overlays move with transform + opacity; only a fold changes height; nothing runs longer than 300ms, except the marks that say work goes on (skeleton, Refresh);
    · leaving is shorter than entering, and is CSS only: [open] / [hidden] flips at once, the box stays painted while it
      fades (allow-discrete) and takes no clicks. A browser without it just closes;
-   · nothing replays when a filter redraws a list, and nothing plays while the page first draws (data-motion);
+   · nothing replays when a filter redraws a list; the first screen is drawn still (data-motion), then what was loading enters once;
    · prefers-reduced-motion turns every transition and animation off (block above; ui-states.mjs asks before it animates). */
 :root {
   --ph-fast: var(--duration-fast, 100ms);
@@ -1236,7 +1241,9 @@ button.schedule-date:hover { background: var(--hover); }
 /* Most pages load in under 100ms: a skeleton that shows at once is only a flash, so it waits before it fades in. */
 .ph-skeleton { animation: ph-fade-in var(--ph-normal) var(--ph-ease) var(--ph-leave) backwards; }
 
-dialog, dialog::backdrop { opacity: 0; transition: opacity var(--ph-leave) var(--ph-ease-exit), transform var(--ph-leave) var(--ph-ease-exit), display var(--ph-leave) allow-discrete, overlay var(--ph-leave) allow-discrete; }
+dialog, dialog::backdrop { opacity: 0; transition: opacity var(--ph-leave) var(--ph-ease-exit), transform var(--ph-leave) var(--ph-ease-exit); }
+/* Without `overlay` a closing dialog would drop out of the top layer and stretch the page, so it just closes there. */
+@supports (overlay: auto) { dialog, dialog::backdrop { transition: opacity var(--ph-leave) var(--ph-ease-exit), transform var(--ph-leave) var(--ph-ease-exit), display var(--ph-leave) allow-discrete, overlay var(--ph-leave) allow-discrete; } }
 dialog { transform: translateY(8px) scale(.98); }
 dialog:not([open]) { pointer-events: none; }
 dialog[open], dialog[open]::backdrop { opacity: 1; transition-duration: var(--ph-normal); transition-timing-function: var(--ph-ease-out); }

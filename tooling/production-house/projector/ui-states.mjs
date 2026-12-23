@@ -217,12 +217,12 @@ export function closeButton(document, onClose, label = t('Close')) {
 /* Motion that CSS cannot do alone. Durations come from the --ph-* tokens. Each helper makes its change at once and only
  * dresses it: without layout (tests) or with reduced motion, the change is all that happens. */
 const canMove = node => Boolean(node?.animate && node.ownerDocument?.defaultView?.matchMedia && !node.ownerDocument.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches);
+const token = (node, name) => node.ownerDocument.defaultView.getComputedStyle(node.ownerDocument.documentElement).getPropertyValue(name).trim();
 function timing(node, duration, easing) {
-  const s = node.ownerDocument.defaultView.getComputedStyle(node.ownerDocument.documentElement);
-  return { duration: parseFloat(s.getPropertyValue(duration)) || 200, easing: s.getPropertyValue(easing).trim() || 'ease' };
+  return { duration: parseFloat(token(node, duration)) || 200, easing: token(node, easing) || 'ease' };
 }
 /** Runs fn once a closed panel has finished leaving. A timer, not transitionend, which never fires under reduced motion. */
-export function afterLeave(node, fn) { if (canMove(node)) node.ownerDocument.defaultView.setTimeout(fn, 200); else fn(); }
+export function afterLeave(node, fn) { if (canMove(node)) node.ownerDocument.defaultView.setTimeout(fn, (parseFloat(token(node, '--ph-leave')) || 150) + 50); else fn(); }
 /** Slides a box to the height that change() gives it; its rows are only covered or uncovered. */
 const folds = new WeakMap();
 export function foldHeight(box, change) {

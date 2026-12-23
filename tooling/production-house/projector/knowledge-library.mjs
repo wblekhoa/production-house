@@ -366,8 +366,11 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
   };
   const syncBasket = () => {
     if (!basket.size) { mixIdea = ''; manualDraft = null; }
+    // An emptied bar keeps its last look while it leaves: the mixer closing would bring Copy for AI back into it.
+    const copy = basketBar.querySelector?.('.basket-copy');
+    if (copy?.style) copy.style.display = basket.size || copy.getClientRects?.().length ? '' : 'none';
     saveBasket(); refreshOpen?.();
-    basketBar.hidden = basket.size === 0; if (root.dataset) root.dataset.basket = basket.size ? 'on' : 'off'; basketCount.textContent = plural(basket.size, 'Basket: {0} card', 'Basket: {0} cards');
+    basketBar.hidden = basket.size === 0; if (root.dataset) root.dataset.basket = basket.size ? 'on' : 'off'; if (basket.size) basketCount.textContent = plural(basket.size, 'Basket: {0} card', 'Basket: {0} cards');
     basketCount.title = [...basket.values()].map(e => itemText(e.title)).join(' · ');
     for (const box of root.querySelectorAll?.('input[data-basket]') ?? []) box.checked = basket.has(box.dataset.basket);
   };
