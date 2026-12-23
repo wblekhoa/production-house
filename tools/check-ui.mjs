@@ -244,6 +244,17 @@ async function exercise(page,base) {
   await explore(page,base);
   await visit('#catalog');
   await layout(page,'catalog','.catalog-tile');
+  // A long progress line and both view buttons stay on the screen of a phone.
+  await page.evaluate(()=>{
+    const make=(tag,cls,...kids)=>{const e=document.createElement(tag);e.className=cls;e.append(...kids);return e;};
+    document.querySelector('#production-list').append(make('section','catalog-group',make('header','catalog-group-head',make('div','catalog-progress',make('div','catalog-progress-bar'),make('small','catalog-progress-text','11/12 tập đã làm · 11 đã đăng · 1 đang chờ duyệt')))));
+  });
+  for(const width of [375,320]) {
+    await page.setViewportSize({width,height:800});
+    const outside=await page.evaluate(()=>[document.documentElement.scrollWidth-innerWidth,...[...document.querySelectorAll('.catalog-group *, #catalog-mode button, #production-search, #catalog-summary')].filter(e=>{const r=e.getBoundingClientRect();return e.checkVisibility()&&(r.left<0||r.right>innerWidth+1);}).map(e=>e.className||e.id||e.textContent)].filter(Boolean));
+    assert.deepEqual(outside,[],'catalog at '+width+'px');
+  }
+  await page.setViewportSize({width:1440,height:900});
   const tile=await page.locator('.catalog-tile').filter({hasText:'BLOOM.'}).first().getAttribute('href');
   assert.ok(tile.startsWith('#production='));
   for(const view of ['overview','work','feedback','workflow']) {

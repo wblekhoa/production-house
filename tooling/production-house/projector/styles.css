@@ -1467,15 +1467,15 @@ dialog.knowledge-link-dialog { width: min(560px, calc(100vw - 32px)); }
 
 /* "Tất cả video" (MF-CAT-011..014, owner 2026-11-11 layout A): one group per series, progress line in the group head,
    cover cards. Covers keep their own ratio (9:16 and 16:9 side by side) - contain, never cropped. */
-#production-list:has(> .catalog-group) { display: grid; gap: var(--spacing-10); }
+#production-list:has(> .catalog-group) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--spacing-10); }
 .catalog-group-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spacing-2) var(--spacing-4); margin: 0 0 var(--spacing-4); }
 .catalog-group-head h2 { display: flex; align-items: center; gap: var(--spacing-2); margin: 0; font-size: var(--text-title-sm); line-height: 24px; color: var(--text-color-neutral-default); }
-.catalog-progress { display: flex; align-items: center; gap: var(--spacing-3); }
+.catalog-progress { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-1) var(--spacing-3); }
 .catalog-progress-bar { position: relative; width: 160px; height: 6px; border-radius: var(--pill-shape); background: var(--surface-neutral-secondary); overflow: hidden; }
 .catalog-progress-bar > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; }
 .catalog-progress-made { background: var(--fill-brand-subtle); }
 .catalog-progress-posted { background: var(--fill-brand-default); }
-.catalog-progress-text { color: var(--text-color-neutral-secondary); font-size: var(--text-body-md); line-height: 20px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.catalog-progress-text { color: var(--text-color-neutral-secondary); font-size: var(--text-body-md); line-height: 20px; font-variant-numeric: tabular-nums; }
 .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 236px), 1fr)); gap: var(--spacing-5); }
 .catalog-tile { display: flex; flex-direction: column; gap: var(--spacing-3); padding: var(--spacing-4); border: 1px solid var(--border-color-neutral-subtle); border-radius: var(--control-lg-sub); background: var(--surface-neutral-default); color: inherit; text-decoration: none; min-width: 0;
   transition: border-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard); }
@@ -1812,6 +1812,9 @@ body:has(> .feedback-bar:not([hidden])) main { padding-bottom: calc(var(--spacin
   #catalog-header-controls input { flex: 1 1 auto; width: auto; }
 }
 @container ph-main (max-width: 650px) {
+  /* The view switch, search and count need two lines here; on one they pushed the switch off the screen. */
+  #catalog-header-controls { flex-wrap: wrap; justify-content: flex-start; }
+  #catalog-header-controls input { flex: 1 1 10rem; }
   .topbar .header-identity:has(#breadcrumb a + *) { flex: 1 1 0; }
   .topbar #page-title { flex-shrink: 0; }
   .topbar #breadcrumb { flex: 0 1 auto; min-width: 0; }
