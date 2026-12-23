@@ -4,7 +4,7 @@ import {scopedStorage,workspaceId} from './knowledge-library.mjs';
 const draftStorage=scopedStorage();
 import { createAnalyticsView } from './analytics-view.mjs';
 import { initSidebarResize } from './sidebar-resize.mjs';
-import { skeleton, createCheckGroup, metricRow, leadIcon } from './ui-states.mjs';
+import { skeleton, createCheckGroup, metricRow, leadIcon, glideMenu, fadePictures } from './ui-states.mjs';
 import { catalogAxes, filterCatalog, renderCatalogGrid, renderCatalogTimeline, renderWeekTag, targetDialog, renderCampaignLines } from './catalog-grid.mjs';
 import { createTechniqueLibrary, libraryEntryRoute } from './technique-library.mjs';
 import { createStyleLibrary } from './style-library.mjs';
@@ -1739,7 +1739,7 @@ else if (globalThis.matchMedia?.('(max-width: 800px)').matches) setStudioNav(fal
 else { $('app-shell').dataset.studioNav = 'auto'; syncStudioNav(); }
 // "auto" follows the layout, so keep the toggle's state and the tooltips in step when the layout changes.
 if (typeof MutationObserver === 'function') new MutationObserver(syncStudioNav).observe($('app-shell'), { attributes: true, attributeFilter: ['data-layout'] });
-$('studio-nav-toggle').addEventListener('click', () => setStudioNav(!studioNavIsOpen()));
+$('studio-nav-toggle').addEventListener('click', () => glideMenu($('app-shell').querySelector('.studio-library-nav'), () => setStudioNav(!studioNavIsOpen())));
 const techniqueLibrary = createTechniqueLibrary({ root: $('technique-library-view'), sidebar: $('technique-sidebar'), headerControls: $('library-header-controls'), renderDocument: documentViewer, renderResources: renderCraftResources, returnTitle: key => { const p = catalog.find(p => p.key === key); return p?.title || p?.slug || ''; }, document, window, onNavigate: hash => { location.hash = hash; } });
 const styleLibrary = createStyleLibrary({ root: $('style-library-view'), sidebar: $('style-sidebar'), headerControls: $('library-header-controls'), document, onNavigate: hash => { location.hash = hash; } });
 const referenceLibrary = createReferenceLibrary({ root: $('reference-library-view'), sidebar: $('reference-sidebar'), headerControls: $('library-header-controls'), document, onNavigate: hash => { location.hash = hash; } });
@@ -1781,7 +1781,7 @@ $('schedule-open').addEventListener('click', () => { location.hash = 'library=sc
 $('catalog-back').addEventListener('click', () => { location.hash = 'catalog'; });
 $('explore-open').addEventListener('click', () => { location.hash = 'library=explore'; });
 $('stock-open').addEventListener('click', () => { location.hash = 'library=knowledge'; });
-$('refresh').addEventListener('click', async () => { try { if (!LIBRARY_ROUTES.includes(new URLSearchParams(location.hash.slice(1)).get('library'))) await loadCatalog(true); await restoreRoute(true); } catch (e) { status(e.message, true); } });
+$('refresh').addEventListener('click', async () => { $('refresh').setAttribute('aria-busy', 'true'); try { if (!LIBRARY_ROUTES.includes(new URLSearchParams(location.hash.slice(1)).get('library'))) await loadCatalog(true); await restoreRoute(true); } catch (e) { status(e.message, true); } finally { $('refresh').removeAttribute('aria-busy'); } });
 $('production-search').addEventListener('input', renderCatalog);
 $('catalog-reset').addEventListener('click', resetCatalogFilters);
 for (const b of $('catalog-mode').querySelectorAll('button')) b.addEventListener('click', () => setCatalogMode(b.dataset.mode));
@@ -1877,3 +1877,6 @@ if (waitsForCatalog()) {
 loadCatalog().catch(e => status(e.message, true)).finally(() => { catalogLoading = false; if (waitsForCatalog()) restoreRoute().catch(e => status(e.message, true)); });
 
 $('analytics-open').addEventListener('click', () => { location.hash = 'library=analytics'; });
+fadePictures(document);
+// Transitions start once the first screen is drawn, so nothing moves on arrival (styles.css, Motion).
+globalThis.requestAnimationFrame?.(() => requestAnimationFrame(() => { document.documentElement.dataset.motion = 'ready'; }));

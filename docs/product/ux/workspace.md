@@ -19,6 +19,7 @@ export: []
 - **PH-UI-001** · Mỗi thẻ, trình phối và giỏ có một nút **Copy for AI**. Bản sao có sẵn prompt, mã mục và tệp nguồn. Trên trang chỉ hiện phần để đọc.
 - **PH-UI-001** · Nút hành động có biểu tượng đứng trước chữ, mỗi việc một biểu tượng. Tab, bộ lọc, Cancel và Hide chỉ có chữ. Nút đóng của mọi hộp thoại và bảng chi tiết chỉ còn biểu tượng, vẫn có tên cho trình đọc màn hình.
 - **PH-UI-001** · Khi mở hộp thoại, trang phía sau mờ đi và khung có viền đậm hơn thẻ. Thanh cuộn mảnh, không có rãnh và dừng trước góc bo của khung.
+- **PH-UI-001** · Mở, đóng, gập và tải đều có chuyển động ngắn, dài nhất 0,3 giây, lúc đóng nhanh hơn lúc mở. Gập menu bên trái thì từng biểu tượng trượt về chỗ mới. Khung chờ chỉ hiện khi trang tải lâu. Đánh dấu bộ lọc không phát lại chuyển động. Máy bật giảm chuyển động thì mọi thứ đổi ngay.
 
 - **PH-UI-001** · Vào Techniques, mở GitHub source và chọn OpenMontage. Bật Has a sample prompt, mở Product Comparison, kiểm tra prompt gốc rồi chọn Copy for AI hoặc Use as a template. Thêm một phong cách từ thẻ khác và chọn Mix styles. Nguồn có ảnh thật hiện trên lưới, hướng dẫn chữ hiện trong Look up by name.
 

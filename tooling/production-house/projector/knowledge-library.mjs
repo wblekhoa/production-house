@@ -19,7 +19,7 @@ import { countText, displayTitle, isAccented, itemLine, itemText, itemTitle, KIN
 import { coverFrame, frameUrl, styleEndpoint, validateStyles } from './style-library.mjs';
 import { safeReturnRoute } from './technique-library.mjs';
 import { styleRegistryEndpoint, validateStyleRegistry } from './extra-libraries.mjs';
-import { createCheckGroup, createPicker, skeleton, leadIcon, closeButton } from './ui-states.mjs';
+import { createCheckGroup, createPicker, skeleton, leadIcon, closeButton, afterLeave } from './ui-states.mjs';
 import { styleFacets, styleTraits, excludesSample, sampleMatch, validSample, directions, ideaRoutes, defaultRole, roles, composePrompt, isStyle } from './style-mix.mjs';
 import { itemJob } from './library-jobs.mjs';
 import { renderExplore, renderInventory, shelfCounts } from './explore-view.mjs';
@@ -677,7 +677,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
           const need = r.need ? needName(r.need) : '';
           say.textContent = r.status === 'duplicate' ? t('Already saved: {0}.', r.title) : [t('Saved: {0}', r.title), need && t('purpose (auto): {0}', need), r.note && dataText(r.note) + ' ' + t('Saved with the address as its name.')].filter(Boolean).join(' · ');
           if (r.status === 'added') {
-            field.value = ''; linkDialog?.close(); linkDialog?.remove();
+            field.value = ''; const done = linkDialog; done?.close(); if (done) afterLeave(done, () => done.remove());
             const next = new URLSearchParams({ library: 'knowledge', scope: 'references', kind: 'link' }), message = say.textContent;
             await show(next); // the list's own update() writes the hash with replaceState, so no second route runs
             root.querySelector('.knowledge-bar-say')?.replaceChildren(message);

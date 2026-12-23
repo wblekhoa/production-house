@@ -279,6 +279,38 @@ async function explore(page,base) {
   console.log('PASS clean details, late list, phone menu, phone results first');
 }
 
+// PH-UI-001: opening, closing and folding move, with motion on. Leaving is CSS only, so [open] flips at once.
+async function exerciseMotion(browser,url) {
+  const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'no-preference',serviceWorkers:'block'});
+  await page.route('**/*',route=>['GET','HEAD'].includes(route.request().method())?route.continue():route.abort());
+  await page.goto(url+'#library=knowledge&scope=styles');
+  await page.locator('html[data-motion="ready"] #knowledge-library-view[aria-busy="false"]').waitFor();
+  await page.waitForTimeout(500);
+  const nav=page.locator('.studio-library-nav'),toggle=page.locator('#studio-nav-toggle');
+  const height=()=>nav.evaluate(n=>Math.round(n.getBoundingClientRect().height));
+  // freeze the first frame: nothing may jump before it starts to travel
+  const start=await page.evaluate(()=>{
+    const head=document.querySelector('.studio-nav-head .rail-section-label'),first=document.querySelector('#explore-open'),y=n=>n.getBoundingClientRect().top;
+    const before=[y(head),y(first)];document.querySelector('#studio-nav-toggle').click();
+    const run=document.querySelector('.studio-library-nav').getAnimations({subtree:true});for(const a of run){a.pause();a.currentTime=0;}
+    const after=[y(head),y(first)];for(const a of run) a.play();
+    return {runs:run.length,longest:Math.max(...run.map(a=>a.effect.getTiming().duration)),jump:Math.max(...before.map((v,i)=>Math.abs(v-after[i])))};
+  });
+  assert.ok(start.runs>5&&start.longest<=300&&start.jump<=4,JSON.stringify(start));
+  await page.waitForTimeout(450);const folded=await height();
+  for(let i=0;i<5;i++){await toggle.click();await page.waitForTimeout(50);}
+  await page.waitForTimeout(450);assert.ok(await height()>folded+100,'quick clicks end in the state the button names');
+  assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+  await page.locator('#channels-open').click();await page.waitForTimeout(400);
+  const closing=await page.evaluate(()=>{
+    const d=document.querySelector('#channel-dialog');d.querySelector('.ph-close').click();
+    const s=getComputedStyle(d);return {open:d.open,display:s.display,clicks:s.pointerEvents,moves:d.getAnimations().length};
+  });
+  assert.deepEqual({...closing,moves:closing.moves>0},{open:false,display:'block',clicks:'none',moves:true});
+  await page.waitForTimeout(500);assert.equal(await page.locator('#channel-dialog').count(),0,'a closed dialog leaves the page');
+  await page.close();console.log('PASS motion: menu fold, quick clicks, dialog exit');
+}
+
 async function exercise(page,base) {
   const visit=async hash=>{
     // A fresh document prevents the previous library scope satisfying the next check.
@@ -461,6 +493,9 @@ try {
     return route.abort();
   });
   await exercise(page,site+'/production-house');
+  const quiet=await page.evaluate(()=>document.getAnimations().length);
+  assert.equal(quiet,0,'reduced motion leaves nothing moving');
+  await exerciseMotion(browser,site+'/production-house');
   assert.deepEqual(errors,[]);
   console.log('PASS desktop UI and interactions');
 } finally {

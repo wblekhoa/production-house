@@ -14,7 +14,7 @@ export: []
 
 ## 2026-12-23 · Giao diện tiếng Anh và thư viện gọn hơn
 
-PH-UI-001 · [Giao diện](ux/workspace.md) mặc định tiếng Anh, có nút EN | VI. What’s inside xếp mỗi thư viện một hộp riêng với bốn ảnh, kể cả References, và Sound nghe thử tại chỗ. Bên dưới là các nhóm nhỏ của từng thư viện kèm số mục, bấm để mở thẳng. Sound có trình phát riêng với độ dài thật. Đầu mỗi trang thư viện chỉ còn một dòng. Chữ trong nút lọc không còn bị cắt. Khi cửa sổ thấp, thanh bên cuộn trọn và nút ngôn ngữ luôn trong tầm tay. Video chi tiết trên điện thoại không còn bị ép tiêu đề. Nút hành động có biểu tượng, hộp thoại đóng bằng dấu ×, nền sau mờ đi và thanh cuộn mảnh nằm gọn trong khung. Viền thẻ chọn trên nền xám đậm hơn.
+PH-UI-001 · [Giao diện](ux/workspace.md) mặc định tiếng Anh, có nút EN | VI. What’s inside xếp mỗi thư viện một hộp riêng với bốn ảnh, kể cả References, và Sound nghe thử tại chỗ. Bên dưới là các nhóm nhỏ của từng thư viện kèm số mục, bấm để mở thẳng. Sound có trình phát riêng với độ dài thật. Đầu mỗi trang thư viện chỉ còn một dòng. Chữ trong nút lọc không còn bị cắt. Khi cửa sổ thấp, thanh bên cuộn trọn và nút ngôn ngữ luôn trong tầm tay. Video chi tiết trên điện thoại không còn bị ép tiêu đề. Nút hành động có biểu tượng, hộp thoại đóng bằng dấu ×, nền sau mờ đi và thanh cuộn mảnh nằm gọn trong khung. Viền thẻ chọn trên nền xám đậm hơn. Mở, đóng, gập và tải có chuyển động ngắn, theo cài đặt giảm chuyển động của máy.
 
 ## 2026-12-23 · Khám phá và Kho có gì
 

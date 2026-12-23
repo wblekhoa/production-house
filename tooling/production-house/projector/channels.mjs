@@ -1,4 +1,4 @@
-import { leadIcon, closeButton } from './ui-states.mjs';
+import { leadIcon, closeButton, afterLeave } from './ui-states.mjs';
 import {dataText,plural,t} from './i18n.mjs';
 const providerNames={manual:t('Manual||connection'),youtube:'YouTube',buffer:'Buffer'};
 const el=(tag,value='',cls='')=>{
@@ -23,7 +23,7 @@ const errorText=message=>{
 };
 
 export function openChannels(api,after){
-  if(document.querySelector('#channel-dialog'))return;
+  const last=document.querySelector('#channel-dialog');if(last?.open)return;last?.remove();
   const dialog=el('dialog','','ds-dialog'),heading=el('h2',t('Channels'),'ds-dialog__title'),bar=el('div','','ds-toolbar ds-dialog__header');
   dialog.dataset.size='lg';
   dialog.id='channel-dialog';dialog.setAttribute('aria-label',heading.textContent);
@@ -31,7 +31,7 @@ export function openChannels(api,after){
   bar.append(heading,close);status.setAttribute('role','status');dialog.append(bar,status,body);
   document.body.append(dialog);dialog.showModal();
   let dirty=false,channel='',busy=false,model;
-  dialog.onclose=()=>{dialog.remove();if(dirty)after();};
+  dialog.onclose=()=>{afterLeave(dialog,()=>dialog.remove());if(dirty)after();};
   async function call(input){
     const {token}=await api('/__production-house/workspace-session');
     return api('/__production-house/channels',{method:'POST',headers:{'content-type':'application/json','x-ph-review-token':token},body:JSON.stringify(input)});

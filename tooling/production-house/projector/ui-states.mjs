@@ -115,7 +115,7 @@ export function createPicker({ document, label, ariaLabel = label, items = () =>
   }
   function close(refocus) {
     if (panel.hidden) return;
-    panel.hidden = true; panel.remove(); trigger.setAttribute('aria-expanded', 'false'); openPickers.delete(close);
+    panel.hidden = true; afterLeave(panel, () => { if (panel.hidden) panel.remove(); }); trigger.setAttribute('aria-expanded', 'false'); openPickers.delete(close);
     document.removeEventListener('mousedown', outside, true); win.removeEventListener('resize', moved); win.removeEventListener('scroll', moved, true);
     if (refocus) trigger.focus({ preventScroll: true });
   }
@@ -165,7 +165,7 @@ export function createCheckGroup(document, { legend, entries, selected, onChange
   };
   if (collapsible) {
     head.type = 'button';
-    head.addEventListener('click', () => { isOpen = !isOpen; sync(); onToggle?.(isOpen); });
+    head.addEventListener('click', () => { foldHeight(fs, () => { isOpen = !isOpen; sync(); }); onToggle?.(isOpen); });
   }
   lg.append(head, clear); fs.append(lg);
   const rows = entries.map(([id, label]) => {
@@ -212,4 +212,64 @@ export function closeButton(document, onClose, label = t('Close')) {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'ph-close';
   b.setAttribute('aria-label', label); b.addEventListener('click', onClose);
   return b;
+}
+
+/* Motion that CSS cannot do alone. Durations come from the --ph-* tokens. Each helper makes its change at once and only
+ * dresses it: without layout (tests) or with reduced motion, the change is all that happens. */
+const canMove = node => Boolean(node?.animate && node.ownerDocument?.defaultView?.matchMedia && !node.ownerDocument.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches);
+function timing(node, duration, easing) {
+  const s = node.ownerDocument.defaultView.getComputedStyle(node.ownerDocument.documentElement);
+  return { duration: parseFloat(s.getPropertyValue(duration)) || 200, easing: s.getPropertyValue(easing).trim() || 'ease' };
+}
+/** Runs fn once a closed panel has finished leaving. A timer, not transitionend, which never fires under reduced motion. */
+export function afterLeave(node, fn) { if (canMove(node)) node.ownerDocument.defaultView.setTimeout(fn, 200); else fn(); }
+/** Slides a box to the height that change() gives it; its rows are only covered or uncovered. */
+const folds = new WeakMap();
+export function foldHeight(box, change) {
+  if (!canMove(box)) { change(); return; }
+  const size = () => { const s = box.ownerDocument.defaultView.getComputedStyle(box); return { height: `${box.getBoundingClientRect().height}px`, marginBottom: s.marginBottom }; };
+  const from = size(); folds.get(box)?.cancel(); delete box.dataset.folding;
+  change();
+  const to = size(); box.dataset.folding = '';
+  const run = box.animate([{ ...from, overflow: 'clip' }, { ...to, overflow: 'clip' }], timing(box, '--ph-normal', '--ph-ease'));
+  folds.set(box, run);
+  run.onfinish = () => { delete box.dataset.folding; };
+}
+/** The menu folds from a list to a grid of icons: every icon travels to its new place while the box resizes around it. */
+const glides = new WeakMap();
+export function glideMenu(box, change) {
+  if (!canMove(box)) { change(); return; }
+  const win = box.ownerDocument.defaultView, parts = () => [...box.querySelectorAll('.rail-section-label, .studio-nav-toggle, .rail-nav-item')].filter(n => n.getClientRects().length);
+  // an item's box changes width between the two layouts, so follow its icon: centred when folded, at the start when open
+  const spot = n => {
+    const r = n.getBoundingClientRect(), s = win.getComputedStyle(n);
+    return { x: s.justifyContent === 'center' ? r.left + r.width / 2 - 9 : r.left + parseFloat(s.paddingLeft) + parseFloat(s.borderLeftWidth), y: r.top + r.height / 2 };
+  };
+  const nameOf = n => { const t = n.querySelector('.rail-nav-text, .rail-nav-label'); return t?.getClientRects().length ? t : null; };
+  const seen = n => ({ ...spot(n), wide: n.getBoundingClientRect().width, named: Boolean(nameOf(n)) });
+  const was = new Map(parts().map(n => [n, seen(n)])), h0 = box.getBoundingClientRect().height;
+  for (const a of glides.get(box) ?? []) a.cancel();
+  change();
+  const move = timing(box, '--ph-slow', '--ph-ease-soft'), now = parts().map(n => [n, seen(n)]), h1 = box.getBoundingClientRect().height;
+  const runs = [box.animate([{ height: `${h0}px`, overflow: 'clip' }, { height: `${h1}px`, overflow: 'clip' }], move)];
+  for (const [n, to] of now) {
+    const from = was.get(n);
+    // words come last, once the icons have parted; the picked item's fill fades in where its size has changed
+    const late = [{ opacity: 0 }, { opacity: 0, offset: .4 }, { opacity: 1 }];
+    if (!from) { runs.push(n.animate(late, { ...move, easing: 'linear' })); continue; }
+    runs.push(n.animate([{ transform: `translate(${from.x - to.x}px, ${from.y - to.y}px)` }, { transform: 'none' }], move));
+    if (from.wide !== to.wide && n.getAttribute('aria-pressed') === 'true') runs.push(n.animate([{ backgroundColor: 'transparent' }, {}], { ...move, easing: 'linear' }));
+    if (!from.named && to.named) runs.push(nameOf(n).animate(late, { ...move, easing: 'linear' }));
+  }
+  glides.set(box, runs);
+}
+/** A picture fades in the first time its file arrives; a list redrawn by a filter shows it at once. */
+export function fadePictures(document) {
+  const seen = new Set();
+  document.addEventListener('load', event => {
+    const img = event.target;
+    if (img?.tagName !== 'IMG' || seen.has(img.currentSrc)) return;
+    seen.add(img.currentSrc);
+    if (canMove(img)) img.animate([{ opacity: 0 }, {}], timing(img, '--ph-normal', '--ph-ease'));
+  }, true);
 }

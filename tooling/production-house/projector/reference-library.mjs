@@ -1,7 +1,7 @@
 // Reference video library (shared/video/references): videos we learn from, sorted by need (category), each with a
 // summary, use cases and the effects it contains. Read-only: it plays local copies and links to the source; it never
 // downloads, approves or turns a reference into canon. Only the grammar is studied, never the creator's content.
-import { skeleton, leadIcon, closeButton } from './ui-states.mjs';
+import { skeleton, leadIcon, closeButton, afterLeave } from './ui-states.mjs';
 import { countText, itemText, labelWords, libraryHead } from './library-groups.mjs';
 import { dataText, t } from './i18n.mjs';
 export const referenceSource = 'shared/video/references/references.json';
@@ -59,7 +59,11 @@ export function openVideoLightbox(document, { title, meta = '', src, embed = '',
   let dialog = lightboxes.get(document);
   if (!dialog) {
     dialog = el('dialog', undefined, 'zoom-dialog reference-lightbox');
-    dialog.addEventListener('close', () => { const v = dialog.querySelector('video'); if (v) { v.pause?.(); v.removeAttribute('src'); v.load?.(); } dialog.replaceChildren(); });
+    dialog.addEventListener('close', () => {
+      const shown = [...dialog.children], v = dialog.querySelector('video'); if (dialog.open) return; // already showing the next video
+      v?.pause?.();
+      afterLeave(dialog, () => { if (v) { v.removeAttribute('src'); v.load?.(); } for (const n of shown) n.remove(); });
+    });
     // a click on the dimmed backdrop (the dialog box itself, outside its content) closes it
     dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
     document.body.append(dialog); lightboxes.set(document, dialog);

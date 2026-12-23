@@ -82,7 +82,7 @@ textarea { resize: vertical; min-height: 112px; width: 100%; }
 .app-shell[data-layout="work"] #project-nav { padding: var(--spacing-4) var(--spacing-4) 0; border-bottom: 0; }
 .app-shell[data-layout="work"] #project-nav .subsection-label, .collection-heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .rail-studio .brand { margin-bottom: 0; }
-.studio-library-nav { padding: var(--spacing-3) var(--spacing-4) var(--spacing-5); border-bottom: 1px solid var(--line); display: grid; gap: var(--spacing-1); flex-shrink: 0; }
+.studio-library-nav { padding: var(--spacing-3) var(--spacing-4) var(--spacing-5); border-bottom: 1px solid var(--line); display: grid; align-content: start; gap: var(--spacing-1); flex-shrink: 0; }
 .rail-section-label { display: block; margin: 0 0 var(--spacing-3); padding-inline: var(--spacing-3); color: var(--muted); font-size: var(--text-body-md); font-weight: 500; }
 .studio-nav-items { display: grid; gap: var(--spacing-1); }
 /* Studio menu (owner 2026-11-10: icons on the main menu, expand/collapse to give the filters more room). Every item has a
@@ -600,7 +600,7 @@ dialog.ds-dialog { border-color: var(--border-color-neutral-deep); }
   .search input { width: 100%; }
   .document { padding: var(--spacing-4); }
 }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after, ::backdrop, details::details-content { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
 @media (forced-colors: active) {
   select { appearance: auto; -webkit-appearance: auto; background-image: none; padding-right: var(--spacing-3); }
   .choice-label { border-color: ButtonText; }
@@ -1209,11 +1209,13 @@ button.schedule-date:hover { background: var(--hover); }
 @keyframes ph-nudge-dot { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 .schedule-chip[data-review="true"] .schedule-chip-head, .schedule-post[data-review="true"] .schedule-post-head { padding-right: var(--spacing-4); }
 
-/* Motion (owner 2026-10-15: "thêm motion để thân thiện, vẫn ưu tiên performance"). Durations and curves are WAVE tokens
-   (/production-house/wave/motion.css = tokens/v4/motion.css + easing.css), each with its literal fallback. Rules:
-   transform + opacity only (compositor), enter-only (closing stays instant), ≤ 300ms, never on rows or card bodies that
-   a re-render or the 2s Lần chạy poll rewrites - only on surfaces whose [hidden]/display flips on a user action.
-   prefers-reduced-motion turns every transition and animation off (block above). */
+/* Motion (owner 2026-10-15: "thêm motion để thân thiện, vẫn ưu tiên performance"; 2026-12-23: every open, close, fold and
+   load has its transition). Durations and curves are WAVE tokens, each with its literal fallback. Rules:
+   · overlays move with transform + opacity; only a fold changes height; nothing runs longer than 300ms;
+   · leaving is shorter than entering, and is CSS only: [open] / [hidden] flips at once, the box stays painted while it
+     fades (allow-discrete) and takes no clicks. A browser without it just closes;
+   · nothing replays when a filter redraws a list, and nothing plays while the page first draws (data-motion);
+   · prefers-reduced-motion turns every transition and animation off (block above; ui-states.mjs asks before it animates). */
 :root {
   --ph-fast: var(--duration-fast, 100ms);
   --ph-normal: var(--duration-normal, 200ms);
@@ -1221,22 +1223,59 @@ button.schedule-date:hover { background: var(--hover); }
   --ph-ease: var(--ease-standard, cubic-bezier(0.4, 0, 0.2, 1));
   --ph-ease-out: var(--ease-enter, cubic-bezier(0.25, 1, 0.5, 1));
   --ph-ease-soft: var(--ease-emphasized, cubic-bezier(0.32, 0.72, 0, 1));
+  --ph-ease-exit: var(--ease-exit, cubic-bezier(0.4, 0, 1, 1));
+  --ph-leave: var(--duration-quick, 150ms);
 }
+:root:not([data-motion="ready"]) :not(.ph-skeleton, .ph-skeleton *), :root:not([data-motion="ready"]) :not(.ph-skeleton *)::before, :root:not([data-motion="ready"]) :not(.ph-skeleton *)::after { transition: none !important; animation-duration: 0s !important; }
 @keyframes ph-view-in { from { opacity: 0; transform: translateY(6px); } }
 @keyframes ph-fade-in { from { opacity: 0; } }
-@keyframes ph-pop-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
-@keyframes ph-drawer-in { from { opacity: 0; transform: translateX(24px); } }
-@keyframes ph-hovercard-in { from { opacity: 0; transform: translateY(4px); } }
-/* Page and tab switches: one layer per switch (the leaf view, never #production-view too, so nothing double-fades). */
-:is(#catalog-view, #overview-view, #work-view, #feedback-view, #workflow-view, #technique-library-view, #style-library-view,
-  #reference-library-view, #knowledge-library-view, #showcase-library-view, #schedule-view):not([hidden]) { animation: ph-view-in var(--ph-normal) var(--ph-ease-out); }
-.ph-drawer:not([hidden]) { animation: ph-drawer-in var(--ph-slow) var(--ph-ease-soft); }
-.ph-hovercard:not([hidden]) { animation: ph-hovercard-in var(--ph-fast) var(--ph-ease-out); }
-dialog[open] { animation: ph-pop-in var(--ph-normal) var(--ph-ease-soft); }
-dialog[open]::backdrop { animation: ph-fade-in var(--ph-normal) var(--ph-ease); }
-.app-shell[data-layout="work"][data-studio-nav="open"] .studio-nav-items { animation: ph-fade-in var(--ph-normal) var(--ph-ease); }
+/* Page and tab switches: one layer per switch (the leaf view, never #production-view too, so nothing double-fades). A view
+   that is still loading does not move; its content enters once, when it takes the skeleton's place. */
+:is(#catalog-view, #overview-view, #work-view, #feedback-view, #workflow-view, #technique-library-view, #style-library-view, #analytics-view,
+  #reference-library-view, #knowledge-library-view, #showcase-library-view, #schedule-view, #sound-library-view, #style-registry-view):not([hidden], :has(> .ph-skeleton, > #production-list > .ph-skeleton)) { animation: ph-view-in var(--ph-normal) var(--ph-ease-out); }
+/* Most pages load in under 100ms: a skeleton that shows at once is only a flash, so it waits before it fades in. */
+.ph-skeleton { animation: ph-fade-in var(--ph-normal) var(--ph-ease) var(--ph-leave) backwards; }
+
+dialog, dialog::backdrop { opacity: 0; transition: opacity var(--ph-leave) var(--ph-ease-exit), transform var(--ph-leave) var(--ph-ease-exit), display var(--ph-leave) allow-discrete, overlay var(--ph-leave) allow-discrete; }
+dialog { transform: translateY(8px) scale(.98); }
+dialog:not([open]) { pointer-events: none; }
+dialog[open], dialog[open]::backdrop { opacity: 1; transition-duration: var(--ph-normal); transition-timing-function: var(--ph-ease-out); }
+dialog[open] { transform: none; }
+@starting-style {
+  dialog[open], dialog[open]::backdrop { opacity: 0; }
+  dialog[open] { transform: translateY(8px) scale(.98); }
+}
+/* Panels that flip [hidden]: each names only the way it comes from. */
+.ph-drawer { --from: 24px 0; }
+.ph-hovercard, .ph-menu, .ph-picker-panel { --from: 0 -4px; }
+.ph-picker-panel[data-side="up"] { --from: 0 4px; }
+.knowledge-basket { --from: 0 12px; }
+.feedback-bar { --from: -50% 12px; }
+.mix-editor { --from: 0 6px; }
+:is(.ph-drawer, .ph-hovercard, .ph-menu, .ph-picker-panel, .knowledge-basket, .mix-editor) { transition: opacity var(--ph-normal) var(--ph-ease-out), translate var(--ph-normal) var(--ph-ease-out); }
+/* The notes bar steps aside for a drawer. */
+.feedback-bar:not([hidden]) { transition: opacity var(--ph-normal) var(--ph-ease-out), translate var(--ph-normal) var(--ph-ease-out), left var(--ph-slow) var(--ph-ease-soft); }
+.ph-drawer { transition-duration: var(--ph-slow); transition-timing-function: var(--ph-ease-soft); }
+:is(.ph-drawer, .ph-hovercard, .ph-menu, .ph-picker-panel, .knowledge-basket)[hidden] { opacity: 0; translate: var(--from); pointer-events: none; transition: opacity var(--ph-leave) var(--ph-ease-exit), translate var(--ph-leave) var(--ph-ease-exit), display var(--ph-leave) allow-discrete; }
+@starting-style { :is(.ph-drawer, .ph-hovercard, .ph-menu, .ph-picker-panel, .knowledge-basket, .mix-editor):not([hidden]) { opacity: 0; translate: var(--from); } }
+/* Disclosures slide open. The clip lives only as long as the slide, so a menu or a focus ring inside is never cut. */
+@supports (interpolate-size: allow-keywords) and selector(::details-content) {
+  details { interpolate-size: allow-keywords; }
+  details::details-content { height: 0; opacity: 0; overflow: clip; transition: height var(--ph-normal) var(--ph-ease), opacity var(--ph-normal) var(--ph-ease), content-visibility var(--ph-normal) allow-discrete; }
+  details[open]::details-content { height: auto; opacity: 1; overflow: visible; animation: ph-clip var(--ph-normal); }
+  @keyframes ph-clip { from, to { overflow: clip; } }
+}
+/* A folding filter group keeps its rows painted until the fold ends (foldHeight, ui-states.mjs). */
+[data-folding] > .catalog-filter-option[hidden] { display: flex !important; }
+@media (max-width: 800px) { :is(.technique-sidebar, .catalog-sidebar, .collection-pane):not([hidden]) { animation: ph-view-in var(--ph-normal) var(--ph-ease-out); } }
 /* Micro-interactions: a press gives, a row's chevron leans toward where it goes, the selected segment slides its fill. */
 .button:active:not(:disabled) { transform: scale(.97); }
+:is(.ds-chip, .ph-close, .studio-nav-toggle):active:not(:disabled) { scale: .95; }
+.ds-chip { transition: background-color var(--ph-fast) var(--ph-ease), border-color var(--ph-fast) var(--ph-ease), color var(--ph-fast) var(--ph-ease), scale var(--ph-fast) var(--ph-ease); }
+.studio-nav-toggle, .filter-group-toggle, .catalog-filter-option, .analytics-table tbody tr, .analytics-growth-table tr { transition: background-color var(--ph-fast) var(--ph-ease), color var(--ph-fast) var(--ph-ease), scale var(--ph-fast) var(--ph-ease); }
+/* Refresh turns while the page reads its sources again. */
+@keyframes ph-turn { to { rotate: 1turn; } }
+[data-lead="refresh"][aria-busy="true"]::before { animation: ph-turn 1s linear infinite; }
 .ph-row-chevron { transition: color var(--ph-fast) var(--ph-ease), transform var(--ph-normal) var(--ph-ease-out); }
 :is(.ph-row, button.production-row):is(:hover, :focus-visible) .ph-row-chevron { transform: translateX(3px); }
 .ph-segmented .button { transition: background-color var(--ph-normal) var(--ph-ease), color var(--ph-fast) var(--ph-ease), box-shadow var(--ph-normal) var(--ph-ease), transform var(--ph-fast) var(--ph-ease); }
@@ -1287,7 +1326,7 @@ dialog[open]::backdrop { animation: ph-fade-in var(--ph-normal) var(--ph-ease); 
 [data-lead="zoom"] { --lead: url(/production-house/ui-icons/zoom.svg); }
 /* Closing a dialog or panel: the glyph alone, quiet until pointed at. The negative end margin puts the glyph itself, not
    its empty box, on the content edge. */
-.ph-close { flex: 0 0 auto; display: inline-grid; place-items: center; width: 36px; height: 36px; min-height: 36px; padding: 0; margin-inline-end: calc(-1 * var(--spacing-2)); border-radius: var(--pill-shape); color: var(--body); cursor: pointer; transition: background-color var(--ph-fast, var(--ph-normal)) var(--ph-ease); }
+.ph-close { flex: 0 0 auto; display: inline-grid; place-items: center; width: 36px; height: 36px; min-height: 36px; padding: 0; margin-inline-end: calc(-1 * var(--spacing-2)); border-radius: var(--pill-shape); color: var(--body); cursor: pointer; transition: background-color var(--ph-fast) var(--ph-ease), scale var(--ph-fast) var(--ph-ease); }
 .ph-close::before { content: ''; width: 18px; height: 18px; background: currentColor; -webkit-mask: url(/production-house/ui-icons/close.svg) center / contain no-repeat; mask: url(/production-house/ui-icons/close.svg) center / contain no-repeat; }
 .ph-close:hover { background: var(--fill-neutral-matte, var(--hover)); color: var(--ink); }
 .ph-close:focus-visible { outline: var(--focus-ring-width-md, 3px) solid var(--focus-ring-color, var(--focus)); outline-offset: 0; }
@@ -1363,7 +1402,6 @@ dialog[open]::backdrop { animation: ph-fade-in var(--ph-normal) var(--ph-ease); 
 #knowledge-library-view > .technique-filters, #sound-library-view > .technique-filters { margin-block: var(--spacing-2); }
 :is(#knowledge-library-view, #sound-library-view) .knowledge-group > h3 { position: sticky; top: var(--anchor-top); z-index: 2; margin-inline: calc(-1 * var(--spacing-8)); padding: var(--spacing-2) var(--spacing-8); margin-bottom: var(--spacing-1); background: var(--page); }
 .rail-nav-item > .rail-nav-label { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-:is(#sound-library-view, #style-registry-view):not([hidden]) { animation: ph-view-in var(--ph-normal) var(--ph-ease-out); }
 /* One list per library (owner 2026-11-10): store chips carry their count; a card title opens the whole card in place. */
 .technique-filters .chip-count { margin-left: var(--spacing-1-5); color: var(--muted); font-variant-numeric: tabular-nums; }
 .technique-filters [aria-pressed="true"] .chip-count { color: inherit; opacity: .8; }
@@ -1576,8 +1614,7 @@ dialog.knowledge-link-dialog { width: min(560px, calc(100vw - 32px)); }
 .filter-group-toggle[aria-expanded="true"]::before { transform: rotate(90deg); }
 .filter-group-toggle:hover { color: var(--text-color-neutral-default); }
 .filter-group-toggle:focus-visible { outline: var(--focus-ring-width-md, 3px) solid var(--focus-ring-color); outline-offset: 2px; }
-.catalog-filter-group:has(.filter-group-toggle[aria-expanded="false"]) { margin-bottom: var(--spacing-3); }
-.catalog-filter-group:has(.filter-group-toggle[aria-expanded="false"]) legend { margin-bottom: 0; }
+.catalog-filter-group:has(.filter-group-toggle[aria-expanded="false"]) { margin-bottom: var(--spacing-1); }
 .filter-group-toggle ~ .knowledge-filter-clear[hidden] { display: none; }
 /* The week tag in the header (MF-CAT-015, owner 2026-11-11): one .ph-status chip that opens the detail dialog. It sits
    beside the page title; the other header controls stay on the right. */
