@@ -7,7 +7,7 @@ import {intents,intentLabel,readIdea} from '../tooling/production-house/projecto
 import {composePrompt,roles,storedRole,validIngredients} from '../tooling/production-house/projector/style-mix.mjs';
 import {checkLinkUrl} from '../tooling/video/reference-links.mjs';
 import {clock,peaks} from '../tooling/production-house/projector/sound-player.mjs';
-import {windowPictures} from '../tooling/production-house/projector/explore-view.mjs';
+import {rowPictures} from '../tooling/production-house/projector/explore-view.mjs';
 
 const projector=new URL('../tooling/production-house/projector/',import.meta.url);
 const slots=text=>[...new Set(text.match(/\{\d\}/g)??[])].sort().join();
@@ -46,12 +46,12 @@ test('PH-UI-001 the sound player draws the sound and shows a real length',()=>{
   assert.deepEqual(peaks(new Float32Array(8),2),[0,0]);
   assert.deepEqual([.345,2.44,65,3599.6,NaN,-1].map(clock),['0.35 s','2.4 s','1:05','60:00','','']);
 });
-test('PH-UI-001 a shop window shows three pictures, chosen ones first, never one twice',()=>{
+test('PH-UI-001 an inventory row shows four pictures, chosen ones first, never one twice',()=>{
   const own=Array.from({length:9},(_,i)=>({id:'n'+i}));
-  assert.equal(windowPictures('styles',own).length,3);
-  const chosen=windowPictures('styles',[...own,{id:'cel-anime-80s'}]);
-  assert.equal(new Set(chosen).size,3);
-  assert.deepEqual(windowPictures('none',own.slice(0,1)).map(x=>x.id),['n0']);
+  assert.equal(rowPictures('styles',own).length,4);
+  const chosen=rowPictures('styles',[...own,{id:'cel-anime-80s'}]);
+  assert.equal(new Set(chosen).size,4);
+  assert.deepEqual(rowPictures('none',own.slice(0,1)).map(x=>x.id),['n0']);
 });
 test('PH-DATA-002 a mix copied in either language reads back as a recipe',()=>{
   for(const role of roles) {

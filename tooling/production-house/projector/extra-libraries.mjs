@@ -152,7 +152,7 @@ export function soundNote(sound) {
 export function soundSamples(beds, library) {
   const sounds = library?.sounds ?? [], bed = beds?.beds?.find(b => b.use === 'file');
   const one = (id, category) => sounds.find(s => s.id === id) ?? sounds.find(s => s.category === category && licenceGroup(s.licence) !== 'unknown');
-  const effects = [one('mf-air-woosh-mixkit-1489', 'whoosh'), one('mf-bell-ding-reelsfx', 'bell')].filter(Boolean);
+  const effects = [one('mf-air-woosh-mixkit-1489', 'whoosh'), one('mf-bell-ding-reelsfx', 'bell'), one('mf-riser-tonal-reelsfx', 'riser')].filter(Boolean);
   return [...(bed ? [{ title: dataText(bed.title), src: musicBedUrl(bed.id), seconds: null }] : []), ...effects.map(s => ({ title: soundName(s.title), src: sfxUrl(s.id), seconds: s.duration_s ?? null }))];
 }
 

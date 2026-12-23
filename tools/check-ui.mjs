@@ -132,18 +132,18 @@ async function language(page) {
   assert.equal(await page.locator('html').getAttribute('lang'),'en');
   assert.equal(await title.innerText(),'What’s inside');
   // Titles of stored items may be Vietnamese. The page's own words may not.
-  const words=await page.locator('.rail, .topbar, .inventory-link, .inventory-card > p').allInnerTexts();
+  const words=await page.locator('.rail, .topbar, .inventory-link, .inventory-row p').allInnerTexts();
   assert.doesNotMatch(words.join(' ').replace(/\bVI\b/g,''),/[ăâđêôơưàáảãạèéẻẽẹìíỉĩịòóỏõọùúủũụỳýỷỹỵ]/i);
   await say('vi').click();
   await page.waitForFunction(()=>document.documentElement.lang==='vi');
-  await page.locator('.inventory-card').first().waitFor();
+  await page.locator('.inventory-row').first().waitFor();
   assert.equal(await title.innerText(),'Kho có gì');
   assert.equal(await say('vi').getAttribute('aria-pressed'),'true');
   await page.setViewportSize({width:375,height:800});
   assert.ok(await say('en').isVisible());
   await say('en').click();
   await page.waitForFunction(()=>document.documentElement.lang==='en');
-  await page.locator('.inventory-card').first().waitFor();
+  await page.locator('.inventory-row').first().waitFor();
   assert.equal(await title.innerText(),'What’s inside');
   await page.setViewportSize({width:1440,height:900});
   console.log('PASS English first, Vietnamese one click away');
@@ -177,20 +177,20 @@ async function explore(page,base) {
   // the picture that was chosen leads the suggestions
   assert.equal(await page.locator('.mix-choice').first().getAttribute('data-item'),picked);
   await page.locator('#stock-open').click();
-  await page.locator('.inventory-card').first().waitFor();
-  await layout(page,'inventory','.inventory-card');
+  await page.locator('.inventory-row').first().waitFor();
+  await layout(page,'inventory','.inventory-row');
   assert.match(await page.locator('.inventory-empty').innerText(),/Showcase/);
-  const shelves=await page.locator('.inventory-card strong').evaluateAll(s=>s.map(x=>x.firstChild.textContent+', '+x.lastChild.textContent+(x.lastChild.textContent==='1'?' item':' items')));
+  const shelves=await page.locator('.inventory-row strong').evaluateAll(s=>s.map(x=>x.firstChild.textContent+', '+x.lastChild.textContent+(x.lastChild.textContent==='1'?' item':' items')));
   const search=page.getByPlaceholder('Search all libraries…');
   await search.fill('neon');
   await page.locator('.knowledge-list .knowledge-card').first().waitFor();
-  assert.equal(await page.locator('.inventory-card').count(),0);
+  assert.equal(await page.locator('.inventory-row').count(),0);
   // the search uses the same library names and totals as the inventory
   assert.deepEqual((await page.locator('.knowledge-kinds .ds-chip').evaluateAll(b=>b.map(x=>x.getAttribute('aria-label')))).slice(1),shelves);
   assert.equal(await page.locator('.search-shelves').count(),0);
   await search.fill('');
-  await page.locator('.inventory-card').first().waitFor();
-  assert.ok(await page.locator('.inventory-card .knowledge-media img').count()>=4);
+  await page.locator('.inventory-row').first().waitFor();
+  assert.ok(await page.locator('.inventory-row .knowledge-media img').count()>=4);
   console.log('PASS explore and inventory');
   await language(page);
   // links and file names stay in the copied text

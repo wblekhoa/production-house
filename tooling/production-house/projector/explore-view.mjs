@@ -93,45 +93,44 @@ export function renderExplore({ root, el, button, items, sourcesOf, previewImage
   root.append(page);
 }
 
-// What each shop window shows, chosen by eye. A missing one falls back to a spread over the shelf, where neighbours look alike.
+// The pictures of each row, chosen by eye. A missing one falls back to a spread over the shelf, where neighbours look alike.
 const WINDOWS = {
-  styles: ['ukiyoe', 'cel-anime-80s', 'crayon-book'], references: ['aichrislee-922082', 'lalulu-create-091362', 'andriyfernandes-807308'],
+  styles: ['ukiyoe', 'cel-anime-80s', 'crayon-book', 'toy-mix-35-20261221'], references: ['aichrislee-922082', 'lalulu-create-091362', 'andriyfernandes-807308', 'niegramotny-197521'],
   showcase: ['nixtio-peptide-therapy', 'zajno-open-source-ai-tool', 'phenomenon-aquacrop-agri-app'],
-  craft: ['parcel-idle', 'grid-bars', 'slider-retarget'], lessons: ['cpp-3d-styles', 'asc', 'remotion'],
+  craft: ['parcel-idle', 'grid-bars', 'slider-retarget', 'caption-active-word-color'], lessons: ['cpp-3d-styles', 'asc', 'remotion'],
 };
-/** Three entries of `[{ id, sources }]` for one library's window. */
-export function windowPictures(library, own) {
+/** Four entries of `[{ id, sources }]` for one library's row. */
+export function rowPictures(library, own) {
   const picked = (WINDOWS[library] ?? []).flatMap(id => own.find(x => x.id === id) ?? []);
-  const rest = own.filter(x => !picked.includes(x)), step = Math.max(1, Math.floor(rest.length / 3));
-  return [...picked, ...rest.filter((_, i) => i % step === 0)].slice(0, 3);
+  const rest = own.filter(x => !picked.includes(x)), step = Math.max(1, Math.floor(rest.length / 4));
+  return [...picked, ...rest.filter((_, i) => i % step === 0)].slice(0, 4);
 }
 
 export function renderInventory({ root, el, items, shelves, sourcesOf, previewImage }) {
   const rows = libraryInventory(items, shelves), list = el('div', undefined, 'inventory');
   for (const row of rows.filter(r => r.count !== 0)) {
-    const card = el('section', undefined, 'inventory-card'); card.dataset.library = row.id;
-    const view = el('div', undefined, 'inventory-window');
+    const line = el('section', undefined, 'inventory-row'), text = el('div', undefined, 'inventory-text'), view = el('div', undefined, 'inventory-pictures');
     if (row.id === 'sound') {
       for (const s of shelves.samples ?? []) {
-        const line = el('div', undefined, 'inventory-sound'); line.append(el('span', s.title, 'inventory-sound-name'), createSoundPlayer(document, { src: s.src, label: s.title, seconds: s.seconds }));
-        view.append(line);
+        const tile = el('div', undefined, 'inventory-sound'); tile.append(el('span', s.title, 'inventory-sound-name'), createSoundPlayer(document, { src: s.src, label: s.title, seconds: s.seconds }));
+        view.append(tile);
       }
     } else {
       view.setAttribute('aria-hidden', 'true');
       // Tools have no picture of their own, so their drawings explain them better than a project's banner does.
       const own = row.id === 'showcase' ? (shelves.covers ?? []).map(c => ({ id: c.id, sources: [c.src] }))
         : items.filter(it => KIND_HOME[it.kind] === row.id).map(it => { const all = sourcesOf(it); return { id: it.id, sources: row.id === 'lessons' ? all.filter(drawn) : all.filter(s => !drawn(s)) }; }).filter(x => x.sources.length);
-      for (const { sources } of windowPictures(row.id, own)) {
+      for (const { sources } of rowPictures(row.id, own)) {
         const box = el('span', undefined, 'knowledge-media'); view.append(box);
         previewImage(box, [...sources]);
       }
     }
-    if (view.childElementCount) card.append(view);
     const link = el('a', undefined, 'inventory-link'); link.href = row.href;
     const name = el('strong', row.label);
     if (row.count) name.append(el('span', row.count.toLocaleString(locale), 'inventory-count'));
-    link.append(name); card.append(link, el('p', row.about));
-    list.append(card);
+    link.append(name); text.append(link, el('p', row.about)); line.append(text);
+    if (view.childElementCount) line.append(view);
+    list.append(line);
   }
   root.append(list);
   const empty = rows.filter(r => r.count === 0);
