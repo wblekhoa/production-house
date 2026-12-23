@@ -4,7 +4,7 @@ type: ux
 product: production-house
 title: "Quản lý kênh và số liệu"
 status: active
-updated: 2026-12-21
+updated: 2026-12-23
 summary: "Tạo kênh, soạn bài, duyệt, đối chiếu và dùng kết quả cho đề bài mới."
 tags: [area/video, area/publish]
 export: []

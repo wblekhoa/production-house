@@ -1,6 +1,6 @@
 // PH-UI-001. One small player for every sound: play, a picture of the sound, the time. The picture is drawn from the file
 // itself, so a short hit and a slow riser look different before anyone presses play.
-import { t } from './i18n.mjs';
+import { locale, t } from './i18n.mjs';
 
 export const BARS = 56;
 /** Loudest sample of each slice, scaled so the loudest bar is 1. Silence gives flat bars. */
@@ -17,7 +17,7 @@ export function peaks(samples, bars = BARS) {
 /** 0.35 s, 2.4 s, then 1:05. */
 export function clock(seconds) {
   if (!Number.isFinite(seconds) || seconds < 0) return '';
-  if (seconds < 10) return t('{0} s', seconds.toFixed(seconds < 1 ? 2 : 1));
+  if (seconds < 10) return t('{0} s', seconds.toLocaleString(locale, { minimumFractionDigits: seconds < 1 ? 2 : 1, maximumFractionDigits: seconds < 1 ? 2 : 1 }));
   const whole = Math.round(seconds);
   return Math.floor(whole / 60) + ':' + String(whole % 60).padStart(2, '0');
 }

@@ -44,7 +44,7 @@ test('PH-UI-001 the sound player draws the sound and shows a real length',()=>{
   const samples=new Float32Array(800); samples[100]=-.5; samples[700]=.25;
   assert.deepEqual(peaks(samples,4),[1,0,0,.5]);
   assert.deepEqual(peaks(new Float32Array(8),2),[0,0]);
-  assert.deepEqual([.345,2.44,65,3599.6,NaN,-1].map(clock),['0.34 s','2.4 s','1:05','60:00','','']);
+  assert.deepEqual([.345,2.44,65,3599.6,NaN,-1].map(clock),['0.35 s','2.4 s','1:05','60:00','','']);
 });
 test('PH-UI-001 a shop window shows three pictures, chosen ones first, never one twice',()=>{
   const own=Array.from({length:9},(_,i)=>({id:'n'+i}));

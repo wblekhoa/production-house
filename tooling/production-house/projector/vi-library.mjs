@@ -463,6 +463,8 @@ export default {
   "painting": "hội họa",
   "miniature": "mô hình thu nhỏ",
   "3D toys": "Đồ chơi 3D",
+  "POP. · 3D toys": "POP. · Đồ chơi 3D",
+  "BLOOM. · 3D clay garden": "BLOOM. · Vườn hoa đất nặn 3D",
   "3D clay garden": "Vườn hoa đất nặn 3D",
   "Production brief template": "Mẫu brief sản xuất",
   "WebGL example": "Ví dụ WebGL",

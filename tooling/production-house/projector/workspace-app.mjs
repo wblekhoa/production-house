@@ -128,13 +128,20 @@ function renderCatalogRecheck() {
   const line = catalogView ? recheckControl(catalogView.unconfirmed ?? 0, { after: () => loadCatalog() }) : null;
   $('catalog-recheck').replaceChildren(...(line ? [line] : [])); $('catalog-recheck').hidden = !line;
 }
-// Names the server writes itself arrive in English; file and video names are left alone.
+/** Only the demo videos have both languages; a studio's own titles come back as they are. */
+async function loadCatalogView() {
+  const view = await api('/__production-house/catalog-view');
+  for (const video of view.videos ?? []) video.title = dataText(video.title);
+  return view;
+}
+// Names the server writes itself arrive in English; file names are left alone.
 const serverTitle = /^(Render under review|Declared master|Declared candidate|Voice recording guide|Profile · .+|Rejected · .+)$/s;
 function localizeWorkspace(data) {
   for (const item of data.items ?? []) {
     if (serverTitle.test(item.title)) item.title = dataText(item.title);
     item.description = item.description?.replace(/^Do not copy: (.+)$/gm, (_, what) => t('Do not copy: {0}', what));
   }
+  if (data.production?.title) data.production.title = dataText(data.production.title);
   for (const recipe of [data.recipe, ...(data.recipeOptions ?? []), ...(data.capabilities ?? [])]) if (recipe) recipe.title = dataText(recipe.title);
   for (const r of data.legacyReceipts ?? []) for (const key of ['legacyLabel', 'sourceLabel', 'reviewer']) r[key] = dataText(r[key]);
   return data;
@@ -209,10 +216,10 @@ async function loadCatalog(refresh = false) {
   let result;
   try { result = await api(`/__production-house/catalog${refresh ? '?refresh=1' : ''}`); }
   catch (e) { if (!catalog.length) clear('production-list'); throw e; }
-  catalog = await Promise.all(result.productions.map(async p => ({ ...p, key: await keyOf(p.productionId) })));
+  catalog = await Promise.all(result.productions.map(async p => ({ ...p, title: dataText(p.title), key: await keyOf(p.productionId) })));
   catalogStatus = plural(catalog.length, '{0} video · Sources checked at {1} · Local preview', '{0} videos · Sources checked at {1} · Local preview', new Date(result.generatedAt).toLocaleTimeString(locale));
   // Series, stage, channels and to-dos (MF-CAT-001); the catalog itself stays usable when this view fails.
-  try { catalogView = await api('/__production-house/catalog-view'); } catch { catalogView = null; }
+  try { catalogView = await loadCatalogView(); } catch { catalogView = null; }
   // The icon keys the server can serve (WAVE's library): a card draws its to-do icons only when they exist, else words.
   if (!catalogIcons.size) { try { catalogIcons = new Set((await api('/production-house/ui-icons.json')).icons ?? []); } catch { catalogIcons = new Set(); } }
   $('analytics-open').toggleAttribute('data-view-icon',catalogIcons.has('views'));
@@ -288,7 +295,7 @@ function openTargetDialog() {
   const dialog = targetDialog(document, catalogView, { save: async (match, value) => {
     const session = await api('/__production-house/workspace-session');
     await api('/__production-house/channel-target', { method: 'POST', headers: { 'content-type': 'application/json', 'x-ph-review-token': session.token }, body: JSON.stringify({ match, value }) });
-    catalogView = await api('/__production-house/catalog-view'); renderCatalogCadence();
+    catalogView = await loadCatalogView(); renderCatalogCadence();
     return catalogView;
   } });
   document.body.append(dialog); dialog.showModal();
