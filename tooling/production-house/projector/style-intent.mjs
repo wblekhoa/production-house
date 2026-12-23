@@ -1,5 +1,7 @@
 // PH-UI-001. What a lay idea means, in the closed vocabulary that shared/video/style-index.json files styles under.
 // Kept beside style-mix.mjs: this file knows words, that one ranks styles.
+import { lang } from './i18n.mjs';
+
 export const intents = {
   topics: {
     food: 'Ăn uống, quán xá',
@@ -70,7 +72,20 @@ export const intents = {
   }
 };
 export const facetOf = Object.fromEntries(Object.entries(intents).flatMap(([facet, ids]) => Object.keys(ids).map(id => [id, facet])));
-export const intentLabel = id => intents[facetOf[id]]?.[id];
+const english = {
+  food: 'Food & drink', travel: 'Travel & places', nature: 'Nature & plants', animal: 'Animals & pets', kids: 'Children', family: 'Family',
+  school: 'Learning', science: 'Science & space', health: 'Health & body', tech: 'Technology & AI', app: 'Apps & software', work: 'Work & careers',
+  money: 'Money & finance', beauty: 'Fashion & beauty', product: 'Physical products', vehicle: 'Cars & machines', home: 'Homes & architecture',
+  sport: 'Sport & fitness', music: 'Music & stage', game: 'Games', history: 'History & archives', culture: 'Culture & tradition',
+  fantasy: 'Fairy tales & fantasy', city: 'City & streets', news: 'News', festive: 'Holidays & weddings', book: 'Books & poetry', people: 'Portraits & people',
+  cozy: 'Cozy', playful: 'Playful', cute: 'Cute', energetic: 'Energetic', calm: 'Calm & relaxing', luxury: 'Luxurious', minimal: 'Minimal',
+  serious: 'Serious & trusted', futuristic: 'Futuristic', nostalgic: 'Nostalgic', romantic: 'Romantic', sad: 'Sad & reflective', scary: 'Scary', epic: 'Epic',
+  mysterious: 'Mysterious', dreamy: 'Dreamy', handmade: 'Handmade', bold: 'Bold', inspiring: 'Inspiring',
+  brand: 'Introduce a brand or shop', ad: 'Ads & sales', launch: 'Launch something new', explain: 'Explain an idea', howto: 'Step-by-step guide',
+  story: 'Tell a story', data: 'Present data', bulletin: 'News roundup', screen: 'Show an app on screen', short: 'Short attention clip',
+  event: 'Event invitation', memory: 'Memories & thanks', musicvideo: 'Music or lyric video', talk: 'Real person talking',
+};
+export const intentLabel = id => lang === 'en' && facetOf[id] ? english[id] : intents[facetOf[id]]?.[id];
 
 // Each row: the ids it means ("~" marks one it only suggests), Vietnamese terms, English terms.
 const words = [
@@ -538,7 +553,7 @@ export const fold = s => String(s ?? '').toLowerCase().normalize('NFD').replace(
 const lexicon = () => {
   const exact = new Map(), bare = new Map();
   const put = (map, key, ids) => map.set(key, [...(map.get(key) ?? []), ...ids]);
-  const labels = Object.values(intents).flatMap(ids => Object.entries(ids).map(([id, label]) => [id, label, '']));
+  const labels = Object.values(intents).flatMap(ids => Object.entries(ids).map(([id, label]) => [id, label, plain(english[id])]));
   for (const [ids, vi, en] of [...labels, ...words, ...whole]) {
     const list = ids.split(' ').map(id => ({ id: id.replace('~', ''), implied: id.endsWith('~') }));
     for (const term of vi.split('|').filter(Boolean)) {

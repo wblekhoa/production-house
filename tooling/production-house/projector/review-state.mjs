@@ -8,21 +8,23 @@
 // on 2026-09-04 found that resolving review state as "newest non-stale event" let an agent proposal
 // silently flip a reviewed frame back to unreviewed and change the review form's default.
 
+import { t } from './i18n.mjs';
+
 // `approve` (2026-10-01) is the human approval of one exact revision, separate from "seen". It has no
 // side effect inside PH: generation, file moves and registry writes stay with the tools that read it.
 // Never relabel `review-pass` as approval; that would change the meaning of every event already saved.
-export const decisionLabels = { 'review-pass': 'Đã xem', approve: 'Duyệt', 'needs-fix': 'Cần sửa', hold: 'Tạm giữ' };
+export const decisionLabels = { 'review-pass': t('Reviewed'), approve: t('Approved||decision'), 'needs-fix': t('Needs changes'), hold: t('On hold') };
 // Decisions that close an item's review; needs-fix and hold stay open until a later decision.
 export const resolvedDecisions = ['review-pass', 'approve'];
 
 // Quick reasons toggle one bullet line in the note. The frame wording comes from the legacy Theory
 // boards (V2/V4); the rest is the shared production vocabulary.
 export const quickReasons = {
-  'review-pass': ['Đúng ý, giữ nguyên.', 'Minh họa rõ và đúng ý.', 'Phụ đề và nội dung chính nằm đúng safe zone.'],
-  approve: ['Đúng canon nhân vật và bối cảnh.', 'Duyệt dùng làm reference.', 'Duyệt cho bước tiếp theo.'],
-  'needs-fix': ['Sai canon nhân vật (mặt, tóc, trang phục).', 'Sai bối cảnh hoặc đạo cụ.', 'Bố cục hoặc góc máy chưa đúng ý đồ.',
-    'Chuyển động hoặc diễn xuất chưa tự nhiên.', 'Nội dung minh họa còn quá nhiều chi tiết cùng lúc.', 'Chữ trong khung hình còn dày.'],
-  hold: ['Cần chờ giọng thật để duyệt timing.', 'Chờ owner quyết định hướng đi.', 'Chờ asset hoặc reference còn thiếu.', 'Cần so với bản khác trước khi quyết.'],
+  'review-pass': [t('As intended. Keep it.'), t('The visuals are clear and make the point.'), t('Captions and key content sit inside the safe zone.')],
+  approve: [t('The characters and location match the canon.'), t('Approved as a reference.'), t('Approved for the next step.')],
+  'needs-fix': [t('The character is off canon (face, hair, clothes).'), t('Wrong location or props.'), t('The composition or camera angle misses the intent.'),
+    t('The movement or acting does not feel natural.'), t('The visuals show too much at once.'), t('Too much text on screen.')],
+  hold: [t('Timing needs the real voice first.'), t('Waiting for the owner to choose the direction.'), t('Waiting for a missing asset or reference.'), t('Compare with another version before deciding.')],
 };
 
 export function toggleReasonLine(note, reason) {
@@ -42,13 +44,13 @@ export function latestDecision(events, itemId) {
 
 export function eventLabel(event) {
   if (event?.kind === 'audit-receipt') return `Audit · ${event.audit?.status ?? 'unknown'}`;
-  if (event?.kind === 'human-note') return 'Ghi chú chung';
-  if (event?.kind === 'run-receipt') return `Lần chạy · ${event.run?.actionId ?? '?'} · ${{ succeeded: 'xong', failed: 'lỗi', cancelled: 'đã dừng' }[event.run?.status] ?? 'không rõ'}`;
-  if (event?.kind === 'spend-approval') return 'Duyệt chi tiền';
-  if (event?.kind === 'checkpoint') return 'Checkpoint của người duyệt';
-  if (event?.kind === 'run-cancel') return 'Yêu cầu dừng lần chạy';
-  if (!isHumanDecision(event)) return 'AI đề xuất · chờ người duyệt';
-  return decisionLabels[event?.decision] ?? 'Chưa review';
+  if (event?.kind === 'human-note') return t('Shared note');
+  if (event?.kind === 'run-receipt') return t('Run · {0} · {1}', event.run?.actionId ?? '?', { succeeded: t('done'), failed: t('failed'), cancelled: t('stopped') }[event.run?.status] ?? t('unknown'));
+  if (event?.kind === 'spend-approval') return t('Spending approved');
+  if (event?.kind === 'checkpoint') return t('Your checkpoint');
+  if (event?.kind === 'run-cancel') return t('Request to stop the run');
+  if (!isHumanDecision(event)) return t('AI proposal · needs your review');
+  return decisionLabels[event?.decision] ?? t('Not reviewed||event');
 }
 
 // One row per declared candidate set. A PH selection is the newest current `approve` that names its
@@ -129,8 +131,8 @@ export function projectAuditState({ recipe, eventStore }) {
     authoritative: false, complete, recipe: recipe.id, scope: { type: 'production', stage: null },
     latest: receiptRef(latest), status: latest?.audit.status ?? null, nextBest: latest?.audit.nextBest ?? null,
     gaps: latest?.audit.gaps ?? [], stageAudits, stageRows,
-    ...(!latest ? { note: complete ? 'Chưa verify toàn production ở revision này; chạy node ph.mjs verify không kèm --stage.'
-      : 'Lịch sử feedback chưa đầy đủ; không thể xác nhận audit hiện hành.' } : {}),
+    ...(!latest ? { note: complete ? t('The whole video is not checked at this revision. Run node ph.mjs verify without --stage.')
+      : t('The feedback history is incomplete, so the current check cannot be confirmed.') } : {}),
   };
 }
 
@@ -150,6 +152,6 @@ export function projectDecisionInbox({ items, eventStore }) {
   return { authoritative: false, complete, pendingProposals, unresolvedDecisions,
     // IDs point back to the existing event store, without copying a second event history/canon.
     historyIds: events.filter(e => !pending.has(e.id)).map(e => e.id),
-    ...(!complete ? { note: 'Lịch sử chưa đầy đủ; số việc chờ xử lý có thể chưa đầy đủ.' } : {}),
+    ...(!complete ? { note: t('The history is incomplete. Some open items may be missing.') } : {}),
   };
 }

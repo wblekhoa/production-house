@@ -12,6 +12,10 @@ export: []
 
 # Lịch sử phiên bản
 
+## 2026-12-23 · Giao diện tiếng Anh và thư viện gọn hơn
+
+PH-UI-001 · [Giao diện](ux/workspace.md) mặc định tiếng Anh, có nút EN | VI. What’s inside có ảnh cho cả References, và Sound hiện sóng âm. Sound có trình phát riêng với độ dài thật. Đầu mỗi trang thư viện chỉ còn một dòng. Chữ trong nút lọc không còn bị cắt. Khi cửa sổ thấp, thanh bên cuộn trọn và nút ngôn ngữ luôn trong tầm tay. Video chi tiết trên điện thoại không còn bị ép tiêu đề.
+
 ## 2026-12-23 · Khám phá và Kho có gì
 
 PH-UI-001 · [Khám phá](ux/workspace.md) là trang mở đầu, bắt đầu từ ý tưởng hoặc từ ảnh theo cảm xúc và chủ đề. Kho có gì giải thích từng thư viện. Mẫu dựng ngắn chuyển sang Kỹ thuật. Mỗi thẻ còn một nút Sao chép cho AI, mã mục và đường dẫn tệp nằm trong bản sao. Bài gốc của nguồn giữ nguyên văn nên có thể còn tên tệp. Trên điện thoại, bộ lọc gập sau một nút để kết quả hiện trước. Tất cả video không còn bị cắt mép, đủ nút Lưới và Dòng thời gian.

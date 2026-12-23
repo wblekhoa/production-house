@@ -1,12 +1,14 @@
 import { demoIds, createTechniqueDemo } from './technique-demos.mjs';
 import { skeleton } from './ui-states.mjs';
+import { countText, itemText, libraryHead } from './library-groups.mjs';
+import { lang, plural, t } from './i18n.mjs';
 
-export const techniqueGroups = { camera:'Camera', performance:'Diễn xuất & phản ứng', editing:'Cắt nối', transition:'Chuyển cảnh', sound:'Âm thanh', 'ui-motion':'Motion & UI walkthrough' };
+export const techniqueGroups = { camera:'Camera', performance:t('Acting & reactions'), editing:t('Cutting'), transition:t('Transitions'), sound:t('Sound'), 'ui-motion':'Motion & UI walkthrough' };
 export const techniqueSource = 'shared/video/techniques.json';
 // Read-only guides beside the technique list. `resources`: also offer the curated craft-resources disclosure.
 export const guides = {
-  directing: {label:'Chọn cách kể', path:'docs/DIRECTING-CAMERA-RESOURCES.md', url:'/production-house/guides/directing-camera.md', resources:true},
-  recipes: {label:'Recipe & kỹ thuật motion', path:'docs/VIDEO-RECIPES.md', url:'/production-house/guides/video-recipes.md', resources:false},
+  directing: {label:t('Choose how to tell the story'), path:'docs/DIRECTING-CAMERA-RESOURCES.md', url:'/production-house/guides/directing-camera.md', resources:true},
+  recipes: {label:t('Recipes & motion techniques'), path:'docs/VIDEO-RECIPES.md', url:'/production-house/guides/video-recipes.md', resources:false},
 };
 export const techniqueEndpoint = '/production-house/guides/techniques.json';
 const sourcePaths = new Set(['docs/DIRECTING-CAMERA-RESOURCES.md', 'docs/PRODUCT-WALKTHROUGH-CRAFT.md', '.claude/skills/producing-cinematic-video/references/directing-and-coverage.md', '.claude/skills/producing-cinematic-video/references/camera-reference-library.md']);
@@ -51,6 +53,8 @@ export function validateTechniques(data) {
   }
   return data;
 }
+/** The catalog holds a Vietnamese and an English name; each language leads with its own. */
+const nameOf = item => (lang === 'vi' ? item.title : item.english), otherName = item => (lang === 'vi' ? item.english : '');
 export function searchTechniques(data, query = '', group = '') {
   const normalize = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
   const tokens = normalize(query).trim().split(/\s+/).filter(Boolean);
@@ -94,7 +98,7 @@ export function createTechniqueLibrary({root,sidebar=null,headerControls=null,re
   const button = (label,fn,cls='button') => { const b=el('button',label,cls); b.type='button'; b.addEventListener('click',fn); return b; };
   let generation=0, data=null, disposeDemo=()=>{}, stopMedia=()=>{};
   const heading = (text) => { const h=el('h2',text); h.tabIndex=-1; return h; };
-  const list = strings => { const ul=el('ul'); strings.forEach(s=>ul.append(el('li',s)));return ul; };
+  const list = strings => { const ul=el('ul'); strings.forEach(s=>ul.append(el('li',itemText(s))));return ul; };
   function nav(params,delta) { const next = new URLSearchParams(params); for(const[k,v]of Object.entries(delta)) { if(v)next.set(k,v); else next.delete(k); } onNavigate('#'+next.toString()); }
   function dispose() { generation++; disposeDemo(); disposeDemo=()=>{}; stopMedia(); stopMedia=()=>{}; if(sidebar){sidebar.replaceChildren();sidebar.hidden=true;} if(headerControls){headerControls.replaceChildren();headerControls.hidden=true;} }
   function guideEntry(params) {
@@ -107,14 +111,14 @@ export function createTechniqueLibrary({root,sidebar=null,headerControls=null,re
     (sidebar||root).append(section);
   }
   async function showGuide(params,request) {
-    const back=()=>{const b=button('Danh sách kỹ thuật',()=>nav(params,{guide:'',technique:'',revision:''}));b.dataset.arrow='back';return b;};
+    const back=()=>{const b=button(t('All techniques'),()=>nav(params,{guide:'',technique:'',revision:''}));b.dataset.arrow='back';return b;};
     root.replaceChildren(back());
     const guide=Object.hasOwn(guides,params.get('guide'))?guides[params.get('guide')]:null;
     if(!guide) {
-      root.setAttribute('aria-busy','false');root.append(heading('Không tìm thấy hướng dẫn này'),el('p','Liên kết này không trỏ tới hướng dẫn nào. Chọn một hướng dẫn ở thanh bên hoặc quay lại danh sách kỹ thuật.','empty'));
+      root.setAttribute('aria-busy','false');root.append(heading(t('Guide not found')),el('p',t('This link does not lead to a guide. Choose one in the sidebar or go back to all techniques.'),'empty'));
       return;
     }
-    root.append(el('p','Đang đọc hướng dẫn…','muted'));
+    root.append(el('p',t('Loading the guide…'),'muted'));
     try {
       const response=await fetcher(guide.url,{cache:'no-store'});
       if(!response.ok)throw Error('Unavailable');
@@ -122,73 +126,73 @@ export function createTechniqueLibrary({root,sidebar=null,headerControls=null,re
       const item={title:guide.label,path:guide.path,text};
       root.replaceChildren(back(),renderDocument?renderDocument(item):el('pre',text));
       if(guide.resources && renderResources) {
-        const sources=el('details',undefined,'guide-resources');sources.append(el('summary','Nguồn tham khảo đã tuyển chọn'));
+        const sources=el('details',undefined,'guide-resources');sources.append(el('summary',t('Selected sources')));
         const content=el('div');sources.append(content);let loaded=false,busy=false;
         const load=async()=>{
           if(busy||loaded||request!==generation)return;busy=true;
-          content.replaceChildren(el('p','Đang đọc nguồn tham khảo…','muted'));
+          content.replaceChildren(el('p',t('Loading sources…'),'muted'));
           try {
             const response=await fetcher('/production-house/guides/craft-resources.json',{cache:'no-store'});
             if(!response.ok)throw Error('Unavailable');const data=await response.json();
             if(request!==generation)return;content.replaceChildren(renderResources(data));loaded=true;
           } catch {
-            if(request===generation)content.replaceChildren(el('p','Chưa tải được nguồn tham khảo. Hướng dẫn vẫn đọc được.','muted'),button('Thử tải nguồn lại',load));
+            if(request===generation)content.replaceChildren(el('p',t('Could not load the sources. You can still read the guide.'),'muted'),button(t('Load sources again'),load));
           } finally {busy=false;}
         };
         sources.addEventListener('toggle',()=>{if(sources.open)return load();});root.append(sources);
       }
     } catch {
       if(request!==generation)return;
-      root.replaceChildren(back(),el('p','Chưa tải được hướng dẫn. Nội dung cũ không được hiển thị.','empty'),button('Thử tải lại',()=>show(params,true)));
+      root.replaceChildren(back(),el('p',t('Could not load the guide. Old content is not shown.'),'empty'),button(t('Try again'),()=>show(params,true)));
     }
     if(request===generation)root.setAttribute('aria-busy','false');
   }
   function returnContext(params) {
     const back=safeReturnRoute(params.get('return')); if(!back)return;
-    const b=button('Về nội dung đang review',()=>onNavigate(back));b.dataset.arrow='back';
+    const b=button(t('Back to your review'),()=>onNavigate(back));b.dataset.arrow='back';
     if(!sidebar){root.append(b);return;}
     const context=el('section',undefined,'rail-return-context');
-    context.append(el('p','Quay lại video','rail-section-label'));
+    context.append(el('p',t('Back to the video'),'rail-section-label'));
     const title=returnTitle(new URLSearchParams(back.slice(1)).get('production'));
     if(title)context.append(el('p',title,'rail-video-title'));
     context.append(b);sidebar.append(context);
   }
   function groupFilters(selected,onSelect) {
     const filters=el('div',undefined,sidebar?'rail-technique-groups':'technique-filters');
-    filters.setAttribute('role','group');filters.setAttribute('aria-label','Nhóm kỹ thuật');
-    for(const[key,title]of [['','Tất cả'],...Object.entries(techniqueGroups)]) {
+    filters.setAttribute('role','group');filters.setAttribute('aria-label',t('Technique groups'));
+    for(const[key,title]of [['',t('All')],...Object.entries(techniqueGroups)]) {
       const b=button(title,()=>onSelect(key),sidebar?'rail-nav-item':'button');b.dataset.group=key;
       b.setAttribute('aria-pressed',String(key===selected));
       if(sidebar){b.textContent='';b.setAttribute('aria-label',title);const label=el('span',title,'rail-nav-label');label.title=title;b.append(label,el('span',String(data.techniques.filter(t=>!key||t.group===key).length),'rail-count'));}
       filters.append(b);
     }
-    if(sidebar){const section=el('section',undefined,'rail-group-section');section.append(el('p','Nhóm kỹ thuật','rail-section-label'),filters);const children=[...sidebar.children];const guide=children.filter(c=>c.className==='rail-guide-section');sidebar.replaceChildren(...guide,section,...children.filter(c=>c.className!=='rail-guide-section'));}
+    if(sidebar){const section=el('section',undefined,'rail-group-section');section.append(el('p',t('Technique groups'),'rail-section-label'),filters);const children=[...sidebar.children];const guide=children.filter(c=>c.className==='rail-guide-section');sidebar.replaceChildren(...guide,section,...children.filter(c=>c.className!=='rail-guide-section'));}
     return filters;
   }
   function preview(ref,fn,label) {
     const b=button('',fn,'technique-preview');b.setAttribute('aria-label',label);
-    const img=el('img');img.src=mediaUrls(ref).thumbnail;img.alt=ref.title+' · '+ref.creator;img.loading='lazy';img.referrerPolicy='no-referrer';img.width=480;img.height=360;
+    const img=el('img');img.src=mediaUrls(ref).thumbnail;img.alt=itemText(ref.title)+' · '+ref.creator;img.loading='lazy';img.referrerPolicy='no-referrer';img.width=480;img.height=360;
     img.addEventListener('error',()=>{img.hidden=true;});
     b.append(img,el('span',label,'technique-preview-label'));return b;
   }
   const stamp=n=>`${Math.floor(n/60)}:${String(n%60).padStart(2,'0')}`;
-  function onlineExamples(t) {
-    const section=el('section',undefined,'technique-online');section.append(el('h3','Xem ví dụ thực tế'));
-    section.append(el('p','Ảnh preview tải từ YouTube. Player bên thứ ba chỉ tải khi bạn bấm; không gửi nội dung production.','muted'));
-    for(const ref of t.mediaReferences) {
+  function onlineExamples(item) {
+    const section=el('section',undefined,'technique-online');section.append(el('h3',t('Real examples')));
+    section.append(el('p',t('Previews load from YouTube. The player loads only when you click, and nothing from your productions is sent.'),'muted'));
+    for(const ref of item.mediaReferences) {
       const box=el('article',undefined,'technique-media');const slot=el('div',undefined,'technique-player-slot');const urls=mediaUrls(ref);
       const facade=preview(ref,()=>{
         stopMedia();
-        const frame=el('iframe');frame.src=urls.embed;frame.title=ref.title;frame.allow='encrypted-media; fullscreen; picture-in-picture';frame.allowFullscreen=true;
+        const frame=el('iframe');frame.src=urls.embed;frame.title=itemText(ref.title);frame.allow='encrypted-media; fullscreen; picture-in-picture';frame.allowFullscreen=true;
         frame.referrerPolicy='strict-origin';frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
         slot.replaceChildren(frame);
         stopMedia=()=>{slot.replaceChildren(facade);};
-      },'Mở video · '+ref.title);
+      },t('Open video · {0}',itemText(ref.title)));
       slot.append(facade);
-      box.append(slot,el('h4',ref.title),el('p',`${ref.creator} · ${ref.endSeconds===null?'Toàn video':stamp(ref.startSeconds)+'–'+stamp(ref.endSeconds)} · ${ref.verification==='transcript'?'Mốc đối chiếu transcript':'Nguồn xác nhận; chưa chốt timecode'}`,'muted'),el('p','Chú ý: '+ref.watchFor));
+      box.append(slot,el('h4',itemText(ref.title)),el('p',`${ref.creator} · ${ref.endSeconds===null?t('Whole video'):stamp(ref.startSeconds)+'–'+stamp(ref.endSeconds)} · ${ref.verification==='transcript'?t('Time matched to the transcript'):t('Source confirmed; no exact timecode yet')}`,'muted'),el('p',t('Watch for: {0}',itemText(ref.watchFor))));
       const links=el('div',undefined,'technique-media-links');
-      for(const [url,label] of [[urls.watch,'Mở trên YouTube'],[ref.sourceUrl,'Nguồn đối chiếu']]) {const a=el('a',label,'button');a.dataset.arrow='external';a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';links.append(a);}
-      box.append(links,el('p','Nếu player báo lỗi hoặc yêu cầu đăng nhập, dùng “Mở trên YouTube”. '+ref.contentWarning,'muted'));section.append(box);
+      for(const [url,label] of [[urls.watch,t('Open on YouTube')],[ref.sourceUrl,t('Source checked')]]) {const a=el('a',label,'button');a.dataset.arrow='external';a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';links.append(a);}
+      box.append(links,el('p',t('If the player shows an error or asks you to sign in, use “Open on YouTube”.')+' '+itemText(ref.contentWarning),'muted'));section.append(box);
     }
     return section;
   }
@@ -196,7 +200,7 @@ export function createTechniqueLibrary({root,sidebar=null,headerControls=null,re
     params=new URLSearchParams(params);
     dispose(); const request=generation;
     if(sidebar){sidebar.hidden=false;guideEntry(params);returnContext(params);}
-    root.replaceChildren(skeleton(document, { label: 'Đang đọc thư viện…' })); root.setAttribute('aria-busy','true');
+    root.replaceChildren(skeleton(document, { label: t('Loading the library…') })); root.setAttribute('aria-busy','true');
     if(params.has('guide')) { await showGuide(params,request);if(!sidebar&&request===generation)returnContext(params);return; }
     try {
       // Small catalog: refresh each navigation rather than silently keeping an obsolete reference.
@@ -207,81 +211,79 @@ export function createTechniqueLibrary({root,sidebar=null,headerControls=null,re
       if(params.get('technique')) detail(params); else browse(params);
     } catch {
       if(request!==generation)return;
-      data=null; root.setAttribute('aria-busy','false'); root.replaceChildren(el('p','Chưa tải được thư viện hợp lệ. Nội dung cũ không được dùng để gửi AI.','empty'),button('Thử tải lại',()=>show(params,true)));
+      data=null; root.setAttribute('aria-busy','false'); root.replaceChildren(el('p',t('Could not load a valid library. Old content is not sent to the AI.'),'empty'),button(t('Try again'),()=>show(params,true)));
       if(!sidebar){guideEntry(params);returnContext(params);}
     }
   }
   function browse(params) {
-    // PH header strip (head-only .ph-card): library name, live result count, one hint line (owner 2026-10-15).
-    const libraryHead = (title, badge, hint) => { const strip = el('section', undefined, 'ph-card is-empty library-head'), head = el('header', undefined, 'ph-card-head'), text = el('div'), h = el('h2', title); h.append(badge); text.append(h, hint); head.append(text); strip.dataset.body = 'flat'; strip.append(head); return strip; };
-    const search=el('input'); search.type='search'; search.value=params.get('q')||''; search.placeholder='Tìm kỹ thuật…'; search.setAttribute('aria-label','Tìm kỹ thuật');
+    const search=el('input'); search.type='search'; search.value=params.get('q')||''; search.placeholder=t('Search techniques…'); search.setAttribute('aria-label',t('Search techniques'));
     let group=Object.hasOwn(techniqueGroups,params.get('group'))?params.get('group'):'';
     const filters=groupFilters(group,key=>{group=key;update();});
     const count=el('p','','muted'); count.setAttribute('role','status');
-    const cards=el('div',undefined,'technique-grid'), badge=el('span','','ph-badge');
+    const cards=el('div',undefined,'technique-grid');
     function update() {
       if(search.value)params.set('q',search.value);else params.delete('q');
       if(group)params.set('group',group);else params.delete('group');
-      const results=searchTechniques(data,search.value,group); count.textContent=`${results.length} / ${data.techniques.length} kỹ thuật`; badge.textContent=String(results.length);
+      const results=searchTechniques(data,search.value,group); count.textContent=countText(results.length,data.techniques.length);
       cards.replaceChildren();
       for(const b of filters.children)b.setAttribute('aria-pressed',String(b.dataset.group===group));
-      for(const t of results) {
+      for(const item of results) {
         const card=el('article',undefined,'technique-card');
-        if(t.mediaReferences?.length)card.append(preview(t.mediaReferences[0],()=>nav(params,{technique:t.id,revision:t.revision,q:search.value,group}),'Xem ví dụ · '+t.title));
-        card.append(el('small',techniqueGroups[t.group]),el('h3',t.title),el('p',t.english,'muted'),el('p',t.purpose));
-        if(t.mediaReferences?.length)card.append(el('p',`${t.mediaReferences.length} ví dụ · ${t.mediaReferences[0].creator}`,'muted'));
-        else {const sequence=el('ol',undefined,'technique-mini-sequence');t.steps.forEach(s=>sequence.append(el('li',s)));card.append(sequence);}
-        card.append(button('Xem '+t.title,()=>nav(params,{technique:t.id,revision:t.revision,q:search.value,group}))); cards.append(card);
+        if(item.mediaReferences?.length)card.append(preview(item.mediaReferences[0],()=>nav(params,{technique:item.id,revision:item.revision,q:search.value,group}),t('See an example · {0}',nameOf(item))));
+        card.append(el('small',techniqueGroups[item.group]),el('h3',nameOf(item)),...(otherName(item)?[el('p',otherName(item),'muted')]:[]),el('p',itemText(item.purpose)));
+        if(item.mediaReferences?.length)card.append(el('p',plural(item.mediaReferences.length,'{0} example · {1}','{0} examples · {1}',item.mediaReferences[0].creator),'muted'));
+        else {const sequence=el('ol',undefined,'technique-mini-sequence');item.steps.forEach(s=>sequence.append(el('li',itemText(s))));card.append(sequence);}
+        card.append(button(t('View {0}',nameOf(item)),()=>nav(params,{technique:item.id,revision:item.revision,q:search.value,group}))); cards.append(card);
       }
-      if(!results.length)cards.append(el('p','Không có kỹ thuật khớp. Thử từ ngắn hơn hoặc bỏ bộ lọc.','empty'),button('Xóa tìm kiếm & bộ lọc',()=>{search.value='';group='';update();}));
+      if(!results.length)cards.append(el('p',t('No techniques match. Try a shorter word or clear the filters.'),'empty'),button(t('Clear search & filters'),()=>{search.value='';group='';update();}));
     }
     search.addEventListener('input',update);
     if(headerControls){headerControls.hidden=false;headerControls.append(search,count);}else root.append(search,count);
-    if(!sidebar)root.append(filters);root.append(libraryHead('Kỹ thuật dựng phim',badge,el('p','Kỹ thuật dựng phim theo nhóm; mỗi thẻ mở ví dụ, cách dùng và tham chiếu cho AI.','ph-card-hint')),cards);update();
+    if(!sidebar)root.append(filters);root.append(libraryHead(el,t('Filming and editing techniques by group. Each card opens examples, how to use it and a reference for AI.')),cards);update();
   }
   function detail(params) {
-    {const b=button('Danh sách kỹ thuật',()=>nav(params,{technique:'',revision:''}));b.dataset.arrow='back';root.append(b);}
+    {const b=button(t('All techniques'),()=>nav(params,{technique:'',revision:''}));b.dataset.arrow='back';root.append(b);}
     const result=resolveTechnique(data,params.get('technique'),params.get('revision'));
     if(sidebar)groupFilters(result.technique?.group||'',group=>nav(params,{technique:'',revision:'',group}));
     if(result.status!=='current') {
-      root.append(heading(result.status==='missing'?'Không tìm thấy kỹ thuật này':'Phiên bản tham chiếu không còn khớp'),el('p','Không tự thay bằng mục hoặc phiên bản khác. Chưa tạo gói cho AI.','muted'));
-      if(result.technique)root.append(button('Mở phiên bản hiện tại',()=>nav(params,{revision:result.technique.revision})));
+      root.append(heading(result.status==='missing'?t('Technique not found'):t('This reference version is out of date')),el('p',t('PH does not show another item or version in its place. Nothing was prepared for the AI.'),'muted'));
+      if(result.technique)root.append(button(t('Open the current version'),()=>nav(params,{revision:result.technique.revision})));
       return;
     }
-    const t=result.technique;
+    const item=result.technique;
     // Two-tone card for the AI handoff (owner 2026-10-15): title and hint in the head, the copy action on the right.
     const handoffCard = (title, hint, action, ...content) => { const card = el('section', undefined, 'ph-card technique-handoff'), head = el('header', undefined, 'ph-card-head'), text = el('div'), actions = el('div', undefined, 'ph-card-actions'), body = el('div', undefined, 'ph-card-body'); text.append(el('h2', title)); if (hint) text.append(el('p', hint, 'ph-card-hint')); actions.append(action); head.append(text, actions); body.append(...content); card.append(head, body); return card; };
-    const header=el('header',undefined,'technique-detail-head'); header.append(el('small',`${techniqueGroups[t.group]} · ${t.id} @ ${t.revision}`),heading(t.title),el('p',t.english,'muted'),el('p',t.purpose));root.append(header);
+    const header=el('header',undefined,'technique-detail-head'); header.append(el('small',`${techniqueGroups[item.group]} · ${item.id} @ ${item.revision}`),heading(nameOf(item)),...(otherName(item)?[el('p',otherName(item),'muted')]:[]),el('p',itemText(item.purpose)));root.append(header);
     const grid=el('div',undefined,'technique-detail-grid'); const visual=el('section');
-    if(t.mediaReferences?.length)visual.append(onlineExamples(t));
-    const demo=createTechniqueDemo(t,document,window); disposeDemo=demo.dispose;
-    const schematic=el('details');schematic.open=!t.mediaReferences?.length;schematic.append(el('summary','Sơ đồ đơn giản · xem thêm'),demo.element,el('p',t.example.note,'muted'));visual.append(schematic);
-    const usage=el('section',undefined,'technique-prose'); usage.append(el('h3','Khi nên dùng'),el('p',t.useWhen),el('h3','Khi nên chọn cách khác'),el('p',t.avoidWhen),el('h3','Lỗi cần tránh'),list(t.pitfalls));grid.append(visual,usage);root.append(grid);
+    if(item.mediaReferences?.length)visual.append(onlineExamples(item));
+    const demo=createTechniqueDemo(item,document,window); disposeDemo=demo.dispose;
+    const schematic=el('details');schematic.open=!item.mediaReferences?.length;schematic.append(el('summary',t('Simple diagram · see more')),demo.element,el('p',itemText(item.example.note),'muted'));visual.append(schematic);
+    const usage=el('section',undefined,'technique-prose'); usage.append(el('h3',t('When to use it')),el('p',itemText(item.useWhen)),el('h3',t('When to choose something else')),el('p',itemText(item.avoidWhen)),el('h3',t('Mistakes to avoid')),list(item.pitfalls));grid.append(visual,usage);root.append(grid);
     const apply=el('section',undefined,'technique-applications');
-    for(const[key,title]of [['static','Ảnh tĩnh'],['motion','Motion / hậu kỳ'],['ai','AI video']]) {const a=el('article');a.append(el('h3',title),el('p',t.applications[key]));apply.append(a);}root.append(apply);
-    const label=el('label','Bạn muốn áp dụng điều gì?'); const intent=el('textarea');intent.id='technique-intent';intent.rows=2;intent.maxLength=2400;intent.placeholder='Ví dụ: giữ tiếng người nói trên phản ứng của người nghe…';label.htmlFor=intent.id;
+    for(const[key,title]of [['static',t('Still image')],['motion',t('Motion / post-production')],['ai','AI video']]) {const a=el('article');a.append(el('h3',title),el('p',itemText(item.applications[key])));apply.append(a);}root.append(apply);
+    const label=el('label',t('What do you want to use from it?')); const intent=el('textarea');intent.id='technique-intent';intent.rows=2;intent.maxLength=2400;intent.placeholder=t('For example: keep the speaker’s voice over the listener’s reaction…');label.htmlFor=intent.id;
     const feedback=el('p','','muted');feedback.setAttribute('role','status');
-    const packetBox=el('textarea');packetBox.readOnly=true;packetBox.rows=9;packetBox.hidden=true;packetBox.setAttribute('aria-label','Gói tham chiếu kỹ thuật cho AI');
-    const copy=button('Sao chép cho AI',async()=>{
+    const packetBox=el('textarea');packetBox.readOnly=true;packetBox.rows=9;packetBox.hidden=true;packetBox.setAttribute('aria-label',t('Technique reference pack for AI'));
+    const copy=button(t('Copy for AI'),async()=>{
       copy.disabled=true; packetBox.hidden=true; packetBox.value=''; const attempt=generation; let changed=false;
       try {
         const fresh=await fetcher(techniqueEndpoint,{cache:'no-store'}); if(!fresh.ok)throw Error('Unavailable');
-        const found=resolveTechnique(validateTechniques(await fresh.json()),t.id,t.revision);
+        const found=resolveTechnique(validateTechniques(await fresh.json()),item.id,item.revision);
         if(attempt!==generation)return;
-        if(found.status!=='current' || await techniqueHash(found.technique)!==await techniqueHash(t)) {
-          changed=true;feedback.textContent='Nguồn đã thay đổi. Chọn Cập nhật nguồn trước khi gửi AI; không dùng bản cũ.';return;
+        if(found.status!=='current' || await techniqueHash(found.technique)!==await techniqueHash(item)) {
+          changed=true;feedback.textContent=t('The source has changed. Choose Refresh before sending it to the AI. The old version is not used.');return;
         }
-        const packet=await techniquePacket(t,intent.value,window.location.origin); if(attempt!==generation)return;
+        const packet=await techniquePacket(item,intent.value,window.location.origin); if(attempt!==generation)return;
         packetBox.value=JSON.stringify(packet,null,2);packetBox.hidden=false;
-        try {await clipboard.writeText(packetBox.value);feedback.textContent='Đã sao chép ID, phiên bản, SHA-256 và nội dung tham chiếu. Dán vào task AI bạn muốn.';}
-        catch {feedback.textContent='Không truy cập được clipboard. Chọn toàn bộ gói bên dưới để sao chép thủ công.';packetBox.focus();packetBox.select();}
-      } catch {feedback.textContent='Chưa tạo được gói đã kiểm tra hash. Hãy tải lại nguồn rồi thử lại.';}
+        try {await clipboard.writeText(packetBox.value);feedback.textContent=t('Copied the ID, version, SHA-256 and reference content. Paste it into your AI task.');}
+        catch {feedback.textContent=t('Clipboard not available. Select the whole pack below and copy it by hand.');packetBox.focus();packetBox.select();}
+      } catch {feedback.textContent=t('Could not prepare a verified pack. Refresh the source and try again.');}
       finally {copy.disabled=changed;}
     },'button primary');
-    root.append(handoffCard('Tham chiếu cho AI','Chỉ gửi kỹ thuật và điều bạn muốn học; không tự chạy AI hoặc thay quyết định của video.',copy,label,intent,feedback,packetBox));
-    const sources=el('details');sources.append(el('summary','Nguồn & giới hạn tham khảo'),el('p',`Dữ liệu gốc: ${techniqueSource}. ID và revision ổn định; nội dung thay đổi cần tăng revision.`, 'muted'),list(t.sourcePaths));
-    for(const url of t.sourceUrls) { const a=el('a',new URL(url).hostname+' · đọc nguồn');a.dataset.arrow='external'; a.href=safeTechniqueUrl(url);a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';const p=el('p');p.append(a);sources.append(p); }
-    sources.append(el('p','Nguồn tham khảo không cấp quyền tái sử dụng footage. Mốc transcript không đồng nghĩa đã screening toàn bộ video; trạng thái kiểm chứng ghi riêng từng ví dụ.','muted'));root.append(sources);
+    root.append(handoffCard(t('Reference for AI'),t('Sends only the technique and what you want to learn. It does not run the AI or change any decision on the video.'),copy,label,intent,feedback,packetBox));
+    const sources=el('details');sources.append(el('summary',t('Sources & limits')),el('p',t('Source data: {0}. The ID and revision are stable; a content change needs a new revision.',techniqueSource), 'muted'),list(item.sourcePaths));
+    for(const url of item.sourceUrls) { const a=el('a',t('{0} · read the source',new URL(url).hostname));a.dataset.arrow='external'; a.href=safeTechniqueUrl(url);a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';const p=el('p');p.append(a);sources.append(p); }
+    sources.append(el('p',t('Sources do not give you the right to reuse footage. A transcript time does not mean the whole video was watched; each example shows its own check status.'),'muted'));root.append(sources);
   }
   return {show,dispose};
 }

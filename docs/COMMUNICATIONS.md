@@ -18,12 +18,12 @@ export: []
 
 ## Dùng được ngay sau khi clone
 
-Mở **Quản lý kênh** ở thanh bên. Mỗi người giữ dữ liệu trong `.local/social/state.json` của kho do `node ph.mjs doctor` chỉ ra. Đừng đặt tệp, mã truy cập hoặc bản xuất trong Git. Không cần cài thêm studio. Đóng hộp thoại để xem thay đổi trên **Lịch đăng** và **Hiệu quả nội dung**.
+Mở **Channels** ở thanh bên. Mỗi người giữ dữ liệu trong `.local/social/state.json` của kho do `node ph.mjs doctor` chỉ ra. Đừng đặt tệp, mã truy cập hoặc bản xuất trong Git. Không cần cài thêm studio. Đóng hộp thoại để xem thay đổi trên **Schedule** và **Performance**.
 
 1. Tạo hồ sơ với bí danh riêng, múi giờ IANA, mục tiêu, khán giả, chủ đề và khoảng cách tối thiểu giữa hai bài. Tên kênh dùng chữ Latin, số, dấu chấm, gạch, @. Dùng đúng nền tảng và bí danh cũ nếu muốn xem cùng lịch sử. Dùng mã bài của cùng một nguồn để tránh đếm hai lần.
-2. Chọn `manual` nếu dùng tệp. Trong **Dữ liệu**, nhập CSV UTF-8 hoặc mảng JSON. Mỗi dòng là một lần đo của một bài hoặc một ngày toàn kênh. Mỗi tệp một kênh, tối đa 5.000 dòng và 1,5 MB. Tách các dòng Tổng khỏi bản xuất. Với CSV YouTube theo ngày, dùng cột `Date,Views` và điền giờ đo trong biểu mẫu. Với bản xuất theo video, chuẩn hóa ngày giờ đăng thành `publishedAt` kèm độ lệch UTC. Đừng tự điền giờ đăng khi chỉ biết ngày. Các cột chỉ số là số nguyên, bỏ dấu phân cách hàng nghìn trước khi nhập.
-3. Mở **Tối ưu** để xem số bài đo được và sao chép đề bài cho AI. So từng nhóm cùng kênh, bề mặt, phiên bản và ngôn ngữ với ít nhất ba bài có số liệu lúc 6–8 ngày tuổi. Nếu thiếu, lên kế hoạch đo trước khi chọn phong cách.
-4. Trong **Soạn bài**, nhập giờ ISO có múi giờ. **Lịch bài** hiển thị theo múi giờ của hồ sơ. Lịch đăng chung dùng giờ Việt Nam. Sửa bài hoặc đổi giờ sẽ yêu cầu duyệt lại. Duyệt trên máy chỉ lưu kế hoạch. Với kênh thủ công hoặc YouTube, tự đặt lịch trên nền tảng rồi nhập kết quả riêng.
+2. Chọn `manual` nếu dùng tệp. Trong **Data**, nhập CSV UTF-8 hoặc mảng JSON. Mỗi dòng là một lần đo của một bài hoặc một ngày toàn kênh. Mỗi tệp một kênh, tối đa 5.000 dòng và 1,5 MB. Tách các dòng Tổng khỏi bản xuất. Với CSV YouTube theo ngày, dùng cột `Date,Views` và điền giờ đo trong biểu mẫu. Với bản xuất theo video, chuẩn hóa ngày giờ đăng thành `publishedAt` kèm độ lệch UTC. Đừng tự điền giờ đăng khi chỉ biết ngày. Các cột chỉ số là số nguyên, bỏ dấu phân cách hàng nghìn trước khi nhập.
+3. Mở **Improve** để xem số bài đo được và sao chép đề bài cho AI. So từng nhóm cùng kênh, bề mặt, phiên bản và ngôn ngữ với ít nhất ba bài có số liệu lúc 6–8 ngày tuổi. Nếu thiếu, lên kế hoạch đo trước khi chọn phong cách.
+4. Trong **Write**, nhập giờ ISO có múi giờ. **Posts** hiển thị theo múi giờ của hồ sơ. Trang Schedule dùng giờ Việt Nam. Sửa bài hoặc đổi giờ sẽ yêu cầu duyệt lại. Duyệt trên máy chỉ lưu kế hoạch. Với kênh thủ công hoặc YouTube, tự đặt lịch trên nền tảng rồi nhập kết quả riêng.
 
 Ví dụ CSV theo bài
 
@@ -37,9 +37,9 @@ demo-2,Robot,feed,2026-01-11T08:00+07:00,2026-01-18T08:00+07:00,93,
 
 Chỉ cấp biến môi trường cho tiến trình PH trên máy riêng. Khởi động lại máy chủ sau khi đặt hoặc đổi biến. Không dán token vào cuộc trò chuyện, lệnh có lưu lịch sử, giao diện hay tệp dữ liệu. Mỗi tiến trình dùng một bộ thông tin đăng nhập cho mỗi dịch vụ. Không có tác vụ nền tự đăng hoặc tự gia hạn token.
 
-- **YouTube** · Chọn `youtube` ở cả nền tảng và kết nối, điền mã kênh. Cấp OAuth access token `PH_YOUTUBE_TOKEN` với quyền `youtube.readonly` và `yt-analytics.readonly`. **Đồng bộ** kiểm tra kênh của người đăng nhập, đọc tối đa 50 mục tải lên gần nhất, chỉ lấy video công khai và lượt xem theo ngày trong 30 ngày kết thúc cách hai ngày. Không tách Shorts tự động. Xem [YouTube Data](https://developers.google.com/youtube/v3/docs/videos/list) và [Analytics](https://developers.google.com/youtube/analytics/reference/reports/query).
+- **YouTube** · Chọn `youtube` ở cả nền tảng và kết nối, điền mã kênh. Cấp OAuth access token `PH_YOUTUBE_TOKEN` với quyền `youtube.readonly` và `yt-analytics.readonly`. **Sync** kiểm tra kênh của người đăng nhập, đọc tối đa 50 mục tải lên gần nhất, chỉ lấy video công khai và lượt xem theo ngày trong 30 ngày kết thúc cách hai ngày. Không tách Shorts tự động. Xem [YouTube Data](https://developers.google.com/youtube/v3/docs/videos/list) và [Analytics](https://developers.google.com/youtube/analytics/reference/reports/query).
 - **Buffer** · Cấp `PH_BUFFER_TOKEN` và `PH_BUFFER_ORG`. Chọn kết nối `buffer`, điền mã kênh Buffer. Dùng **Theo dõi bài đã đăng** với mã bài Buffer, hoặc kiểm tra bài đã đặt trong PH. Mỗi lượt đồng bộ hỏi tối đa 10 bài đã liên kết, ưu tiên bài lâu chưa đo. Số 0 do dịch vụ có thể điền mặc định được để trống, nhập bản xuất để xác nhận. Xem [PostMetric](https://developers.buffer.com/types/PostMetric.html).
-- **Đặt lịch qua Buffer** · Hỗ trợ `feed` trên `linkedin`, `facebook` và `threads`, với nội dung chữ và tùy chọn URL video HTTPS công khai, tùy khả năng tài khoản. PH không tải video lên và không thể xác minh từng byte video mà dịch vụ nhận được từ URL. Chỉ dùng URL cố định đã duyệt, không có mã truy cập. Kiểm tra quyền và yêu cầu gắn nhãn tại nền tảng. Nếu cần trường đặc thù ngoài biểu mẫu, dùng quy trình thủ công. Kiểm tra tên, ID, nội dung, video, múi giờ và giờ đăng lần cuối trước khi bấm **Đặt lịch trên Buffer**. Sau khi gửi, quản lý thay đổi ở Buffer. Khi bị ngắt, giữ nguyên bài và đối chiếu mã bằng **Lịch bài**. Xem [lập lịch](https://developers.buffer.com/examples/create-scheduled-post.html) và [trạng thái](https://developers.buffer.com/types/Post.html).
+- **Đặt lịch qua Buffer** · Hỗ trợ `feed` trên `linkedin`, `facebook` và `threads`, với nội dung chữ và tùy chọn URL video HTTPS công khai, tùy khả năng tài khoản. PH không tải video lên và không thể xác minh từng byte video mà dịch vụ nhận được từ URL. Chỉ dùng URL cố định đã duyệt, không có mã truy cập. Kiểm tra quyền và yêu cầu gắn nhãn tại nền tảng. Nếu cần trường đặc thù ngoài biểu mẫu, dùng quy trình thủ công. Kiểm tra tên, ID, nội dung, video, múi giờ và giờ đăng lần cuối trước khi bấm **Đặt lịch trên Buffer**. Sau khi gửi, quản lý thay đổi ở Buffer. Khi bị ngắt, giữ nguyên bài và đối chiếu mã bằng **Posts**. Xem [lập lịch](https://developers.buffer.com/examples/create-scheduled-post.html) và [trạng thái](https://developers.buffer.com/types/Post.html).
 - **Mạng khác** · Dùng tệp chuẩn hóa và lịch thủ công. Bản này chưa có kết nối trực tiếp TikTok, Meta, LinkedIn hoặc Postiz. Các kế hoạch cũ vẫn chỉ đọc. Không bật đồng thời hai hệ thống đăng cùng một bài.
 
 ### Giao cho AI
@@ -101,7 +101,7 @@ Dùng đầu ra `example` làm mẫu, lưu ngoài repo dưới dạng UTF-8 rồ
 
 1. Chốt nền tảng `platform`, bí danh `account`, loại bài `surface`, mã `id` và giờ `at` dạng ISO có độ lệch UTC. Ghi múi giờ hiển thị `timeZone`. So cả nội dung giống nhau giữa các kênh bằng mắt.
 2. Rà quyền sử dụng media, phụ đề, ảnh bìa, đường dẫn, nhãn, đúng người nhận và khung giờ địa phương. Trình người duyệt danh sách cuối. Bản nháp là `draft`.
-3. Chỉ thao tác thật khi có quyền cho đúng tài khoản, bài và thời điểm. Dùng Quản lý kênh để xem trước. Không tự chạy lệnh ghi.
+3. Chỉ thao tác thật khi có quyền cho đúng tài khoản, bài và thời điểm. Dùng Channels để xem trước. Không tự chạy lệnh ghi.
 4. Đã đặt lịch cần có xác nhận `scheduled` cùng mã từ nhà cung cấp. Chỉ chuyển sang `published` sau khi kiểm tra lại bài đã đăng, mã bài và giờ thực. Khi kết quả mơ hồ, dừng để đối soát trước khi thử lại.
 
 ## 4 · Phân tích và cộng đồng

@@ -65,7 +65,7 @@ function channelCapabilities(platform,history){
  return {...base,checkedAt:observed.measuredAt.slice(0,10),verifiedProfile:observed.source.profileUrl,
   automatic:'Daily native dashboard check in the existing Chrome profile. Requires an active session.',
   audience:audience[platform],retention:platform==='facebook'?'Three-second and one-minute view counts only.':'No native retention curve collected.',
-  nextAction:'Kiểm tra ngày và phạm vi trong nativePeriods trước khi so sánh các kỳ.'};
+  nextAction:'Check the dates and scope in nativePeriods before you compare periods.'};
 }
 function metaPeriods(history){
  const periods={};
@@ -142,11 +142,11 @@ export function loadAnalytics({root,productions=analyticsProductions(root),now=n
   const items=posts.filter(p=>p.channel===id),measured=items.filter(p=>p.quality==='measured'),insights=[];
   const sum=k=>{const values=items.map(p=>p.metrics[k]).filter(v=>v!==null);return values.length?values.reduce((a,b)=>a+b,0):null;};
   const missing=items.length-measured.length,stale=items.filter(p=>p.stale).length;
-  if(missing)insights.push(insight('coverage',`${missing}/${items.length} bài chưa có số liệu đủ tin cậy.`,items.filter(p=>p.quality!=='measured').map(p=>p.source),'Cập nhật số liệu trước khi đánh giá nội dung.'));
-  if(stale)insights.push(insight('freshness',`${stale} bài thiếu số liệu trong 7 ngày gần đây.`,items.filter(p=>p.stale).map(p=>p.source),'Ưu tiên đo lại bài mới và những bài chưa từng có số liệu.'));
+  if(missing)insights.push(insight('coverage',`Posts without reliable numbers: ${missing}/${items.length}.`,items.filter(p=>p.quality!=='measured').map(p=>p.source),'Update the numbers before you judge the content.'));
+  if(stale)insights.push(insight('freshness',`Posts with no numbers from the last 7 days: ${stale}.`,items.filter(p=>p.stale).map(p=>p.source),'Measure new posts first, and posts that never had numbers.'));
   const cohorts=comparisons(items,time),enough=cohorts.filter(c=>c.status==='measured');
-  for(const c of enough){if(c.percent===null)continue;insights.push(insight('cohort',`Trung vị lượt xem ở tuổi 6–8 ngày ${c.percent>=0?'tăng':'giảm'} ${Math.abs(c.percent).toFixed(1)}% (${c.variant}).`,[...c.recent,...c.previous].map(x=>x.evidence),c.percent<0?'So lại phần mở đầu và chủ đề của hai nhóm; thử một thay đổi ở video tiếp theo.':'Xem các video tốt trong nhóm và thử lặp lại một đặc điểm; chưa kết luận nguyên nhân.','medium'));}
-  if(!enough.length)insights.push(insight('insufficient-comparison','Chưa đủ hai nhóm video cùng dạng và cùng tuổi để đánh giá tiến bộ.',[],'Thu thập số liệu quanh ngày thứ 7; cần ít nhất 3 bài mỗi nhóm.'));
+  for(const c of enough){if(c.percent===null)continue;insights.push(insight('cohort',`Median views at 6-8 days old are ${c.percent>=0?'up':'down'} ${Math.abs(c.percent).toFixed(1)}% (${c.variant}).`,[...c.recent,...c.previous].map(x=>x.evidence),c.percent<0?'Compare the openings and topics of the two groups, then try one change in the next video.':'Look at the best videos in the group and repeat one trait. This does not prove the cause.','medium'));}
+  if(!enough.length)insights.push(insight('insufficient-comparison','Not enough videos of the same kind and age to judge progress.',[],'Collect numbers around day 7. Each group needs at least 3 posts.'));
   // MF-ANA-009: expose observed channel history to charts and AI, never invent intermediate growth.
   const audienceHistory=nativeRows.filter(o=>o.kind==='channel'&&o.channel===id&&stamp(o.measuredAt)!==null&&stamp(o.measuredAt)<=time).sort((a,b)=>stamp(a.measuredAt)-stamp(b.measuredAt));
   const audienceEvidence={};

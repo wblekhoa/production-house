@@ -24,16 +24,16 @@ export function isPrivateAddress(address) {
   return true;
 }
 
-/** A public http(s) page address, or an Error with a short Vietnamese reason. No credentials, default ports only. */
+/** A public http(s) page address, or an Error with a short reason. No credentials, default ports only. */
 export function checkLinkUrl(raw) {
   let url;
-  try { url = new URL(String(raw ?? '').trim()); } catch { throw Error('Link không hợp lệ.'); }
-  if (!['http:', 'https:'].includes(url.protocol)) throw Error('Chỉ nhận link http hoặc https.');
-  if (url.username || url.password || url.port) throw Error('Link không được kèm tài khoản hoặc cổng riêng.');
+  try { url = new URL(String(raw ?? '').trim()); } catch { throw Error('This link is not valid.'); }
+  if (!['http:', 'https:'].includes(url.protocol)) throw Error('Only http and https links work here.');
+  if (url.username || url.password || url.port) throw Error('The link must not carry a login or its own port.');
   const host = url.hostname.replace(/^\[|\]$/g, '').toLowerCase();
-  if (!host.includes('.') && !net.isIP(host)) throw Error('Link phải trỏ tới một trang công khai.');
-  if (host === 'localhost' || /\.(localhost|local|internal|lan|home|test)$/.test(host) || (net.isIP(host) && isPrivateAddress(host))) throw Error('Link phải trỏ tới một trang công khai.');
-  if (url.href.length > 600) throw Error('Link quá dài.');
+  if (!host.includes('.') && !net.isIP(host)) throw Error('The link must point to a public page.');
+  if (host === 'localhost' || /\.(localhost|local|internal|lan|home|test)$/.test(host) || (net.isIP(host) && isPrivateAddress(host))) throw Error('The link must point to a public page.');
+  if (url.href.length > 600) throw Error('The link is too long.');
   url.hash = '';
   return url;
 }
@@ -86,9 +86,9 @@ export function readPageMeta(html) {
 
 async function publicHost(hostname, lookup) {
   const host = hostname.replace(/^\[|\]$/g, '');
-  if (net.isIP(host)) { if (isPrivateAddress(host)) throw Error('Link phải trỏ tới một trang công khai.'); return; }
+  if (net.isIP(host)) { if (isPrivateAddress(host)) throw Error('The link must point to a public page.'); return; }
   const found = await lookup(host, { all: true });
-  if (!found.length || found.some(a => isPrivateAddress(a.address))) throw Error('Link phải trỏ tới một trang công khai.');
+  if (!found.length || found.some(a => isPrivateAddress(a.address))) throw Error('The link must point to a public page.');
 }
 
 /**
@@ -103,9 +103,9 @@ export async function fetchLinkMeta(url, { fetchImpl = fetch, lookup = dns.looku
     checkLinkUrl(target.href); await publicHost(target.hostname, lookup);
     const res = await fetchImpl(target.href, { redirect: 'manual', signal, headers });
     if (res.status >= 300 && res.status < 400 && res.headers.get('location')) { await res.body?.cancel?.(); target = new URL(res.headers.get('location'), target); continue; }
-    if (!res.ok) throw Error(`Trang trả về mã ${res.status}.`);
+    if (!res.ok) throw Error(`The page answered with code ${res.status}.`);
     const type = res.headers.get('content-type') ?? '';
-    if (!/text\/html|application\/(xhtml\+xml|json)/i.test(type)) throw Error('Link không phải một trang web.');
+    if (!/text\/html|application\/(xhtml\+xml|json)/i.test(type)) throw Error('The link is not a web page.');
     const chunks = []; let size = 0;
     for await (const chunk of res.body) { size += chunk.length; chunks.push(chunk); if (size >= maxBytes) break; }
     const body = Buffer.concat(chunks).toString('utf8');
@@ -115,7 +115,7 @@ export async function fetchLinkMeta(url, { fetchImpl = fetch, lookup = dns.looku
     }
     return readPageMeta(body);
   }
-  throw Error('Link chuyển hướng quá nhiều lần.');
+  throw Error('The link redirects too many times.');
 }
 
 /** First need whose match words appear in the text, in the vocabulary's own priority order; '' when none does. */

@@ -6,25 +6,27 @@
 // Tones (the .ph-status dot): done = finished · active = moving without the owner · held = waits for the owner ·
 // failed = went wrong · unknown = PH cannot tell yet · idle = nothing happening.
 
+import { plural, t } from './i18n.mjs';
+
 /** A post this long past its time counts as late (the publish LaunchAgent runs every 15 minutes). */
 export const OVERDUE_GRACE_MS = 30 * 60 * 1000;
 
 // ---- One post.
 export const POST_STATUS = {
-  published: { label: 'Đã đăng', tone: 'done' },
-  scheduled: { label: 'Đã lên lịch', tone: 'active' },
-  approved: { label: 'Đã duyệt, chưa gửi', tone: 'active' },
-  draft: { label: 'Chờ duyệt bài đăng', tone: 'held' },
+  published: { label: t('Posted'), tone: 'done' },
+  scheduled: { label: t('Scheduled'), tone: 'active' },
+  approved: { label: t('Approved, not sent'), tone: 'active' },
+  draft: { label: t('Post needs approval'), tone: 'held' },
   // Sent to the provider and past its time, but PH has not asked the provider since: usually already live.
-  unconfirmed: { label: 'Chờ xác nhận đã đăng', tone: 'unknown' },
+  unconfirmed: { label: t('Waiting for confirmation'), tone: 'unknown' },
   // The provider refused it because its queue of scheduled posts is full (Buffer keeps 10): not an error in the post.
-  'queue-full': { label: 'Chờ chỗ trên Buffer', tone: 'held' },
+  'queue-full': { label: t('Waiting for room in Buffer'), tone: 'held' },
   // Approved, past its time, never sent (or a hand-posted route nobody marked as posted).
-  'not-sent': { label: 'Quá giờ hẹn, chưa đăng', tone: 'failed' },
+  'not-sent': { label: t('Late, not posted'), tone: 'failed' },
   // Asked after its time and the provider still holds it.
-  stuck: { label: 'Quá giờ hẹn, Buffer chưa đăng', tone: 'failed' },
-  failed: { label: 'Gửi lỗi', tone: 'failed' },
-  rejected: { label: 'Đã loại', tone: 'idle' },
+  stuck: { label: t('Late, still in Buffer'), tone: 'failed' },
+  failed: { label: t('Failed to send'), tone: 'failed' },
+  rejected: { label: t('Rejected'), tone: 'idle' },
 };
 const QUEUE_FULL = /limit reached/i;
 const PROVIDER_ERROR = new Set(['error', 'failed']);
@@ -48,66 +50,67 @@ export const postTone = status => POST_STATUS[status]?.tone ?? '';
 
 /** The owner's approval of one post (the "Duyệt" fact in a post's detail). */
 export const APPROVAL = {
-  approved: { label: 'Đã duyệt', tone: 'done' },
-  pending: { label: 'Chờ duyệt bài đăng', tone: 'held' },
-  rejected: { label: 'Đã loại', tone: 'failed' },
+  approved: { label: t('Approved'), tone: 'done' },
+  pending: { label: t('Post needs approval'), tone: 'held' },
+  rejected: { label: t('Rejected'), tone: 'failed' },
 };
 
 /** What Lịch đăng says about a late or refused post. `warn` asks the owner; `note` is for the record. */
 export const POST_WARNING = {
-  failed: { level: 'warn', message: 'Gửi lỗi' },
-  stuck: { level: 'warn', message: 'Đã hỏi lại sau giờ hẹn, Buffer vẫn chưa đăng bài này' },
-  'queue-full': { level: 'warn', message: 'Buffer đã đủ số bài hẹn. Gửi lại khi có chỗ trống.' },
-  'not-sent': { level: 'warn', message: 'Đã duyệt nhưng tới giờ hẹn vẫn chưa gửi đi' },
-  unconfirmed: { level: 'note', message: 'Đã gửi lên Buffer và đã qua giờ hẹn. Bấm "Kiểm lại" để hỏi Buffer và ghi nhận.' },
+  failed: { level: 'warn', message: t('Failed to send') },
+  stuck: { level: 'warn', message: t('PH asked again after the post time. Buffer still has not posted it.') },
+  'queue-full': { level: 'warn', message: t('Buffer’s queue is full. Send this again when there is room.') },
+  'not-sent': { level: 'warn', message: t('Approved, but not sent at its post time') },
+  unconfirmed: { level: 'note', message: t('Sent to Buffer and past its time. Choose "Check again" to ask Buffer and record the answer.') },
 };
 
 /** The line beside the "Kiểm lại" button (MF-STA-006): how many posts wait for it. */
-export const recheckLine = n => `${n} bài đã gửi lên Buffer và đã qua giờ hẹn, chưa biết đã đăng chưa.`;
+export const recheckLine = n => plural(n, '{0} post was sent to Buffer and is past its time. PH does not know yet if it was posted.', '{0} posts were sent to Buffer and are past their time. PH does not know yet if they were posted.');
 /**
  * What one "Kiểm lại" click found, in posts: published = Buffer says it is out · stuck = Buffer still holds it ·
  * failed = Buffer reports an error · unanswered = could not be asked · remaining = can still be asked after this click ·
  * unreachable = PH cannot ask (its route id names no single post) · halted = the tool broke and the run stopped.
  */
 export function recheckSummary({ checked = 0, published = 0, stuck = 0, failed = 0, unanswered = 0, remaining = 0, unreachable = 0, limited = false, halted = false } = {}) {
-  const found = [[published, 'đã đăng'], [stuck, 'Buffer chưa đăng'], [failed, 'gửi lỗi'], [unanswered, 'chưa hỏi được']]
-    .filter(([n]) => n).map(([n, words]) => `${n} ${words}`).join(', ');
-  const head = checked ? `Đã kiểm ${checked} bài: ${found}.` : remaining || unreachable ? 'Chưa kiểm được bài nào.' : 'Không có bài nào cần kiểm.';
-  return [head, halted ? 'Công cụ hỏi Buffer gặp lỗi nên đã dừng, thử lại sau.' : '',
-    limited ? 'Buffer đang giới hạn số lần hỏi, thử lại sau ít phút.' : '',
-    remaining ? `Còn ${remaining} bài chờ xác nhận.` : '',
-    unreachable ? `${unreachable} bài PH không tự hỏi được, cần kiểm bằng tay.` : ''].filter(Boolean).join(' ');
+  const found = [[published, '{0} posted'], [stuck, '{0} still in Buffer'], [failed, '{0} failed'], [unanswered, '{0} with no answer']]
+    .filter(([n]) => n).map(([n, words]) => t(words, n)).join(', ');
+  const head = checked ? plural(checked, 'Checked {0} post: {1}.', 'Checked {0} posts: {1}.', found) : remaining || unreachable ? t('No posts could be checked.') : t('No posts need checking.');
+  return [head, halted ? t('The Buffer check hit an error and stopped. Try again later.') : '',
+    limited ? t('Buffer is limiting requests. Try again in a few minutes.') : '',
+    remaining ? plural(remaining, '{0} post still waits for confirmation.', '{0} posts still wait for confirmation.') : '',
+    unreachable ? plural(unreachable, 'PH cannot ask about {0} post. Check it by hand.', 'PH cannot ask about {0} posts. Check them by hand.') : ''].filter(Boolean).join(' ');
 }
 /** Why "Kiểm lại" did not start (the server's 409 codes): another writer has the publish plans right now. */
 export const RECHECK_BUSY = {
-  recheck_running: 'Đang có một lượt kiểm khác, chờ lượt đó xong.',
-  publish_busy: 'Hệ thống đang gửi bài theo lịch. Thử lại sau một phút.',
-  studio_busy: 'Đang lưu một bài đăng. Thử lại sau vài giây.',
-  wrong_root: 'Bản PH này không chạy từ thư mục chứa kế hoạch đăng nên không kiểm được ở đây.',
+  recheck_running: t('Another check is running. Wait for it to finish.'),
+  publish_busy: t('Scheduled posts are being sent. Try again in a minute.'),
+  studio_busy: t('A post is being saved. Try again in a few seconds.'),
+  wrong_root: t('This copy of PH does not run from the folder that holds the posting plans, so it cannot check them.'),
 };
 /** What a post save is told while a "Kiểm lại" run has the plans (423, so the editor keeps the typed text). */
-export const RECHECK_SAVE_REFUSED = 'Đang kiểm lại với Buffer. Lưu lại sau khi kiểm xong.';
+export const RECHECK_SAVE_REFUSED = t('PH is checking with Buffer. Save again when the check is done.');
 /** The warning for one post, or null. A refused post shows the provider's own words; a hand-posted route is never "sent". */
 export function postWarning(post, status = post?.status) {
   const issue = POST_WARNING[status];
   if (!issue) return null;
   if (status === 'failed' && post?.error) return { level: issue.level, message: post.error };
-  if (status === 'not-sent' && post?.mode === 'manual') return { level: issue.level, message: 'Bài đăng tay đã qua giờ hẹn, chưa ghi nhận đã đăng' };
+  if (status === 'not-sent' && post?.mode === 'manual') return { level: issue.level, message: t('This manual post is past its time and not marked as posted') };
   return issue;
 }
 
 // ---- One video: where it is. First match wins, read from the posts before the free-text video.json status, because
 // the posts are what actually happened (a post approved or sent means the cut was approved). It reads each post's
 // status, not its stored state, so the chip can never say "Đã lên lịch" while the line says the post went wrong.
+// `stored` is the name feedback notes keep in the queue file and compare later, so it never changes with the language.
 export const STAGES = {
-  'da-dang': { label: 'Đã đăng', tone: 'done' },
-  'len-lich': { label: 'Đã lên lịch', tone: 'active' },
-  'cho-gui': { label: 'Đã duyệt, chờ đăng', tone: 'active' },
-  'cho-xem': { label: 'Chờ duyệt bản dựng', tone: 'held' },
-  'cho-duyet-bai': { label: 'Chờ duyệt bài đăng', tone: 'held' },
-  'da-render': { label: 'Đã render', tone: 'active' },
-  giong: { label: 'Có giọng', tone: 'idle' },
-  'kich-ban': { label: 'Kịch bản', tone: 'idle' },
+  'da-dang': { stored: 'Đã đăng', label: t('Posted'), tone: 'done' },
+  'len-lich': { stored: 'Đã lên lịch', label: t('Scheduled'), tone: 'active' },
+  'cho-gui': { stored: 'Đã duyệt, chờ đăng', label: t('Approved, not posted'), tone: 'active' },
+  'cho-xem': { stored: 'Chờ duyệt bản dựng', label: t('Render needs approval'), tone: 'held' },
+  'cho-duyet-bai': { stored: 'Chờ duyệt bài đăng', label: t('Post needs approval'), tone: 'held' },
+  'da-render': { stored: 'Đã render', label: t('Rendered'), tone: 'active' },
+  giong: { stored: 'Có giọng', label: t('Voice ready'), tone: 'idle' },
+  'kich-ban': { stored: 'Kịch bản', label: t('Script'), tone: 'idle' },
 };
 /** Rail order: what waits for the owner first, then what is moving, then what is done or not started. */
 export const STAGE_ORDER = ['cho-xem', 'cho-duyet-bai', 'cho-gui', 'da-render', 'len-lich', 'da-dang', 'giong', 'kich-ban'];
@@ -131,19 +134,19 @@ export function videoStage({ posts = [], status, hasRender, hasVoice }, now = ne
 // this to-do everywhere (owner 2026-11-11: each status has its own identifying icon). Keys are served by
 // server/brand-icons.mjs `uiIconNames` and drawn by a `.ph-icon[data-icon]` rule in styles.css.
 export const ACTIONS = {
-  'plan-error': { label: 'Kế hoạch đăng không đọc được', tone: 'failed', icon: 'plan-error', line: () => 'Kế hoạch đăng không đọc được', detail: 'Tệp publish/publish-plan.json bị lỗi, cần sửa trước khi đăng tiếp.' },
-  'send-failed': { label: 'Bài gửi lỗi', tone: 'failed', icon: 'failed', line: n => `${n} bài gửi lỗi`, detail: 'Mở video để xem lỗi của từng bài.' },
-  stuck: { label: 'Bài Buffer chưa đăng', tone: 'failed', icon: 'stuck', line: n => `${n} bài quá giờ hẹn, Buffer chưa đăng`, detail: 'Buffer đã nhận nhưng vẫn giữ bài, mở bài để xem Buffer trả lời gì.' },
-  'not-sent': { label: 'Bài quá giờ hẹn, chưa đăng', tone: 'failed', icon: 'overdue', line: n => `${n} bài quá giờ hẹn, chưa đăng`, detail: 'Đã duyệt nhưng tới giờ hẹn vẫn chưa gửi đi.' },
-  'queue-full': { label: 'Bài chờ chỗ trên Buffer', tone: 'held', icon: 'queue-full', line: n => `${n} bài chờ chỗ trên Buffer`, detail: 'Buffer đã đủ số bài hẹn, gửi lại khi có chỗ trống.' },
-  'watch-render': { label: 'Duyệt bản dựng', tone: 'held', icon: 'watch-render', line: () => 'Bản dựng chờ bạn duyệt', detail: 'Xem video rồi ghi "Duyệt được" hoặc "Cần sửa".' },
-  'approve-posts': { label: 'Duyệt bài đăng', tone: 'held', icon: 'approve-posts', line: n => `${n} bài đăng chờ bạn duyệt`, detail: 'Đọc caption của từng bài rồi duyệt để lên lịch.' },
-  question: { label: 'AI đang hỏi', tone: 'held', icon: 'question', line: () => 'AI đang hỏi bạn', detail: 'Mở mục Trao đổi của video để trả lời.' },
-  'no-plan': { label: 'Chưa có kế hoạch đăng', tone: 'held', icon: 'no-plan', line: () => 'Chưa có kế hoạch đăng', detail: 'Video đã có bản master nhưng chưa xếp kênh và ngày đăng.' },
-  'campaign-ending': { label: 'Campaign sắp hết hạn', tone: 'held', icon: 'campaign-ending', line: () => 'Campaign sắp hết hạn', detail: 'Video này còn thiếu bài trong campaign.' },
+  'plan-error': { label: t('Posting plan cannot be read'), tone: 'failed', icon: 'plan-error', line: () => t('Posting plan cannot be read'), detail: t('The file publish/publish-plan.json is broken. Fix it before you post again.') },
+  'send-failed': { label: t('Posts that failed to send'), tone: 'failed', icon: 'failed', line: n => plural(n, '{0} post failed to send', '{0} posts failed to send'), detail: t('Open the video to see what went wrong with each post.') },
+  stuck: { label: t('Posts still in Buffer'), tone: 'failed', icon: 'stuck', line: n => plural(n, '{0} late post still in Buffer', '{0} late posts still in Buffer'), detail: t('Buffer has the post but has not published it. Open the post to see Buffer’s reply.') },
+  'not-sent': { label: t('Late posts'), tone: 'failed', icon: 'overdue', line: n => plural(n, '{0} late post, not posted', '{0} late posts, not posted'), detail: t('Approved, but not sent at the post time.') },
+  'queue-full': { label: t('Posts waiting for room in Buffer'), tone: 'held', icon: 'queue-full', line: n => plural(n, '{0} post waiting for room in Buffer', '{0} posts waiting for room in Buffer'), detail: t('Buffer’s queue is full. Send again when there is room.') },
+  'watch-render': { label: t('Approve the render'), tone: 'held', icon: 'watch-render', line: () => t('A render needs your approval'), detail: t('Watch the video, then note "Approve" or "Needs a fix".') },
+  'approve-posts': { label: t('Approve posts'), tone: 'held', icon: 'approve-posts', line: n => plural(n, '{0} post needs your approval', '{0} posts need your approval'), detail: t('Read each caption, then approve it so it can be scheduled.') },
+  question: { label: t('AI has a question'), tone: 'held', icon: 'question', line: () => t('AI has a question for you'), detail: t('Open the video’s feedback page to answer.') },
+  'no-plan': { label: t('No posting plan yet'), tone: 'held', icon: 'no-plan', line: () => t('No posting plan yet'), detail: t('The master is ready, but no channel or post date is set.') },
+  'campaign-ending': { label: t('Campaign ends soon'), tone: 'held', icon: 'campaign-ending', line: () => t('Campaign ends soon'), detail: t('This video still has posts missing in the campaign.') },
 };
 /** Posts sent and past their time that nobody asked the provider about: not an owner to-do, one "Kiểm lại" settles them. */
-export const UNCONFIRMED = { tone: 'unknown', icon: 'unconfirmed', line: n => `${n} bài chờ xác nhận đã đăng`, detail: 'Đã gửi lên Buffer và đã qua giờ hẹn, bấm "Kiểm lại" để ghi nhận.' };
+export const UNCONFIRMED = { tone: 'unknown', icon: 'unconfirmed', line: n => plural(n, '{0} post waiting for confirmation', '{0} posts waiting for confirmation'), detail: t('Sent to Buffer and past its time. Choose "Check again" to record the result.') };
 /** Which post status files a post under which owner action. `unconfirmed` is not here: one "Kiểm lại" settles all of them. */
 const POST_ACTION = { failed: 'send-failed', stuck: 'stuck', 'not-sent': 'not-sent', 'queue-full': 'queue-full', draft: 'approve-posts' };
 /** The icon of a late or refused post on Lịch đăng: the icon of the owner action it is filed under, so a cause has one icon. */

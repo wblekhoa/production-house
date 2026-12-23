@@ -1,4 +1,6 @@
 // Original geometric schematics: explain mechanics, never impersonate film evidence.
+import { itemText } from './library-groups.mjs';
+import { lang, t } from './i18n.mjs';
 export const demoIds = ['held-performance', 'motivated-reveal', 'reaction-cut', 'cut-on-action', 'match-cut', 'j-cut', 'l-cut', 'ui-action-focus'];
 export function demoState(id, time) {
   if (!demoIds.includes(id) || !Number.isFinite(time)) throw Error('Invalid demo');
@@ -17,14 +19,14 @@ export function createTechniqueDemo(technique, document, window) {
   const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
   const root = el('figure', undefined, 'technique-demo');
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox', '0 0 600 260'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', `Mô phỏng ${technique.title}`);
+  svg.setAttribute('viewBox', '0 0 600 260'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', t('Demo of {0}', lang === 'vi' ? technique.title : technique.english));
   const stateLabel = el('p', '', 'demo-state');
   const controls = el('div', undefined, 'demo-controls');
-  const play = el('button', 'Phát minh họa', 'button'); play.type = 'button';
-  const range = el('input'); range.type = 'range'; range.min = '0'; range.max = '6'; range.step = '0.01'; range.value = '0'; range.setAttribute('aria-label', 'Thời gian minh họa');
+  const play = el('button', t('Play the demo'), 'button'); play.type = 'button';
+  const range = el('input'); range.type = 'range'; range.min = '0'; range.max = '6'; range.step = '0.01'; range.value = '0'; range.setAttribute('aria-label', t('Demo time'));
   const clock = el('output', '0.0 / 6s');
   controls.append(play, range, clock);
-  root.append(svg, stateLabel, controls, el('figcaption', 'Sơ đồ tự dựng · 6 giây · không âm thanh', 'muted'));
+  root.append(svg, stateLabel, controls, el('figcaption', t('Original diagram · 6 seconds · no sound'), 'muted'));
   let animation = null, current = 0, previous = null, disposed = false;
   const draw = (tag, attrs, text) => {
     const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -39,35 +41,35 @@ export function createTechniqueDemo(technique, document, window) {
   function render(time) {
     const s = demoState(technique.id, time); current = s.t; svg.replaceChildren();
     range.value = String(s.t); clock.textContent = `${s.t.toFixed(1)} / 6s`;
-    stateLabel.textContent = technique.steps[s.phase];
+    stateLabel.textContent = itemText(technique.steps[s.phase]);
     root.dataset.time = s.t.toFixed(2); root.dataset.phase = String(s.phase);
     rect(1,1,598,258,'var(--surface-page-neutral-subtle)');
     if (technique.id === 'held-performance' || technique.id === 'reaction-cut') {
       const reaction = technique.id === 'reaction-cut', b = reaction && s.cut;
-      person(b ? 55 : 190, 'A · nói', !b); person(b ? 300 : 410, 'B · nghe', b || s.responding > .5);
-      if (!reaction) { line(218,150,218+s.pointing*72,150-s.pointing*40); line(421,97,439+s.responding*14,97); text(300,37,'Máy giữ nguyên · hành động tiếp diễn'); }
-      else { text(300,37,b?'Khung chuyển sang B · tiếng A còn giữ':'Thông tin từ A'); if(b) text(300,70,'… → hiểu ra'); }
+      person(b ? 55 : 190, t('A · speaks'), !b); person(b ? 300 : 410, t('B · listens'), b || s.responding > .5);
+      if (!reaction) { line(218,150,218+s.pointing*72,150-s.pointing*40); line(421,97,439+s.responding*14,97); text(300,37,t('Camera holds · the action goes on')); }
+      else { text(300,37,b?t('Cut to B · A is still heard'):t('Information from A')); if(b) text(300,70,t('… B gets it')); }
     } else if (technique.id === 'motivated-reveal') {
-      rect(350-s.reveal*35,80,120,126,'var(--border-color-neutral-matte)'); text(410-s.reveal*35,148,'Mục tiêu');
-      rect(290-s.reveal*235,38,240,187,'var(--text-color-neutral-secondary)'); text(410-s.reveal*235,145,'Tiền cảnh', {fill:'var(--surface-neutral-default)'});
-      text(300,239,'Điểm nhìn dịch ngang → mục tiêu được hé lộ');
+      rect(350-s.reveal*35,80,120,126,'var(--border-color-neutral-matte)'); text(410-s.reveal*35,148,t('Subject'));
+      rect(290-s.reveal*235,38,240,187,'var(--text-color-neutral-secondary)'); text(410-s.reveal*235,145,t('Foreground'), {fill:'var(--surface-neutral-default)'});
+      text(300,239,t('The camera slides sideways and reveals the subject'));
     } else if (technique.id === 'cut-on-action') {
       const x = 105 + s.reach * 325;
       const scale = s.cut ? 1.25 : 1, screenX = value => (value-300)*scale+300;
-      rect(screenX(415),144-40*scale,80*scale,80*scale,'var(--border-color-neutral-matte)'); text(screenX(455),152,'Vật');
+      rect(screenX(415),144-40*scale,80*scale,80*scale,'var(--border-color-neutral-matte)'); text(screenX(455),152,t('Object'));
       line(screenX(70),146,screenX(x),146); draw('circle',{cx:screenX(x),cy:146,r:18*scale,fill:'var(--text-color-neutral-default)'});
-      text(300,34,s.cut?'Góc gần · cùng pha hành động':'Góc rộng · tay đang tiến tới');
-      text(300,245,`Tiến độ hành động ${Math.round(s.reach*100)}% · không khởi động lại`);
+      text(300,34,s.cut?t('Close shot · same moment of the action'):t('Wide shot · the hand moves in'));
+      text(300,245,t('The action is {0}% done · it does not restart', Math.round(s.reach*100)));
     } else if (technique.id === 'match-cut') {
       rect(40,45,520,172,s.cut?'var(--border-color-neutral-subtle)':'var(--surface-neutral-secondary)');
       draw('circle',{cx:300,cy:130,r:65,fill:'var(--surface-neutral-default)',stroke:'var(--text-color-neutral-subtle)','stroke-width':3});
       if(!s.cut) { line(300,130,300,88); line(300,130,330,145); }
       else { draw('circle',{cx:300,cy:130,r:46,fill:'none',stroke:'var(--border-color-neutral-emphasis)','stroke-width':2}); line(392,85,392,181); }
-      text(300,242,s.cut?'Cảnh B · chiếc đĩa':'Cảnh A · đồng hồ');
+      text(300,242,s.cut?t('Shot B · a plate'):t('Shot A · a clock'));
     } else if (technique.id === 'j-cut' || technique.id === 'l-cut') {
       const audioBoundary = technique.id === 'j-cut' ? 2 : 4;
-      text(300,35,`Đang thấy ${s.picture} · đang nghe ${s.audio}`);
-      for (const [y,label,boundary] of [[76,'Hình',3],[145,'Âm',audioBoundary]]) {
+      text(300,35,t('Seeing {0} · hearing {1}', s.picture, s.audio));
+      for (const [y,label,boundary] of [[76,t('Picture'),3],[145,t('Audio'),audioBoundary]]) {
         text(45,y+28,label); rect(90,y,boundary*75,48,'var(--border-color-neutral-subtle)'); rect(90+boundary*75,y,(6-boundary)*75,48,'var(--text-color-neutral-secondary)');
         text(90+boundary*37.5,y+29,'A'); text(90+boundary*75+(6-boundary)*37.5,y+29,'B',{fill:'var(--surface-neutral-default)'});
       }
@@ -78,22 +80,22 @@ export function createTechniqueDemo(technique, document, window) {
       if(s.panelOpacity > 0) {
         rect(160,40,280,182,'var(--surface-neutral-default)',{stroke:'var(--border-color-neutral-matte)',opacity:s.panelOpacity});
         rect(185,65,230,60,'var(--surface-neutral-secondary)',{opacity:s.panelOpacity});
-        rect(215,148,170,42,'var(--text-color-neutral-default)',{opacity:s.panelOpacity}); text(300,175,s.t < 2?'Import':'Đang đóng…',{fill:'var(--surface-neutral-default)',opacity:s.panelOpacity});
+        rect(215,148,170,42,'var(--text-color-neutral-default)',{opacity:s.panelOpacity}); text(300,175,s.t < 2?'Import':t('Closing…'),{fill:'var(--surface-neutral-default)',opacity:s.panelOpacity});
         if(s.t>1 && s.t<2) draw('circle',{cx:365,cy:180,r:12,fill:'none',stroke:'var(--fill-info-default)','stroke-width':3});
       }
       if(s.chartOpacity > 0) { line(190,130,410,130,{opacity:s.chartOpacity}); for(const x of [155,275,395]) rect(x,102,70,56,'var(--border-color-neutral-matte)',{opacity:s.chartOpacity}); }
-      text(300,246,s.t<3?'Panel hoàn tất và đóng':'Panel đã đóng → kết quả xuất hiện');
+      text(300,246,s.t<3?t('The panel finishes and closes'):t('The panel is closed, the result appears'));
     }
   }
-  function pause() { if(animation !== null) window.cancelAnimationFrame(animation); animation = null; previous = null; play.textContent = current >= 6 ? 'Phát lại' : 'Phát minh họa'; }
+  function pause() { if(animation !== null) window.cancelAnimationFrame(animation); animation = null; previous = null; play.textContent = current >= 6 ? t('Play again') : t('Play the demo'); }
   function tick(now) {
     if(disposed) return;
     if(previous !== null) render(current + Math.min((now-previous)/1000,.1));
     previous = now;
     if(current >= 6) pause(); else animation = window.requestAnimationFrame(tick);
   }
-  play.addEventListener('click', () => { if(animation !== null) { pause(); return; } if(current >= 6) render(0); play.textContent='Tạm dừng'; animation=window.requestAnimationFrame(tick); });
-  range.addEventListener('input', () => { pause(); render(Number(range.value)); play.textContent=current>=6?'Phát lại':'Phát minh họa'; });
+  play.addEventListener('click', () => { if(animation !== null) { pause(); return; } if(current >= 6) render(0); play.textContent=t('Pause'); animation=window.requestAnimationFrame(tick); });
+  range.addEventListener('input', () => { pause(); render(Number(range.value)); play.textContent=current>=6?t('Play again'):t('Play the demo'); });
   render(0);
   return { element: root, dispose() { disposed = true; pause(); }, render };
 }

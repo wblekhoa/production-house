@@ -6,33 +6,35 @@
 // `scope=online|film-styles|moves|recipes`) keep working for links, docs and the AI; `library=knowledge` with no scope is
 // the search across every library. Data is unchanged: this file only decides where things are shown.
 
+import { bothWays, dataText, lang, locale, plural, t } from './i18n.mjs';
+
 /** Knowledge-view scopes: the store kinds a library list shows, with its title and hint. */
 export const KNOWLEDGE_SCOPES = {
-  references: { kinds: ['ref', 'link', 'prompt'], title: 'Tham khảo', hint: 'Video để xem và học, chia theo dạng video học được. Video online phát từ bài gốc của tác giả; studio chỉ lưu link và thẻ học bằng lời của mình. Nguồn ghi trong phần xem chi tiết.' },
-  styles: { kinds: ['look', 'art', 'style'], title: 'Phong cách', hint: 'Chọn kiểu hình cho video, chia theo chất liệu. Kiểu đã duyệt đứng trước, rồi kiểu đang thử; nguồn ghi trong phần xem chi tiết.' },
-  craft: { kinds: ['cinematic', 'move', 'recipe', 'technique', 'template', 'editstyle'], title: 'Kỹ thuật', hint: 'Cách làm, chia theo việc kỹ thuật làm cho video. Trong mỗi nhóm, mục studio đã có code hoặc demo đứng trước, rồi tới mục có công thức FFmpeg đã kiểm; nguồn ghi trong phần xem chi tiết.' },
-  lessons: { kinds: ['practice', 'resource'], title: 'Công cụ & kinh nghiệm', hint: 'Công cụ, nguồn nghề và cách làm đáng dùng.' },
+  references: { kinds: ['ref', 'link', 'prompt'], title: t('References'), hint: t('Videos to watch and learn from, grouped by the kind of video they teach. Online videos play from the author’s own post; the studio keeps only the link and its own study notes. Sources are in the details.') },
+  styles: { kinds: ['look', 'art', 'style'], title: t('Styles'), hint: t('Choose a look for your video, grouped by material. Approved looks come first, then the ones being tested. Sources are in the details.') },
+  craft: { kinds: ['cinematic', 'move', 'recipe', 'technique', 'template', 'editstyle'], title: t('Techniques'), hint: t('How to do it, grouped by what each technique does for a video. In each group, studio items with code or a demo come first, then items with a tested FFmpeg recipe. Sources are in the details.') },
+  lessons: { kinds: ['practice', 'resource'], title: t('Tools & lessons'), hint: t('Tools, craft sources and methods worth using.') },
 };
 /** Old per-tab scopes: same library list with that store's chip pressed. */
 export const SCOPE_ALIASES = { online: ['references', 'prompt'], 'film-styles': ['styles', 'style'], moves: ['craft', 'move'], recipes: ['craft', 'recipe'] };
 /** Short store names for the kind chips and group headings inside a library. */
 export const KIND_LABELS = {
-  ref: 'Video đã lưu', link: 'Link chưa tải', prompt: 'Phim motion online', look: 'Style hệ thống', art: 'Style vẽ thử nghiệm', style: 'Style làm bằng code',
-  cinematic: 'Dựng phim', move: 'Nước đi motion', recipe: 'Công thức', technique: 'Kỹ thuật EditAtlas', template: 'Template EditAtlas', editstyle: 'Mẫu dựng ngắn', practice: 'Kinh nghiệm sản xuất', resource: 'Nguồn nghề bên ngoài',
+  ref: t('Saved videos'), link: t('Links, not downloaded'), prompt: t('Online motion films'), look: t('System styles'), art: t('Test drawings'), style: t('Styles made in code'),
+  cinematic: t('Filmmaking'), move: t('Motion moves'), recipe: t('Recipes'), technique: t('EditAtlas techniques'), template: t('EditAtlas templates'), editstyle: t('Short edit templates||kind'), practice: t('Production lessons'), resource: t('Outside craft sources'),
 };
 
 /** Sidebar order (owner 2026-12-22): looks first, tools and lessons last. `aliases` are the
  * older routes that still belong to the library (detail pages, old scopes), so the rail keeps it pressed there. */
 export const LIBRARY_GROUPS = [
-  { id: 'styles', label: 'Phong cách', status: 'Chọn kiểu hình cho video.', route: { library: 'knowledge', scope: 'styles' },
+  { id: 'styles', label: t('Styles'), status: t('Choose a look for your video.'), route: { library: 'knowledge', scope: 'styles' },
     aliases: [{ library: 'styles' }, { library: 'style-registry' }, { library: 'knowledge', scope: 'film-styles' }] },
-  { id: 'references', label: 'Tham khảo', status: 'Video để xem và học.', route: { library: 'knowledge', scope: 'references' },
+  { id: 'references', label: t('References'), status: t('Videos to watch and learn from.'), route: { library: 'knowledge', scope: 'references' },
     aliases: [{ library: 'references' }, { library: 'knowledge', scope: 'online' }] },
-  { id: 'showcase', label: 'Showcase', status: 'Cách trình bày giao diện sản phẩm thành ảnh và video.', route: { library: 'showcase' }, aliases: [] },
-  { id: 'sound', label: 'Âm thanh', status: 'Nhạc nền và hiệu ứng âm thanh (SFX) · nghe thử bản có giấy phép; bài có bản quyền chỉ gắn trong app khi đăng.', route: { library: 'sound' }, aliases: [] },
-  { id: 'craft', label: 'Kỹ thuật', status: 'Cách làm theo việc: chuyển cảnh, camera, chữ, đồ họa, hiệu ứng, màu, âm thanh, nhịp dựng, cảnh quay, công thức, xuất bản.', route: { library: 'knowledge', scope: 'craft' },
+  { id: 'showcase', label: 'Showcase', status: t('Ways to show a product interface in images and video.'), route: { library: 'showcase' }, aliases: [] },
+  { id: 'sound', label: t('Sound'), status: t('Music and sound effects (SFX) · listen to licensed tracks here; add copyrighted songs only in the app when you post.'), route: { library: 'sound' }, aliases: [] },
+  { id: 'craft', label: t('Techniques'), status: t('How to, by job: transitions, camera, text, graphics, effects, color, sound, pacing, shots, recipes, export.'), route: { library: 'knowledge', scope: 'craft' },
     aliases: [{ library: 'techniques' }, { library: 'knowledge', scope: 'moves' }, { library: 'knowledge', scope: 'recipes' }] },
-  { id: 'lessons', label: 'Công cụ & kinh nghiệm', status: 'Công cụ, nguồn nghề và cách làm đáng dùng.', route: { library: 'knowledge', scope: 'lessons' }, aliases: [] },
+  { id: 'lessons', label: t('Tools & lessons'), status: t('Tools, craft sources and methods worth using.'), route: { library: 'knowledge', scope: 'lessons' }, aliases: [] },
 ];
 
 /** The one library each store kind lives in (tested: every kind has exactly one home). `look` and `art` are the style
@@ -59,6 +61,28 @@ export const routeHash = route => '#' + new URLSearchParams(route).toString();
 const eastAsian = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
 export function displayTitle(title) {
   return title.split(' · ').filter(part => !eastAsian.test(part)).join(' · ') || title;
+}
+
+/** An item's own words on screen. Vietnamese shows them exactly as stored: a title like "Glow" is also an interface word. */
+export function itemText(value) {
+  if (lang === 'vi' || typeof value !== 'string') return value;
+  const known = dataText(value);
+  // "Lemo Opuscar · Film & Tape · điện ảnh" is known by its parts, not as a whole.
+  return known === value && value.includes(' · ') ? value.split(' · ').map(dataText).join(' · ') : known;
+}
+/** Typed with Vietnamese accents: such a query never reads English labels, because "số" without them is "so" and finds "Sound". */
+export const isAccented = query => /[̀-ͯđĐ]/.test(String(query ?? '').normalize('NFD'));
+/** The spellings of a stored label that a query may match. */
+export const labelWords = (label, query) => (isAccented(query) ? [label] : bothWays(label));
+/** Art styles keep their English name in `meta`. */
+export const itemTitle = it => (lang !== 'vi' && it.kind === 'art' && it.meta ? it.meta : itemText(it.title));
+/** `vi` is a Vietnamese gloss of a summary that is often English already, so each language reads its own line. */
+export function itemLine(it) {
+  if (lang === 'vi') return it.vi || it.summary || '';
+  const gloss = it.vi ? dataText(it.vi) : '';
+  // The short templates share one summary; only the gloss says what each one is.
+  if (it.kind === 'editstyle' && gloss !== (it.vi ?? '')) return gloss;
+  return it.summary ? itemText(it.summary) : gloss;
 }
 
 const NEED_ID = /\s*\(id [^)]*\)/;
@@ -107,3 +131,12 @@ export function listRedirect(params) {
   if (params.get('return')) next.set('return', params.get('return'));
   return routeHash(next);
 }
+
+/** The line above a library's list: what to do here, then the actions. The top bar already has the name and the count. */
+export function libraryHead(el, hint, ...actions) {
+  const head = el('div', undefined, 'library-head'), line = typeof hint === 'string' ? el('p', hint) : hint;
+  line.className = 'library-hint'; head.append(line, ...actions);
+  return head;
+}
+/** "666 items", or "12 of 666 items" once something is filtered out. */
+export const countText = (found, total) => found === total ? plural(total, '{0} item', '{0} items') : t('{0} of {1} items', found.toLocaleString(locale), total.toLocaleString(locale));

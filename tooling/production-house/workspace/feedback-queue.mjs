@@ -155,7 +155,7 @@ export function currentSubject(root, { type, production, routeId = '' }, now = n
   if (type !== 'video') return null;
   const view = once(`row:${production.key}`, () => loadCatalogView({ root, entries: [{ key: production.key, production }], now }));
   const row = view.videos[0];
-  return row ? videoSubject(row, view.stages[row.stage]?.label ?? '') : null;
+  return row ? videoSubject(row, view.stages[row.stage]?.stored ?? '') : null;
 }
 
 /**
@@ -195,19 +195,19 @@ export function saveOwnerEvent(root, input, { production = () => null, now = new
   if (input.op !== 'note' || !only(input, ['op', 'eventId', 'type', 'productionKey', 'routeId', 'kind', 'text', 'written'])
     || !['post', 'video'].includes(input.type) || typeof input.kind !== 'string' || typeof input.text !== 'string'
     || (input.type === 'post' ? typeof input.routeId !== 'string' || !input.routeId : input.routeId !== undefined)) return refuse(400, 'invalid_input');
-  if (input.text.trim().length > NOTE_LIMIT) return refuse(400, 'note_too_long', `Góp ý dài quá ${NOTE_LIMIT} ký tự.`);
+  if (input.text.trim().length > NOTE_LIMIT) return refuse(400, 'note_too_long', `This note is longer than ${NOTE_LIMIT} characters.`);
   const found = typeof input.productionKey === 'string' ? production(input.productionKey) : null;
-  if (!found || typeof found.ownerPath !== 'string') return refuse(404, 'unknown_video', 'Không tìm thấy video này.');
+  if (!found || typeof found.ownerPath !== 'string') return refuse(404, 'unknown_video', 'This video was not found.');
   const meta = { key: input.productionKey, ownerPath: found.ownerPath, productionId: found.productionId ?? '', title: found.title || found.slug || '' };
   const subject = currentSubject(root, { type: input.type, production: meta, routeId: input.routeId }, now);
-  if (!subject) return refuse(404, 'unknown_subject', input.type === 'post' ? 'Không tìm thấy bài đăng này.' : 'Không tìm thấy video này.');
+  if (!subject) return refuse(404, 'unknown_subject', input.type === 'post' ? 'This post was not found.' : 'This video was not found.');
   const entry = feedbackEntry(subject, input.kind, input.text, now);
-  if (!entry) return refuse(400, 'invalid_note', 'Viết góp ý trước khi thêm.');
+  if (!entry) return refuse(400, 'invalid_note', 'Write a note before adding it.');
   const seen = seenFacts(input.written, subject, now);
   if (!seen) return refuse(400, 'invalid_input');
   if (!replay) {
     const live = fold(events);
-    if (live.length >= QUEUE_LIMIT && !live.some(n => n.key === entry.key)) return refuse(409, 'queue_full', `Giỏ đã đủ ${QUEUE_LIMIT} góp ý. Bỏ bớt mục AI đã xử lý.`);
+    if (live.length >= QUEUE_LIMIT && !live.some(n => n.key === entry.key)) return refuse(409, 'queue_full', `The basket is full (${QUEUE_LIMIT} notes). Remove some that AI has handled.`);
     append(root, { v: 1, id: input.eventId, op: 'note', at: entry.at, by: 'owner', key: entry.key, type: entry.type, kind: entry.kind, text: entry.text,
       routeId: input.routeId ?? '', production: meta, subject, seen });
   }

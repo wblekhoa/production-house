@@ -1,3 +1,5 @@
+import { t } from './i18n.mjs';
+
 const MIN = { left: 220, right: 280 };
 const STORAGE_KEY = 'ph-sidebar-widths:v1';
 
@@ -38,7 +40,7 @@ export function initSidebarResize(shell) {
       handle.setAttribute('aria-valuemin', layout[`min${suffix}`]);
       handle.setAttribute('aria-valuemax', layout[`max${suffix}`]);
       handle.setAttribute('aria-valuenow', layout[key]);
-      handle.setAttribute('aria-valuetext', `${layout[key]} pixel · ${Math.round(layout[key] / shell.getBoundingClientRect().width * 100)}% vùng làm việc`);
+      handle.setAttribute('aria-valuetext', t('{0} pixels · {1}% of the workspace', layout[key], Math.round(layout[key] / shell.getBoundingClientRect().width * 100)));
     }
     return layout;
   };

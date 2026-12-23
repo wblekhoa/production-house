@@ -60,6 +60,6 @@ test('Default first run still seeds both films and restores the README mix',t=>{
   const mix=ok('style','mix','Quán cà phê','POP.=Camera','BLOOM.=Chất liệu');
   assert.deepEqual(mix.ingredients.map(i=>i.role),['Camera','Chất liệu']);
   assert.match(mix.text,/Camera · POP\./);
-  assert.match(mix.text,/Chất liệu · BLOOM\./);
+  assert.match(mix.text,/Material · BLOOM\./);
   assert.equal(ok('doctor','--check').library,first.library);
 });

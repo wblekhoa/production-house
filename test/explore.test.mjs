@@ -11,13 +11,13 @@ const style=(id,topics,moods,cover='/c/'+id)=>({kind:'style',id,title:id,summary
 const shelf=[style('latte',['food'],['cozy'],'/production-house/thumbnail.svg?id=latte'),style('oven',['food'],['cozy']),style('ghost',[],['scary','mysterious']),style('robot',['tech'],['futuristic'])];
 const covers=it=>it.cover?[it.cover]:[];
 
-test('PH-UI-001 every picture on Khám phá leads to the style it shows, once',()=>{
+test('PH-UI-001 every picture on Explore leads to the style it shows, once',()=>{
   const groups=pictureRoutes(shelf,covers),all=groups.flat();
   assert.ok(all.length>=3);
   assert.equal(new Set(all.map(r=>r.it)).size,all.length);
   for(const {label,it} of all) assert.ok(directions(shelf,label,48).some(r=>r.it===it),label);
   // a real picture wins over a drawing of an equal match
-  assert.equal(groups[0].find(r=>r.label==='Ấm cúng').it.id,'oven');
+  assert.equal(groups[0].find(r=>r.label==='Cozy').it.id,'oven');
   assert.deepEqual(pictureRoutes(shelf,()=>[]).flat(),[]);
   assert.ok(ideaRoutes(shelf,6)[0].length>0);
 });
@@ -30,7 +30,7 @@ test('PH-UI-001 the inventory explains every library and never calls an unread f
   assert.deepEqual(Object.keys(LIBRARY_ABOUT).sort(),LIBRARY_GROUPS.map(g=>g.id).sort());
   const unread=await shelfCounts(async()=>{throw Error('offline');});
   const {find,...counts}=unread;
-  assert.deepEqual(counts,{showcase:null,covers:[],sound:null});
+  assert.deepEqual(counts,{showcase:null,covers:[],sound:null,samples:[]});
   assert.deepEqual(find('piano'),{showcase:null,sound:null});
   const rows=Object.fromEntries(libraryInventory([...shelf,{kind:'editstyle'}],unread).map(r=>[r.id,r.count]));
   assert.deepEqual(rows,{styles:4,references:0,showcase:null,sound:null,craft:1,lessons:0});
@@ -40,7 +40,7 @@ test('PH-UI-001 the inventory explains every library and never calls an unread f
   const half=await shelfCounts(async url=>{if(!url.includes('music')) throw Error('unread');return json({beds:[]});});
   assert.equal(half.sound,null);
 });
-test('PH-UI-001 short templates live in Kỹ thuật and old links follow them',()=>{
+test('PH-UI-001 short templates live in Techniques and old links follow them',()=>{
   assert.equal(KIND_HOME.editstyle,'craft');
   assert.equal(itemJob({kind:'editstyle',title:'Bento Split'}),'recipe');
   for(const old of ['kind=editstyle','job=template']) {
@@ -69,6 +69,8 @@ test('PH-UI-001 the search counts what the sound page would list',()=>{
   const beds={beds:[{id:'a',title:'Piano đêm',mood:'buồn',fits:[],tags:[]}]},sfx={events:[{id:'cut',title:'Chuyển cảnh',place:'giữa hai cảnh'}],sounds:[{id:'whoosh-1',source:'x',license:'CC0',events:['cut']},{id:'click',source:'x',license:'CC0',events:[]}]};
   assert.equal(searchSounds({beds,library:null,sfx},'piano'),1);
   assert.equal(searchSounds({beds,library:null,sfx},'chuyen canh'),1);
+  // stored in Vietnamese, still found by the English word the page shows
+  assert.equal(searchSounds({beds:{beds:[{id:'b',title:'x',mood:'lãng mạn, dâng trào, da diết',fits:[],tags:[]}]},library:null,sfx},'romantic'),1);
   assert.equal(searchSounds({beds:null,library:null,sfx:null},'piano'),0);
 });
 test('PH-UI-001 card text drops links and file names but keeps the words',()=>{

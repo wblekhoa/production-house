@@ -17,23 +17,23 @@ const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{1
 const types = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.mp4': 'video/mp4', '.webm': 'video/webm', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.md': 'text/plain', '.txt': 'text/plain', '.json': 'application/json', '.srt': 'text/plain', '.vtt': 'text/plain', '.html': 'text/plain' };
 const recipes = {
   // What `new` declares. It assumes no voice, cast or product, so nothing is asked for that the maker did not plan.
-  'short-film': { title: 'Phim ngắn', stages: ['Kịch bản', 'Voice', 'Dựng & phụ đề', 'QA & bàn giao'] },
-  'character-narrative': { title: 'Câu chuyện & nhân vật', stages: ['Kịch bản', 'Thế giới & nhân vật', 'Reference & style', 'Phân cảnh', 'Voice', 'Dựng & phụ đề', 'QA & bàn giao'] },
-  'theory-explainer': { title: 'Giải thích lý thuyết', stages: ['Kịch bản', 'Minh họa & reference', 'Phân cảnh', 'Voice', 'Dựng & phụ đề', 'QA & bàn giao'] },
+  'short-film': { title: 'Short film', stages: ['Kịch bản', 'Voice', 'Dựng & phụ đề', 'QA & bàn giao'] },
+  'character-narrative': { title: 'Story & characters', stages: ['Kịch bản', 'Thế giới & nhân vật', 'Reference & style', 'Phân cảnh', 'Voice', 'Dựng & phụ đề', 'QA & bàn giao'] },
+  'theory-explainer': { title: 'Theory explainer', stages: ['Kịch bản', 'Minh họa & reference', 'Phân cảnh', 'Voice', 'Dựng & phụ đề', 'QA & bàn giao'] },
   // Keep the historical key for existing receipts; the user-facing form is product walkthrough.
   'product-tutorial': { title: 'Product walkthrough', stages: ['Kịch bản & copy', 'Nguồn UI', 'Storyboard & prompt', 'Voice', 'Dựng & phụ đề', 'QA & bàn giao'] },
-  documentary: { title: 'Tư liệu & phỏng vấn', stages: ['Nghiên cứu & nguồn', 'Kịch bản', 'Footage', 'Voice', 'Dựng & phụ đề', 'QA & bàn giao'] },
-  'social-variant': { title: 'Biến thể & mạng xã hội', stages: ['Nguồn & thông điệp', 'Biến thể', 'Voice', 'Dựng & phụ đề', 'QA & bàn giao'] },
+  documentary: { title: 'Documentary & interview', stages: ['Nghiên cứu & nguồn', 'Kịch bản', 'Footage', 'Voice', 'Dựng & phụ đề', 'QA & bàn giao'] },
+  'social-variant': { title: 'Variants & social', stages: ['Nguồn & thông điệp', 'Biến thể', 'Voice', 'Dựng & phụ đề', 'QA & bàn giao'] },
 };
 const capabilities = [
   { id: 'review', title: 'Review & feedback', source: 'tooling/production-house/workspace/model.mjs', mode: 'integrated' },
-  { id: 'context', title: 'Gói ngữ cảnh cho AI', source: 'tooling/production-house/workspace/model.mjs', mode: 'handoff-only' },
-  { id: 'continuity', title: 'Nhân vật & continuity', source: 'tooling/video/continuity-audit.mjs', mode: 'external-tooling' },
+  { id: 'context', title: 'Context pack for AI', source: 'tooling/production-house/workspace/model.mjs', mode: 'handoff-only' },
+  { id: 'continuity', title: 'Characters & continuity', source: 'tooling/video/continuity-audit.mjs', mode: 'external-tooling' },
   { id: 'style', title: 'Style & reference QA', source: 'tooling/video/lib/style-system.mjs', mode: 'external-tooling' },
-  { id: 'voice', title: 'Voice theo phân đoạn', source: 'tooling/narrate.mjs', mode: 'external-tooling' },
-  { id: 'voice-track', title: 'Ghép voice frame-exact', source: 'tooling/build-voice-track.mjs', mode: 'external-tooling' },
-  { id: 'import', title: 'Nhập video đã generate', source: 'tooling/video/generated-video/import.mjs', mode: 'external-tooling' },
-  { id: 'render', title: 'Render candidate có gate', source: 'tooling/video/render.mjs', mode: 'external-tooling' },
+  { id: 'voice', title: 'Voice by section', source: 'tooling/narrate.mjs', mode: 'external-tooling' },
+  { id: 'voice-track', title: 'Frame-exact voice track', source: 'tooling/build-voice-track.mjs', mode: 'external-tooling' },
+  { id: 'import', title: 'Import generated videos', source: 'tooling/video/generated-video/import.mjs', mode: 'external-tooling' },
+  { id: 'render', title: 'Candidate render with checks', source: 'tooling/video/render.mjs', mode: 'external-tooling' },
   { id: 'qa', title: 'QA & input hash', source: 'tooling/video/qa.mjs', mode: 'external-tooling' },
   { id: 'orchestration', title: 'Orchestration', source: 'tooling/video/orchestration/route.mjs', mode: 'fixture-only' },
 ];
@@ -242,9 +242,9 @@ export function buildWorkspace({ workspaceRoot, production }) {
   // hash binding; the stored value is kept beside the board's label and is never mapped onto a PH decision.
   const legacyReceipts = [];
   const legacy = (fields) => legacyReceipts.push({ id: hashCanonicalHex([production.ownerPath, fields.source, fields.targetItemId, fields.reviewedAt ?? null]), authoritative: false, ...fields,
-    legacyLabel: legacyDecisionLabels[fields.decision] ?? fields.decision ?? 'Không rõ' });
+    legacyLabel: legacyDecisionLabels[fields.decision] ?? fields.decision ?? 'Unknown' });
   if (manifest) {
-    const video = add(manifest.sourceVideoPath, 'outputs', { title: 'Bản dựng đang review', expectedHash: manifest.sourceVideoSha256 });
+    const video = add(manifest.sourceVideoPath, 'outputs', { title: 'Render under review', expectedHash: manifest.sourceVideoSha256 });
     const reviewState = jsonItem(manifest.reviewStatePath, 'receipts');
     const frameReviews = Array.isArray(reviewState?.data?.reviews) ? reviewState.data.reviews.slice(0, 1000) : [];
     for (const frame of manifest.frames) {
@@ -254,9 +254,9 @@ export function buildWorkspace({ workspaceRoot, production }) {
         item.frame = { frameId: frame.id, sourceVideoSha256: manifest.sourceVideoSha256, frameSha256: frame.sha256 };
         if (!video || video.status === 'stale') { item.status = 'stale'; findings.push({ code: 'required_source_video_stale_or_missing', path: item.path }); }
         for (const review of frameReviews.filter(r => plain(r) && r.frameId === frame.id)) {
-          legacy({ source: 'legacy-frame-review', sourceLabel: 'Board Theory cũ (V2/V4)', targetItemId: item.id, receiptPath: reviewState.item.path, decision: typeof review.decision === 'string' ? review.decision : null,
+          legacy({ source: 'legacy-frame-review', sourceLabel: 'Old Theory board (V2/V4)', targetItemId: item.id, receiptPath: reviewState.item.path, decision: typeof review.decision === 'string' ? review.decision : null,
             note: typeof review.note === 'string' ? review.note.slice(0, 1200) : '', reviewedAt: typeof review.reviewedAt === 'string' ? review.reviewedAt : null,
-            reviewer: 'Không rõ người ghi (board cũ không tách làn người/AI)', fresh: review.frameSha256 === item.sha256 && review.sourceVideoSha256 === manifest.sourceVideoSha256 });
+            reviewer: 'Unknown author (the old board did not separate people from AI)', fresh: review.frameSha256 === item.sha256 && review.sourceVideoSha256 === manifest.sourceVideoSha256 });
         }
       }
     }
@@ -273,7 +273,7 @@ export function buildWorkspace({ workspaceRoot, production }) {
         if (resource.type === 'overview') continue;
         const kinds = { Characters: 'characters', Population: 'characters', Environments: 'environments', Props: 'props', 'Style References': 'references', Documents: 'documents' };
         const item = add(resource.path, kinds[resource.group] ?? 'references', { title: resource.title, logicalId: resource.type === 'document' ? resource.path : resource.id, expectedHash: resource.sha256, declaredStatus: resource.status,
-          description: [...(resource.learn ?? []), ...(resource.neverCopy ?? []).map(s => `Không sao chép: ${s}`)].join('\n') });
+          description: [...(resource.learn ?? []), ...(resource.neverCopy ?? []).map(s => `Do not copy: ${s}`)].join('\n') });
         link(item, resource.type === 'artifact' ? world?.item : refs.item, 'manifest');
         link(item, add(resource.promptReceiptPath, 'prompts'), 'prompt');
         const receipt = add(resource.reviewReceiptPath, 'receipts');
@@ -289,32 +289,32 @@ export function buildWorkspace({ workspaceRoot, production }) {
       // The V4 board's own reference-system and world-pack receipts, which the board kept apart from frames.
       const systemState = jsonItem(system.reviewStatePath, 'receipts');
       const review = plain(systemState?.data?.review) ? systemState.data.review : null;
-      if (review) legacy({ source: 'v4-reference-system-review', sourceLabel: 'Board Theory V4 · hệ tham chiếu', targetItemId: refs.item.id, receiptPath: systemState.item.path,
+      if (review) legacy({ source: 'v4-reference-system-review', sourceLabel: 'Theory board V4 · reference system', targetItemId: refs.item.id, receiptPath: systemState.item.path,
         decision: typeof review.decision === 'string' ? review.decision : null, note: typeof review.note === 'string' ? review.note.slice(0, 1200) : '', reviewedAt: typeof review.reviewedAt === 'string' ? review.reviewedAt : null,
-        reviewer: 'Không rõ người ghi (board V4 không tách làn người/AI)', fresh: review.manifestSha256 === refs.item.sha256,
+        reviewer: 'Unknown author (the V4 board did not separate people from AI)', fresh: review.manifestSha256 === refs.item.sha256,
         gateLabel: typeof systemState.data.generationGateEffect === 'string' ? systemState.data.generationGateEffect : null });
       const worldState = world ? jsonItem(system.worldPackReviewStatePath, 'receipts') : null;
       if (plain(worldState?.data) && typeof worldState.data.decision === 'string') legacy({ source: 'v4-world-pack-review', sourceLabel: 'Board Theory V4 · world pack', targetItemId: world.item.id, receiptPath: worldState.item.path,
         decision: worldState.data.decision, note: '', reviewedAt: typeof worldState.data.reviewedAt === 'string' ? worldState.data.reviewedAt : null,
-        reviewer: [worldState.data.reviewerType, worldState.data.reviewAuthority].filter(v => typeof v === 'string').join(' · ') || 'Không rõ',
+        reviewer: [worldState.data.reviewerType, worldState.data.reviewAuthority].filter(v => typeof v === 'string').join(' · ') || 'Unknown',
         fresh: worldState.data.worldPackSha256 === world.item.sha256,
         gates: (Array.isArray(worldState.data.gates) ? worldState.data.gates : []).filter(plain).slice(0, 20).map(g => ({ id: String(g.id ?? ''), status: String(g.status ?? ''), evidence: String(g.evidence ?? '').slice(0, 600) })) });
       for (const entity of [...(world?.data?.characters ?? []), ...(world?.data?.environments ?? []), ...(world?.data?.population ?? []), ...(world?.data?.props ?? [])]) {
-        const dossier = add(entity.dossier, 'documents', typeof entity.dossier === 'string' ? { title: `Hồ sơ · ${path.posix.basename(path.posix.dirname(entity.dossier)).replaceAll('-', ' ')}` } : {});
+        const dossier = add(entity.dossier, 'documents', typeof entity.dossier === 'string' ? { title: `Profile · ${path.posix.basename(path.posix.dirname(entity.dossier)).replaceAll('-', ' ')}` } : {});
         for (const id of entity.resourceIds ?? []) link(items.find(i => i.logicalId === id), dossier, 'identity-dossier');
       }
     }
   }
   // Typed output declarations precede generic discovery, including legacy string passports.
-  for (const [name, value] of [['Master đã khai báo', passport.master], ['Candidate đã khai báo', passport.candidate]]) {
+  for (const [name, value] of [['Declared master', passport.master], ['Declared candidate', passport.candidate]]) {
     const outputPath = typeof value === 'string' ? value : value?.path;
     if (outputPath) add(outputPath, 'outputs', { title: name, expectedHash: value?.sha256 });
   }
   for (const value of Array.isArray(passport.rejectedCandidates) ? passport.rejectedCandidates : []) {
-    const rejected = add(value.path, 'outputs', { title: `Đã loại · ${path.basename(value.path ?? '')}`, expectedHash: value.sha256, declaredStatus: value.kind ?? 'rejected', lifecycle: 'rejected-history' });
+    const rejected = add(value.path, 'outputs', { title: `Rejected · ${path.basename(value.path ?? '')}`, expectedHash: value.sha256, declaredStatus: value.kind ?? 'rejected', lifecycle: 'rejected-history' });
     if (rejected) rejected.lifecycle = 'rejected-history';
   }
-  if (passport.voiceWorkflow?.recordingSheet) add(passport.voiceWorkflow.recordingSheet, 'voice', { title: 'Hướng dẫn thu voice' });
+  if (passport.voiceWorkflow?.recordingSheet) add(passport.voiceWorkflow.recordingSheet, 'voice', { title: 'Voice recording guide' });
   // Bounded source documents are browsing material, not silently promoted active canon.
   try {
     const source = strictPath(ownerRoot, 'source');
@@ -430,7 +430,7 @@ export function buildWorkspace({ workspaceRoot, production }) {
       candidate: passport.candidate ?? null, master: passport.master ?? null, format: passport.format ?? null,
       productionHouseReview: passport.productionHouseReview ?? null, previousProductionHouseReviews: Array.isArray(passport.previousProductionHouseReviews) ? passport.previousProductionHouseReviews : [] },
     adapter: manifest ? 'registered-project-review-v1' : 'declared-sources-v1',
-    limitations: ['Context là handoff tham chiếu, không phải quyền generate.', 'Feedback không tự duyệt canon, master hoặc chi phí provider.', 'Các công cụ sản xuất hiện có chưa chạy trực tiếp từ UI.'],
+    limitations: ['This context is for reference. It does not allow generating.', 'Feedback does not approve canon, a master or provider costs.', 'The production tools do not run from the interface yet.'],
   };
 }
 

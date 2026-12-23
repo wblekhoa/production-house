@@ -17,8 +17,8 @@ const exists = file => { try { fs.statSync(file); return true; } catch { return 
 // ---- Format: the 8 formats of the media-forge CLAUDE.md table (owner 2026-10-15), from styleRef first, then contentType.
 export const FORMATS = {
   'cinematic-explainer': 'Cinematic explainer', 'modern-kinetic': 'Modern Kinetic', 'modern-ui': 'Modern UI',
-  editorial: 'Editorial', testimonial: 'Testimonial', 'ai-cinematic': 'Phim AI', 'website-walkthrough': 'Website walkthrough',
-  'narrated-comic': 'Kể Chuyện Tranh', other: 'Khác',
+  editorial: 'Editorial', testimonial: 'Testimonial', 'ai-cinematic': 'AI film', 'website-walkthrough': 'Website walkthrough',
+  'narrated-comic': 'Narrated comic', other: 'Other',
 };
 const BY_STYLE = [['modern-kinetic', 'modern-kinetic'], ['live-testimonial', 'testimonial'], ['modern-ui-screen-first', 'modern-ui'], ['editorial-collage', 'editorial']];
 const BY_TYPE = {
@@ -102,7 +102,7 @@ export function resolveSeries(root, ownerPath, manifest = {}) {
     return { id, title: null };
   }
   if (parts[1] === 'demo-ui') return { id: 'demo-ui', title: 'demo-ui' };
-  return { id: 'le', title: 'Lẻ' };
+  return { id: 'le', title: 'Single' };
 }
 // Episode: manifest number, else the folder name `tap-NN` or a leading `NN-` (token shorts "01-design-token-…").
 // `youtube-NN-…` long cuts are numbered on their own list, so they stay unnumbered rather than collide with the shorts.
@@ -273,7 +273,7 @@ const inline = v => (v && typeof v === 'object' && !Array.isArray(v)
 export function saveChannelTarget(root, input, now = new Date()) {
   if (!input || typeof input !== 'object' || Object.keys(input).some(k => !['match', 'value'].includes(k))) return { status: 400, body: { code: 'invalid_target' } };
   const { match, value } = input;
-  if (!(value === null || (Number.isInteger(value) && value >= 0 && value <= 100))) return { status: 400, body: { code: 'invalid_target', message: 'Chỉ tiêu là số nguyên 0-100 hoặc để trống.' } };
+  if (!(value === null || (Number.isInteger(value) && value >= 0 && value <= 100))) return { status: 400, body: { code: 'invalid_target', message: 'A target is a whole number from 0 to 100, or empty.' } };
   const file = path.join(root, TARGETS_FILE);
   let text; try { text = fs.readFileSync(file, 'utf8'); } catch { return { status: 404, body: { code: 'targets_missing' } }; }
   const lines = text.split('\n');

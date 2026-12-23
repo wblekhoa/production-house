@@ -355,8 +355,8 @@ export async function runCli({
       const queue = readQueue(queueAt);
       if (parsed.flags.json) { stdout.write(`${JSON.stringify({ root: queueAt, ...queue })}\n`); return 0; }
       const open = queue.notes.filter(n => n.state === "open");
-      stdout.write(`# Hàng đợi góp ý: ${path.join(queueAt, queue.file)}\n# ${queue.counts.open} chờ AI · ${queue.counts["needs-owner"]} chờ chủ trả lời · ${queue.counts.handled} đã xử lý${queue.rejected ? ` · ${queue.rejected} dòng không đọc được` : ""}\n\n`);
-      stdout.write(open.length ? feedbackPrompt(open, { studio: trusted(root) }) : "Không có góp ý nào chờ AI.\n");
+      stdout.write(`# Feedback queue: ${path.join(queueAt, queue.file)}\n# ${queue.counts.open} waiting for AI · ${queue.counts["needs-owner"]} waiting for the owner · ${queue.counts.handled} handled${queue.rejected ? ` · ${queue.rejected} unreadable lines` : ""}\n\n`);
+      stdout.write(open.length ? feedbackPrompt(open, { studio: trusted(root) }) : "No notes are waiting for AI.\n");
       return 0;
     }
 

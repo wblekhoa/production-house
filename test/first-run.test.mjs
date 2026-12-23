@@ -28,8 +28,8 @@ const POP='style:toy-pop-35-20261221',BLOOM='style:toy-mix-35-20261221';
 
 test('PH-UI-001 a stray syllable is not a match, a phrase is',async()=>{
   const estate=await suggest('bất động sản cao cấp');
-  assert.equal(estate[0].why[0],'Nhà cửa, kiến trúc');
-  assert.ok(estate.some(r=>r.why.includes('Sang trọng')),JSON.stringify(estate.map(r=>r.why)));
+  assert.equal(estate[0].why[0],'Homes & architecture');
+  assert.ok(estate.some(r=>r.why.includes('Luxurious')),JSON.stringify(estate.map(r=>r.why)));
   assert.ok(estate.every(r=>![POP,BLOOM].includes(r.key)),JSON.stringify(estate.map(r=>[r.key,r.match])));
   const toys=await suggest('đồ chơi 3D nảy theo nhạc');
   assert.equal(toys[0].key,POP);
@@ -48,7 +48,7 @@ test('PH-UI-001 a brief with no match says so and still gives starting points',a
   assert.equal(rows.length,3);
   for(const row of rows) {
     assert.equal(row.match,null);
-    assert.match(row.reason,/Chưa có thẻ nào khớp/);
+    assert.match(row.reason,/No card fits this description yet/);
   }
   assert.ok((await suggest('đồ chơi')).every(r=>!('reason' in r)));
 });
@@ -76,15 +76,19 @@ test('PH-UI-001 the feedback prompt names only what a clone has, and leaves appr
   assert.doesNotMatch(text,/media-forge|publish:|Buffer|cli\.mjs/);
   // Only posts of a video's plan can carry a note. The channel store does not hold them.
   assert.doesNotMatch(text,/ph\.mjs channels/);
-  assert.match(text,/sửa `schedule` của mục `routeId: yt-1` trong `projects\/demo\/bloom\/publish\/publish-plan\.json`/);
-  assert.match(text,/Bài đã duyệt hoặc đã gửi thì dừng và hỏi chủ/);
-  assert.match(text,/không sửa `approval`/);
-  assert.doesNotMatch(text,/luật đăng bài|sửa trạng thái/);
+  assert.match(text,/edit `schedule` in the `routeId: yt-1` entry in `projects\/demo\/bloom\/publish\/publish-plan\.json`/);
+  assert.match(text,/already approved or sent, stop and ask the owner/);
+  assert.match(text,/without editing `approval`/);
+  assert.doesNotMatch(text,/posting rules|change the status/);
   assert.match(text,/node ph\.mjs verify --production projects\/demo\/bloom/);
   assert.match(text,/node ph\.mjs feedback --done/);
 });
-test('PH-UI-001 a connected studio keeps the feedback prompt of 848d854, byte for byte',()=>{
-  const text=feedbackPrompt(notes,{now,studio:true});
+test('PH-UI-001 in Vietnamese, a connected studio keeps the feedback prompt of 848d854, byte for byte',()=>{
+  // The language is read once at import, so Vietnamese needs a process of its own.
+  const text=execFileSync(process.execPath,['--input-type=module','-e',`
+    Object.defineProperty(globalThis,'localStorage',{value:{getItem:()=>'vi'}});
+    const {feedbackPrompt}=await import('./tooling/production-house/projector/feedback-basket.mjs');
+    process.stdout.write(feedbackPrompt(${JSON.stringify(notes)},{now:new Date(${now.getTime()}),studio:true}));`],{cwd:APP,encoding:'utf8'});
   assert.equal(createHash('sha256').update(text).digest('hex'),'001dd6107cf31eb63ac656c1db6261141852be71c15f5c3c345c7069ad12d34b');
 });
 /** Run a script as a user with their own home, on local data or on a connected studio. */
@@ -135,7 +139,7 @@ test('PH-DATA-001 a new draft is a short film, blocked by its missing render and
 test('PH-DATA-001 a studio whose contract has no short film keeps its own default for new drafts',()=>{
   const contract=json(path.join(APP,'shared/video/audit-contract.json'));delete contract.recipes['short-film'];
   const old=studioHome('old',{'shared/video/audit-contract.json':JSON.stringify(contract)});
-  assert.equal(JSON.parse(asUser(old.home,toolsOf(old.studio))).recipe,'Giải thích lý thuyết');
+  assert.equal(JSON.parse(asUser(old.home,toolsOf(old.studio))).recipe,'Theory explainer');
   assert.equal(json(path.join(old.studio,'projects/local/tools/video.json')).productionRecipe,undefined);
 });
 test('PH-UI-001 the prompt filter counts the same before and after the prompts are read',()=>{
@@ -173,8 +177,8 @@ test('PH-DATA-001 every route refuses a foreign Host, and the page opened on loc
 });
 test('PH-UI-001 screens and CLI messages name a command or file only if it exists, or only in a connected studio',()=>{
   const dir=path.join(APP,'tooling/production-house');
-  // feedback-basket.mjs holds both prompts. The tests above read what it prints.
-  const files=[...fs.readdirSync(path.join(dir,'projector')).filter(f=>f.endsWith('.mjs')&&f!=='feedback-basket.mjs').map(f=>'projector/'+f),'server/server.mjs','cli.mjs'];
+  // feedback-basket.mjs holds both prompts. The tests above read what it prints. The vi tables only repeat sentences checked here.
+  const files=[...fs.readdirSync(path.join(dir,'projector')).filter(f=>f.endsWith('.mjs')&&f!=='feedback-basket.mjs'&&!/^vi(-|\.)/.test(f)).map(f=>'projector/'+f),'server/server.mjs','cli.mjs'];
   const scripts=json(path.join(APP,'package.json')).scripts;
   const missing=[];
   for(const file of files) fs.readFileSync(path.join(dir,file),'utf8').split('\n').forEach((line,i)=>{
@@ -183,7 +187,7 @@ test('PH-UI-001 screens and CLI messages name a command or file only if it exist
       ...[...line.matchAll(/(?<![\w/.-])((?:tooling|tools|docs)\/[\w./-]+\.(?:mjs|md))/g)].filter(m=>!fs.existsSync(path.join(APP,m[1]))),
       ...line.matchAll(/publish:[a-z]|(?<![/\w-])production-house (?:audit|migrate|serve|list|verify|context|propose|runs?|cancel|feedback)\b/g)];
     // Allowed only in the branch that a connected studio takes: `studio ? '…here…' : …` or `trusted(root) && …`.
-    for(const m of absent) if(!/(?<![!\w])(?:\w*studio|trusted\(\w+\)) (?:\? (['"`])(?:(?!\1).)*|&&.*)$/i.test(line.slice(0,m.index))) missing.push(file+':'+(i+1)+' '+m[0]);
+    for(const m of absent) if(!/(?<![!\w])(?:\w*studio|trusted\(\w+\)) (?:\? (?:t\()?(['"`])(?:(?!\1).)*|&&.*)$/i.test(line.slice(0,m.index))) missing.push(file+':'+(i+1)+' '+m[0]);
   });
   assert.deepEqual(missing,[]);
 });
@@ -200,9 +204,9 @@ test('PH-UI-001 the basket copies the prompt of the mode it runs in',async()=>{
     let copied='';
     const basket=createFeedbackBasket({document,studio,now:()=>now,clipboard:{writeText:async text=>{copied=text;}},
       storage:{getItem:key=>key===FEEDBACK_KEY?JSON.stringify([entry]):null,setItem(){}}});
-    await basket.bar.children.find(b=>b.textContent==='Sao chép cho AI').click();
-    assert.equal(/repo media-forge/.test(copied),studio);
-    assert.equal(/Production House trên máy này/.test(copied),!studio);
+    await basket.bar.children.find(b=>b.textContent==='Copy for AI').click();
+    assert.equal(/media-forge repo/.test(copied),studio);
+    assert.equal(/Production House on this computer/.test(copied),!studio);
   }
   // The page passes the mode to its two consumers.
   const app=fs.readFileSync(path.join(APP,'tooling/production-house/projector/workspace-app.mjs'),'utf8');
@@ -220,12 +224,12 @@ test('PH-UI-001 the CLI and the page follow the mode of the folder they read',()
     console.log(await (await fetch('http://127.0.0.1:'+port+'/production-house')).text());
     await server.close();`;
   const linked=studioHome('mode',{[queue]:JSON.stringify(note)+'\n'});
-  assert.match(asUser(linked.home,'','feedback'),/repo media-forge/);
+  assert.match(asUser(linked.home,'','feedback'),/media-forge repo/);
   assert.match(asUser(linked.home,page(linked.studio)),/<html[^>]* data-studio="connected"/);
   const home=path.join(tmp,'mode local');fs.mkdirSync(home);
   const {root}=JSON.parse(asUser(home,'','init','--empty'));
   fs.mkdirSync(path.dirname(path.join(root,queue)),{recursive:true});
   fs.writeFileSync(path.join(root,queue),JSON.stringify(note)+'\n');
-  assert.match(asUser(home,'','feedback'),/Production House trên máy này/);
+  assert.match(asUser(home,'','feedback'),/Production House on this computer/);
   assert.match(asUser(home,page(root)),/<html[^>]* data-studio="local"/);
 });

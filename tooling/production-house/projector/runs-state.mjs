@@ -2,15 +2,17 @@
 // "Đang chạy" is shown only for a run the server reports as running, which it does only while the
 // runner process is alive (AUDIT 2026-09-06: never show AI work that is not happening).
 
+import { dataText, locale, t } from './i18n.mjs';
+
 export const runStatusLabels = {
-  running: 'Đang chạy', succeeded: 'Xong', failed: 'Lỗi', cancelled: 'Đã dừng',
-  abandoned: 'Bị bỏ dở (tiến trình đã mất)', unreadable: 'Không đọc được trạng thái',
+  running: t('Running'), succeeded: t('Done'), failed: t('Failed'), cancelled: t('Stopped'),
+  abandoned: t('Abandoned (the process is gone)'), unreadable: t('Status cannot be read'),
 };
 export const stepStateLabels = {
-  current: 'Còn hiệu lực', stale: 'Biên nhận đã cũ (nguồn đổi)', never: 'Chưa chạy', failed: 'Lần gần nhất lỗi',
-  cancelled: 'Lần gần nhất đã dừng', unbound: 'Chưa khai báo tham số', ran: 'Đã chạy (bước này luôn chạy lại)',
+  current: t('Up to date'), stale: t('Out of date (the source changed)'), never: t('Not run yet'), failed: t('Last run failed'),
+  cancelled: t('Last run was stopped'), unbound: t('Settings not declared'), ran: t('Has run (this step always runs again)'),
 };
-export const modeLabels = { 'report-only': 'Chỉ kiểm tra', 'local-write': 'Ghi trong máy', 'external-spend': 'Tốn tiền' };
+export const modeLabels = { 'report-only': t('Check only'), 'local-write': t('Writes on this computer'), 'external-spend': t('Costs money') };
 
 // The last meaningful log line, as progress text for a live run.
 export function progressFromLog(tail) {
@@ -49,5 +51,5 @@ export function suggestedCeiling(estimate) {
 export function stageRunLine(entry) {
   if (!entry) return null;
   const when = entry.endedAt ?? entry.startedAt;
-  return `Lần chạy gần nhất: ${entry.title} · ${runStatusLabels[entry.status] ?? entry.status}${when ? ` · ${new Date(when).toLocaleString('vi-VN')}` : ''}${entry.receiptStale ? ' · biên nhận đã cũ' : ''}`;
+  return [t('Last run: {0}', dataText(entry.title)), runStatusLabels[entry.status] ?? entry.status, when ? new Date(when).toLocaleString(locale) : '', entry.receiptStale ? t('record out of date') : ''].filter(Boolean).join(' · ');
 }

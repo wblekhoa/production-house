@@ -5,6 +5,7 @@
 import { platformNames } from './schedule-calendar.mjs';
 import { STAGE_ORDER } from './status.mjs';
 import { metricRow } from './ui-states.mjs';
+import { bothWays, dataText, plural, t } from './i18n.mjs';
 
 const ACCOUNT_NAMES = {};
 export const channelKey = c => `${c.platform}|${c.account}`;
@@ -16,14 +17,14 @@ export function catalogAxes(view) {
   const seen = (fn) => [...new Set(vids.flatMap(fn))];
   const channels = new Map(vids.flatMap(v => v.channels.map(c => [channelKey(c), channelLabel(c)])));
   return [
-    ['todo', 'Việc cần tôi làm', Object.entries(view.todoKinds).filter(([k]) => view.todos[k]), v => v.todos],
-    ['series', 'Series', view.series.map(s => [s.id, s.title]), v => [v.series]],
-    ['format', 'Dạng video', Object.entries(view.formats).filter(([k]) => seen(v => [v.format]).includes(k)), v => [v.format]],
-    ['channel', 'Kênh đăng', [...channels].sort((a, b) => a[1].localeCompare(b[1], 'vi')).concat(vids.some(v => !v.channels.length) ? [['none', 'Chưa có kênh']] : []),
+    ['todo', t('Your to-dos'), Object.entries(view.todoKinds).filter(([k]) => view.todos[k]).map(([k, label]) => [k, dataText(label)]), v => v.todos],
+    ['series', 'Series', view.series.map(s => [s.id, s.id === 'le' ? dataText(s.title) : s.title]), v => [v.series]],
+    ['format', t('Video type'), Object.entries(view.formats).filter(([k]) => seen(v => [v.format]).includes(k)).map(([k, label]) => [k, dataText(label)]), v => [v.format]],
+    ['channel', t('Channel||axis'), [...channels].sort((a, b) => a[1].localeCompare(b[1], 'vi')).concat(vids.some(v => !v.channels.length) ? [['none', t('No channel yet')]] : []),
       v => (v.channels.length ? v.channels.map(channelKey) : ['none'])],
-    ['stage', 'Công đoạn', STAGE_ORDER.filter(s => seen(v => [v.stage]).includes(s)).map(s => [s, view.stages[s].label]), v => [v.stage]],
-    ['project', 'Dự án', seen(v => [v.project ?? '']).filter(Boolean).sort().map(p => [p, p]), v => [v.project]],
-    ['campaign', 'Campaign', view.campaigns.map(c => [c.id, c.status === 'proposed' ? `${c.title} (chờ duyệt)` : c.title]),
+    ['stage', t('Stage||axis'), STAGE_ORDER.filter(s => seen(v => [v.stage]).includes(s)).map(s => [s, dataText(view.stages[s].label)]), v => [v.stage]],
+    ['project', t('Project'), seen(v => [v.project ?? '']).filter(Boolean).sort().map(p => [p, p]), v => [v.project]],
+    ['campaign', 'Campaign', view.campaigns.map(c => [c.id, c.status === 'proposed' ? t('{0} (needs approval)', c.title) : c.title]),
       v => view.campaigns.filter(c => c.videos.includes(v.key)).map(c => c.id)],
   ];
 }
@@ -33,7 +34,7 @@ const fold = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').repla
 export function filterCatalog(view, selected, query = '') {
   const axes = catalogAxes(view);
   const q = fold(query).trim();
-  const seriesTitle = new Map(view.series.map(s => [s.id, s.title]));
+  const seriesTitle = new Map(view.series.map(s => [s.id, bothWays(s.title).join(' ')]));
   return view.videos.filter(v => axes.every(([id, , , of]) => !selected[id]?.size || of(v).some(x => selected[id].has(x)))
     && (!q || fold(`${v.title} ${v.ownerPath} ${seriesTitle.get(v.series) ?? ''}`).includes(q)));
 }
@@ -49,8 +50,8 @@ export function groupBySeries(view, videos) {
 /** Series progress words: "3/12 tập đã làm · 2 đã đăng" with a plan, else "3 tập đã làm · 2 đã đăng" (owner: no x/y without a plan).
  *  Counts are episodes, so the five shorts cut from episode 1 count once. */
 export function progressText(s) {
-  const made = s.planned ? `${s.made}/${s.planned} tập đã làm` : `${s.made} tập đã làm`;
-  return s.posted ? `${made} · ${s.posted} đã đăng` : made;
+  const made = s.planned ? t('{0} of {1} episodes made', s.made, s.planned) : plural(s.made, '{0} episode made', '{0} episodes made');
+  return s.posted ? `${made} · ${t('{0} posted', s.posted)}` : made;
 }
 
 /** One card: cover (frame 0) · title · stage · one icon per owner to-do on the stage's row (owner 2026-11-11: icons, not
@@ -61,20 +62,20 @@ export function catalogCard(document, view, v, { coverUrl, onOpen, showEpisode =
   const card = el('a', undefined, 'catalog-tile'); card.href = `#${new URLSearchParams({ production: v.key })}`;
   const marks = v.marks ?? [];
   // The link's name carries what waits and what to do: a tooltip alone never reaches a keyboard or a screen reader.
-  const say = m => `${m.text}. ${m.detail}`;
-  card.setAttribute('aria-label', [`Mở ${v.title}`, ...marks.map(say)].join(' · '));
+  const say = m => `${dataText(m.text)}. ${dataText(m.detail)}`;
+  card.setAttribute('aria-label', [t('Open {0}', v.title), ...marks.map(say)].join(' · '));
   if (onOpen) card.addEventListener('click', e => { e.preventDefault(); onOpen(v); });
   const media = el('div', undefined, 'catalog-tile-cover');
   if (v.hasCover) {
     const img = el('img'); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.src = coverUrl(v.key);
-    img.addEventListener('error', () => { img.remove(); media.append(el('span', view.formats[v.format], 'catalog-tile-none')); });
+    img.addEventListener('error', () => { img.remove(); media.append(el('span', dataText(view.formats[v.format]), 'catalog-tile-none')); });
     media.append(img);
-  } else media.append(el('span', view.formats[v.format], 'catalog-tile-none'));
-  if (showEpisode && v.episode !== null && v.series !== 'le' && v.series !== 'demo-ui') media.append(el('span', `Tập ${v.episode}`, 'catalog-tile-ep'));
+  } else media.append(el('span', dataText(view.formats[v.format]), 'catalog-tile-none'));
+  if (showEpisode && v.episode !== null && v.series !== 'le' && v.series !== 'demo-ui') media.append(el('span', t('Episode {0}', v.episode), 'catalog-tile-ep'));
   const body = el('div', undefined, 'catalog-tile-body');
   body.append(el('strong', v.title, 'catalog-tile-title'));
   const meta = el('div', undefined, 'catalog-tile-meta');
-  const stage = el('span', view.stages[v.stage].label, 'ph-status'); stage.dataset.tone = view.stages[v.stage].tone;
+  const stage = el('span', dataText(view.stages[v.stage].label), 'ph-status'); stage.dataset.tone = view.stages[v.stage].tone;
   meta.append(stage);
   const drawn = marks.length > 0 && marks.every(m => icons.has(m.icon));
   if (drawn) {
@@ -92,15 +93,15 @@ export function catalogCard(document, view, v, { coverUrl, onOpen, showEpisode =
   if (v.views !== null) { const views = metricRow(document, { views: v.views }, { icons }); views.className += ' catalog-tile-views'; meta.append(views); }
   body.append(meta);
   if (v.line && !drawn) {
-    const line = el('small', v.line.more ? `${v.line.text} · +${v.line.more} việc` : v.line.text, 'catalog-tile-next'); line.dataset.tone = v.line.tone;
-    if (v.line.more) line.title = v.line.all.join(' · ');
+    const line = el('small', v.line.more ? `${dataText(v.line.text)} · ${t('+{0} more', v.line.more)}` : dataText(v.line.text), 'catalog-tile-next'); line.dataset.tone = v.line.tone;
+    if (v.line.more) line.title = v.line.all.map(dataText).join(' · ');
     body.append(line);
   }
   card.append(media, body);
   if (!onNote) return card;
   // Feedback basket (MF-PUB-045): the card is a link, so the note button is its sibling inside a wrapper, never a child.
   const wrap = el('div', undefined, 'catalog-tile-wrap'); wrap.dataset.feedbackKey = `video:${v.key}`; wrap.dataset.noted = String(Boolean(noted(v)));
-  const note = el('button', undefined, 'catalog-tile-note'); note.type = 'button'; note.setAttribute('aria-label', `Góp ý cho AI: ${v.title}`); note.title = 'Góp ý cho AI';
+  const note = el('button', undefined, 'catalog-tile-note'); note.type = 'button'; note.setAttribute('aria-label', t('Note for AI: {0}', v.title)); note.title = t('Note for AI');
   const icon = el('span', undefined, 'ph-icon'); icon.dataset.icon = 'note'; icon.setAttribute('aria-hidden', 'true'); note.append(icon);
   note.addEventListener('click', () => onNote(v));
   wrap.append(card, note);
@@ -114,14 +115,14 @@ export function renderCatalogGrid(document, root, view, videos, opts) {
   const out = [];
   for (const { series: s, videos: list } of groups) {
     const demos=list.every(v=>/^projects\/demo\/(pop|bloom)$/.test(v.ownerPath));
-    const heading=demos?'Phim mẫu':s.id==='le'?'Video lẻ':s.title;
+    const heading=demos?t('Sample films'):s.id==='le'?t('Single videos'):s.title;
     const section = el('section', undefined, 'catalog-group'); section.setAttribute('aria-label', heading);
     if(demos) section.dataset.demos='true';
     const head = el('header', undefined, 'catalog-group-head');
     const title = el('h2', heading); title.append(el('span', String(list.length), 'ph-badge'));
     head.append(title);
     if (demos) {
-      const link=el('a','Khám phá phong cách','button primary');
+      const link=el('a',t('Explore styles'),'button primary');
       link.href='#library=knowledge&scope=styles';
       head.append(link);
     }
@@ -158,9 +159,9 @@ export function groupByWeek(videos) {
 }
 const dm = iso => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 export function weekLabel(week, thisWeek) {
-  if (!week) return 'Chưa có ngày đăng';
+  if (!week) return t('No post date yet');
   const end = new Date(Date.parse(`${week}T00:00:00Z`) + 6 * 864e5).toISOString().slice(0, 10);
-  return `${week === thisWeek ? 'Tuần này · ' : ''}${dm(week)} - ${dm(end)}`;
+  return week === thisWeek ? t('This week · {0} - {1}', dm(week), dm(end)) : `${dm(week)} - ${dm(end)}`;
 }
 
 /** "Dòng thời gian": one row of cover cards per week. */
@@ -188,19 +189,19 @@ export function cadenceChip(c, topicName = k => k) {
   if (c.perTopic && c.perTopicPerWeek !== null) {
     const topics = Object.entries(c.topics);
     const low = topics.length ? Math.min(...topics.map(([, n]) => n)) : 0;
-    return { text: `${c.label} ${low}/${c.perTopicPerWeek} mỗi chủ đề`, now: `${low}/${c.perTopicPerWeek}`, done: topics.length > 0 && low >= c.perTopicPerWeek,
-      title: topics.length ? topics.map(([k, n]) => `${topicName(k)}: ${n}/${c.perTopicPerWeek}`).join(' · ') : 'Chưa có video nào tuần này' };
+    return { text: t('{0} {1}/{2} per topic', c.label, low, c.perTopicPerWeek), now: `${low}/${c.perTopicPerWeek}`, done: topics.length > 0 && low >= c.perTopicPerWeek,
+      title: topics.length ? topics.map(([k, n]) => `${topicName(k)}: ${n}/${c.perTopicPerWeek}`).join(' · ') : t('No videos this week') };
   }
-  if (c.perWeek !== null) return { text: `${c.label} ${c.count}/${c.perWeek}`, now: `${c.count}/${c.perWeek}`, done: c.count >= c.perWeek, title: `${c.posted} đã đăng, ${c.count - c.posted} đã lên lịch` };
-  return { text: `${c.label} ${c.count}`, now: String(c.count), done: false, title: 'Chỉ đếm, chưa đặt chỉ tiêu' };
+  if (c.perWeek !== null) return { text: `${c.label} ${c.count}/${c.perWeek}`, now: `${c.count}/${c.perWeek}`, done: c.count >= c.perWeek, title: t('{0} posted, {1} scheduled', c.posted, c.count - c.posted) };
+  return { text: `${c.label} ${c.count}`, now: String(c.count), done: false, title: t('Count only, no target set') };
 }
 /** The header tag: how many of the channels that have a target met it this week. Green once all did. */
 export function weekTag(view) {
   const targets = view.cadence.filter(hasTarget);
-  if (!targets.length) return { text: 'Tuần này: chưa đặt chỉ tiêu', tone: 'idle', title: 'Bấm để xem từng kênh và đặt chỉ tiêu tuần' };
+  if (!targets.length) return { text: t('This week: no targets set'), tone: 'idle', title: t('Click to see each channel and set weekly targets') };
   const met = targets.filter(c => cadenceChip(c).done).length;
-  return { text: `Tuần này ${met}/${targets.length} kênh đạt`, tone: met === targets.length ? 'done' : 'active',
-    title: `${met}/${targets.length} kênh đã đủ chỉ tiêu tuần này. Bấm để xem từng kênh.` };
+  return { text: t('This week: {0} of {1} channels on target', met, targets.length), tone: met === targets.length ? 'done' : 'active',
+    title: t('{0} of {1} channels met this week’s target. Click to see each channel.', met, targets.length) };
 }
 export function renderWeekTag(document, root, view, { onOpen }) {
   const tag = weekTag(view);
@@ -224,14 +225,14 @@ export function targetDialog(document, view, { save }) {
   const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
   const dialog = el('dialog', undefined, 'ds-dialog catalog-target-dialog'); dialog.setAttribute('aria-labelledby', 'catalog-target-title');
   dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
-  const title = el('h2', 'Nhịp đăng tuần này'); title.id = 'catalog-target-title';
-  const close = el('button', 'Đóng', 'button'); close.type = 'button'; close.addEventListener('click', () => dialog.close());
+  const title = el('h2', t('Posting this week')); title.id = 'catalog-target-title';
+  const close = el('button', t('Close'), 'button'); close.type = 'button'; close.addEventListener('click', () => dialog.close());
   const head = el('div', undefined, 'dialog-head'); head.append(title, close);
-  const range = view.week ? `Tuần ${weekLabel(view.week, null)}. ` : '';
-  const lead = el('p', `${range}Số video đã đăng và đã lên lịch trên từng kênh. Ô chỉ tiêu để trống là chỉ đếm; giới hạn cứng vẫn theo luật đăng bài.`, 'catalog-target-lead');
+  const range = view.week ? `${t('Week of {0}.', weekLabel(view.week, null))} ` : '';
+  const lead = el('p', `${range}${t('Videos posted and scheduled on each channel. Leave a target empty to only count. The posting rules still set the hard limits.')}`, 'catalog-target-lead');
   const list = el('div', undefined, 'catalog-target-list');
   const cols = el('div', undefined, 'catalog-target-row catalog-target-cols'); cols.setAttribute('aria-hidden', 'true');
-  cols.append(el('span', 'Kênh'), el('span', 'Tuần này'), el('span', 'Chỉ tiêu'));
+  cols.append(el('span', t('Channel')), el('span', t('This week')), el('span', t('Target')));
   list.append(cols);
   const topicName = new Map((view.series ?? []).map(s => [`series:${s.id}`, s.title]));
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -239,29 +240,29 @@ export function targetDialog(document, view, { save }) {
     const row = el('label', undefined, 'catalog-target-row');
     const detail = el('small', '', 'catalog-target-detail'), now = el('span', '', 'catalog-target-now');
     const paint = channel => {
-      const chip = cadenceChip(channel, k => topicName.get(k) ?? 'Khác');
+      const chip = cadenceChip(channel, k => topicName.get(k) ?? t('Other'));
       detail.textContent = chip.title; now.textContent = chip.now; now.dataset.done = String(chip.done);
     };
     paint(c);
     const name = el('span', undefined, 'catalog-target-name'); name.append(el('span', c.label), detail);
     const input = el('input'); input.type = 'number'; input.min = '0'; input.max = '100'; input.step = '1'; input.inputMode = 'numeric';
-    input.placeholder = 'chỉ đếm'; input.setAttribute('aria-label', `Chỉ tiêu tuần của ${c.label}, ${c.perTopic ? 'mỗi chủ đề' : 'video'}`);
+    input.placeholder = t('count only'); input.setAttribute('aria-label', c.perTopic ? t('Weekly target for {0}, per topic', c.label) : t('Weekly target for {0}, in videos', c.label));
     const value = c.perTopic ? c.perTopicPerWeek : c.perWeek;
     input.value = value === null ? '' : String(value);
     const say = el('small', '', 'catalog-target-say'); say.setAttribute('aria-live', 'polite');
     input.addEventListener('change', async () => {
       const raw = input.value.trim(), n = raw === '' ? null : Number(raw);
-      if (n !== null && !(Number.isInteger(n) && n >= 0 && n <= 100)) { say.textContent = 'Số nguyên 0-100'; return; }
-      input.disabled = true; say.textContent = 'Đang lưu…';
+      if (n !== null && !(Number.isInteger(n) && n >= 0 && n <= 100)) { say.textContent = t('Whole number, 0-100'); return; }
+      input.disabled = true; say.textContent = t('Saving…');
       try {
         const fresh = (await save(c.match, n))?.cadence?.find(x => same(x.match, c.match));
         if (fresh) paint(fresh);
-        say.textContent = 'Đã lưu';
+        say.textContent = t('Saved');
       }
-      catch (e) { say.textContent = e?.message || 'Chưa lưu được'; }
+      catch (e) { say.textContent = e?.message || t('Could not save'); }
       finally { input.disabled = false; }
     });
-    const field = el('span', undefined, 'catalog-target-field'); field.append(input, el('span', c.perTopic ? 'mỗi chủ đề' : 'video', 'catalog-target-unit'));
+    const field = el('span', undefined, 'catalog-target-field'); field.append(input, el('span', c.perTopic ? t('per topic') : t('videos||unit'), 'catalog-target-unit'));
     row.append(name, now, field, say);
     list.append(row);
   }
@@ -272,7 +273,7 @@ export function targetDialog(document, view, { save }) {
 // ---- Ticked campaign progress (MF-CAT-016): one line per ticked campaign, above the list. Counts are video × channel.
 const ddmm = d => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}` : '?');
 export function campaignLine(c) {
-  return `${c.title} · ${c.posted} đã đăng · ${c.scheduled} đã hẹn · ${c.missing} còn thiếu · ${ddmm(c.start)} - ${ddmm(c.end)}${c.status === 'proposed' ? ' · chờ duyệt' : ''}`;
+  return [c.title, t('{0} posted', c.posted), t('{0} scheduled', c.scheduled), t('{0} missing', c.missing), `${ddmm(c.start)} - ${ddmm(c.end)}`, c.status === 'proposed' ? t('needs approval') : ''].filter(Boolean).join(' · ');
 }
 export function renderCampaignLines(document, root, view, ticked) {
   const lines = view.campaigns.filter(c => ticked.has(c.id)).map(c => {

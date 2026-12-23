@@ -4,35 +4,36 @@
 // Where notes live (MF-PUB-051): once the server's queue answers, every note is saved in its file and the bar shows what
 // the AI did with each one; this browser (localStorage) then keeps only a note that could not be saved, and sends it on
 // the next visit. With no queue (an older server, a static copy) the basket stays in this browser, as in phase 1.
-import { FEEDBACK_KEY, NOTE_KINDS, NOTE_LIMIT, NOTE_STATES, NOTE_STATE_ORDER, noteState, waitsForAi, queueSummary, watchedFacts, feedbackEntry, feedbackPrompt, readFeedback, putEntry } from './feedback-basket.mjs';
+import { FEEDBACK_KEY, NOTE_KINDS, NOTE_LIMIT, NOTE_STATES, NOTE_STATE_ORDER, noteState, waitsForAi, queueSummary, watchedFacts, feedbackEntry, feedbackPrompt, readFeedback, putEntry, changeLabel, titleOf } from './feedback-basket.mjs';
+import { t, plural, dataText } from './i18n.mjs';
 
 /** What to type for each kind: an example, never an instruction the owner has to follow. */
 export const NOTE_HINTS = {
-  move: 'Ví dụ: dời sang thứ Năm tuần sau, 10:00',
-  time: 'Ví dụ: đổi sang 20:30',
-  approve: 'Không cần viết gì. Thêm lời dặn nếu muốn.',
-  status: 'Ví dụ: bài này đăng rồi, link là…',
-  fix: 'Cần sửa gì? Ví dụ: chữ ở giây 12 bị che',
-  other: 'Viết góp ý cho AI',
+  move: t('For example: move to next Thursday, 10:00'),
+  time: t('For example: change to 20:30'),
+  approve: t('No text needed. Add instructions if you like.'),
+  status: t('For example: this post is already live, the link is…'),
+  fix: t('What needs fixing? For example: the text at 12 seconds is covered'),
+  other: t('Write a note for AI'),
 };
 const kindLabel = (type, id) => (NOTE_KINDS[type] ?? []).find(k => k.id === id)?.label ?? id;
 /** One line under a title in the basket list: where a post goes and when, or where a video lives. */
 export function subjectLine(s) {
-  if (s.type === 'post') return [s.channel, s.whenVn ? `${s.whenVn.slice(8, 10)}/${s.whenVn.slice(5, 7)} ${s.whenVn.slice(11)}` : 'chưa có giờ'].filter(Boolean).join(' · ');
-  return [s.stage, s.ownerPath].filter(Boolean).join(' · ');
+  if (s.type === 'post') return [s.channel, s.whenVn ? `${s.whenVn.slice(8, 10)}/${s.whenVn.slice(5, 7)} ${s.whenVn.slice(11)}` : t('no time set')].filter(Boolean).join(' · ');
+  return [dataText(s.stage), s.ownerPath].filter(Boolean).join(' · ');
 }
 
 /** What moved since the owner wrote a note, in the owner's words. */
 export function changedLine(e) {
   const changes = e.changed ?? [];
   if (!changes.length) return '';
-  if (changes.some(c => c.field === 'missing')) return `Không còn tìm thấy ${e.type === 'post' ? 'bài đăng' : 'video'} này.`;
-  return `Đã đổi từ lúc bạn ghi: ${changes.map(c => c.label.toLowerCase()).join(', ')}.`;
+  if (changes.some(c => c.field === 'missing')) return e.type === 'post' ? t('This post can no longer be found.') : t('This video can no longer be found.');
+  return t('Changed since you wrote this: {0}.', changes.map(c => changeLabel(e.type, c).toLowerCase()).join(', '));
 }
 /** The ids the server needs to find a subject again; nothing else about it is sent. */
 const idsOf = s => (s.type === 'post' ? { type: 'post', productionKey: s.postKey, routeId: s.routeId } : { type: 'video', productionKey: s.productionKey });
 /** The server's own sentence when it refused with a reason (a full basket, a post that is gone); '' for anything else. */
-const reasonOf = error => (error?.said && typeof error.message === 'string' ? error.message : '');
+const reasonOf = error => (error?.said && typeof error.message === 'string' ? dataText(error.message) : '');
 /** `step` may be done now (this browser) or later (the server): run `then` either way, without a tick when it is done now. */
 const after = (step, then) => (step instanceof Promise ? step.then(then) : then(step));
 
@@ -54,7 +55,7 @@ export function createFeedbackBasket({ document, storage = null, clipboard = glo
   const controls = new Set();
 
   // --- The bar: hidden while the basket is empty, one line otherwise.
-  const bar = el('div', undefined, 'knowledge-basket feedback-bar'); bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Giỏ góp ý cho AI'); bar.hidden = true;
+  const bar = el('div', undefined, 'knowledge-basket feedback-bar'); bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', t('Notes for AI')); bar.hidden = true;
   const count = el('span', '', 'knowledge-basket-count'), say = el('span', '', 'knowledge-basket-say'); say.setAttribute('aria-live', 'polite');
   let sayTimer = null;
   const tell = (text, ms = 2400) => { say.textContent = text; listSay.textContent = text; clearTimeout(sayTimer); if (ms) sayTimer = setTimeout(() => { say.textContent = ''; listSay.textContent = ''; }, ms); };
@@ -62,14 +63,14 @@ export function createFeedbackBasket({ document, storage = null, clipboard = glo
   // --- The list dialog: every note, removable, with the same copy action.
   const list = el('dialog', undefined, 'ds-dialog feedback-dialog'); list.setAttribute('aria-labelledby', 'feedback-list-title');
   list.addEventListener('click', e => { if (e.target === list) list.close(); });
-  const listTitle = el('h2', 'Giỏ góp ý cho AI'); listTitle.id = 'feedback-list-title';
-  const listHead = el('div', undefined, 'dialog-head'); listHead.append(listTitle, button('Đóng', () => list.close()));
-  const LEAD = { local: 'Sao chép rồi dán cho AI. Mỗi mục đã kèm kênh, giờ đăng, thư mục và lệnh bắt đầu.',
-    queue: 'Góp ý đã lưu trong hàng đợi của PH. Nói với AI "xử lý góp ý", hoặc sao chép rồi dán.',
-    broken: 'Hàng đợi của PH đang lỗi, góp ý mới chỉ giữ ở trình duyệt này. Sao chép rồi dán cho AI, và nhờ AI kiểm tệp hàng đợi.' };
+  const listTitle = el('h2', t('Notes for AI')); listTitle.id = 'feedback-list-title';
+  const listHead = el('div', undefined, 'dialog-head'); listHead.append(listTitle, button(t('Close'), () => list.close()));
+  const LEAD = { local: t('Copy these and paste them to your AI. Each item includes the channel, post time, folder and starting command.'),
+    queue: t('Notes are saved in the PH queue. Tell your AI "xử lý góp ý" (handle my notes), or copy and paste them.'),
+    broken: t('The PH queue has an error, so new notes stay in this browser only. Copy them to your AI and ask it to check the queue file.') };
   const listLead = el('p', LEAD.local, 'feedback-lead');
   const rows = el('div', undefined, 'feedback-rows');
-  const fallback = el('textarea', undefined, 'feedback-fallback'); fallback.readOnly = true; fallback.rows = 8; fallback.hidden = true; fallback.setAttribute('aria-label', 'Prompt cho AI');
+  const fallback = el('textarea', undefined, 'feedback-fallback'); fallback.readOnly = true; fallback.rows = 8; fallback.hidden = true; fallback.setAttribute('aria-label', t('Prompt for AI'));
   const listSay = el('span', '', 'knowledge-basket-say'); listSay.setAttribute('aria-live', 'polite');
   const listFoot = el('div', undefined, 'feedback-foot');
   list.append(listHead, listLead, rows, fallback, listFoot);
@@ -78,7 +79,7 @@ export function createFeedbackBasket({ document, storage = null, clipboard = glo
   const noteDialog = el('dialog', undefined, 'ds-dialog feedback-dialog feedback-note-dialog'); noteDialog.setAttribute('aria-labelledby', 'feedback-note-title');
   noteDialog.addEventListener('click', e => { if (e.target === noteDialog) noteDialog.close(); });
   const noteTitle = el('h2', ''); noteTitle.id = 'feedback-note-title';
-  const noteHead = el('div', undefined, 'dialog-head'); noteHead.append(noteTitle, button('Đóng', () => noteDialog.close()));
+  const noteHead = el('div', undefined, 'dialog-head'); noteHead.append(noteTitle, button(t('Close'), () => noteDialog.close()));
   const noteSlot = el('div');
   noteDialog.append(noteHead, noteSlot);
 
@@ -91,25 +92,25 @@ export function createFeedbackBasket({ document, storage = null, clipboard = glo
     // Only what still waits for the AI: a note it answered is not sent again.
     const waiting = entries.filter(waitsForAi);
     fallback.hidden = true;
-    if (!waiting.length) { tell('Không có góp ý nào chờ AI.'); return false; }
+    if (!waiting.length) { tell(t('No notes are waiting for AI.')); return false; }
     const text = feedbackPrompt(waiting, { now: now(), studio });
-    try { await clipboard.writeText(text); tell(`Đã sao chép ${waiting.length} góp ý. Dán cho AI.`); return true; }
+    try { await clipboard.writeText(text); tell(plural(waiting.length, 'Copied {0} note. Paste it to your AI.', 'Copied {0} notes. Paste them to your AI.')); return true; }
     catch {
       // Clipboard blocked: show the prompt selected, so ⌘C still copies it.
       fallback.value = text; fallback.hidden = false; show(list); fallback.focus?.(); fallback.select?.(); fallback.scrollTop = 0;
-      clearTimeout(sayTimer); say.textContent = ''; listSay.textContent = 'Trình duyệt chặn sao chép. Nội dung đã được chọn sẵn, nhấn ⌘C.';
+      clearTimeout(sayTimer); say.textContent = ''; listSay.textContent = t('Your browser blocked copying. The text is selected, press ⌘C.');
       return false;
     }
   }
 
   let clearArmed = null;
-  const clearButton = button('Xóa hết', () => {
-    if (!clearArmed) { clearButton.textContent = 'Bấm lần nữa để xóa'; clearArmed = setTimeout(() => { clearArmed = null; clearButton.textContent = 'Xóa hết'; }, 3000); return; }
-    clearTimeout(clearArmed); clearArmed = null; clearButton.textContent = 'Xóa hết';
+  const clearButton = button(t('Clear all||notes'), () => {
+    if (!clearArmed) { clearButton.textContent = t('Click again to clear'); clearArmed = setTimeout(() => { clearArmed = null; clearButton.textContent = t('Clear all||notes'); }, 3000); return; }
+    clearTimeout(clearArmed); clearArmed = null; clearButton.textContent = t('Clear all||notes');
     after(remove(entries.map(e => e.key)), ok => { if (ok && list.open) list.close(); });
   }, 'button feedback-clear');
-  bar.append(count, say, button('Xem', () => { fallback.hidden = true; show(list); refresh(); }), button('Sao chép cho AI', copyAll, 'button primary'), clearButton);
-  listFoot.append(listSay, button('Sao chép cho AI', copyAll, 'button primary'));
+  bar.append(count, say, button(t('View||notes'), () => { fallback.hidden = true; show(list); refresh(); }), button(t('Copy for AI'), copyAll, 'button primary'), clearButton);
+  listFoot.append(listSay, button(t('Copy for AI'), copyAll, 'button primary'));
 
   function renderRows() {
     // Saved notes: what waits for the owner first, then what the AI finished, then what waits for the AI.
@@ -118,14 +119,14 @@ export function createFeedbackBasket({ document, storage = null, clipboard = glo
       const row = el('div', undefined, 'feedback-row-item'), text = el('div', undefined, 'feedback-row-text');
       const state = noteState(e), handled = state === 'handled';
       row.dataset.state = state;
-      const top = el('div', undefined, 'feedback-row-top'); top.append(el('span', kindLabel(e.type, e.kind), 'feedback-row-kind'), el('strong', e.subject.title));
+      const top = el('div', undefined, 'feedback-row-top'); top.append(el('span', kindLabel(e.type, e.kind), 'feedback-row-kind'), el('strong', titleOf(e.subject)));
       if (online) { const chip = el('span', NOTE_STATES[state].label, 'ph-status'); chip.dataset.tone = NOTE_STATES[state].tone; top.append(chip); }
-      text.append(top, el('small', `${e.type === 'post' ? 'Bài đăng' : 'Video'} · ${subjectLine(e.subject)}`));
+      text.append(top, el('small', `${e.type === 'post' ? t('Post||note') : 'Video'} · ${subjectLine(e.subject)}`));
       if (e.text) text.append(el('p', e.text));
       if (e.report) text.append(el('p', `AI: ${e.report}`, 'feedback-row-report'));
       if (changedLine(e)) text.append(el('small', changedLine(e), 'feedback-row-changed'));
-      const drop = button(handled ? 'Xong' : 'Bỏ', () => after(remove([e.key]), () => { if (!entries.length && list.open) list.close(); }), 'button');
-      drop.setAttribute('aria-label', `${handled ? 'Xong, bỏ khỏi giỏ' : 'Bỏ góp ý'}: ${e.subject.title}`);
+      const drop = button(handled ? t('Done||note') : t('Remove||note'), () => after(remove([e.key]), () => { if (!entries.length && list.open) list.close(); }), 'button');
+      drop.setAttribute('aria-label', handled ? t('Done, remove note: {0}', titleOf(e.subject)) : t('Remove note: {0}', titleOf(e.subject)));
       row.append(text, drop);
       return row;
     });
@@ -139,9 +140,9 @@ export function createFeedbackBasket({ document, storage = null, clipboard = glo
   function sync({ save = true } = {}) {
     if (save) store();
     bar.hidden = entries.length === 0;
-    count.textContent = `Giỏ góp ý: ${queueSummary(entries)}${broken ? ' · hàng đợi lỗi' : ''}`;
+    count.textContent = broken ? t('Notes: {0} · queue error', queueSummary(entries)) : t('Notes: {0}', queueSummary(entries));
     listLead.textContent = broken ? LEAD.broken : online ? LEAD.queue : LEAD.local;
-    count.title = entries.map(e => `${kindLabel(e.type, e.kind)}: ${e.subject.title}`).join(' · ');
+    count.title = entries.map(e => `${kindLabel(e.type, e.kind)}: ${titleOf(e.subject)}`).join(' · ');
     renderRows();
     prune(); for (const c of controls) c.refresh();
     const keys = new Set(entries.map(e => e.key));
@@ -192,7 +193,7 @@ export function createFeedbackBasket({ document, storage = null, clipboard = glo
     const ids = server.filter(n => keys.includes(n.key)).map(n => n.id);
     if (!ids.length) { forget(); merge(); sync(); return true; }
     return queue.send({ op: 'drop', eventId: uuid(), notes: ids })
-      .then(view => { forget(); adopt(view); return true; }, error => { tell(reasonOf(error) || 'Chưa bỏ được khỏi hàng đợi. Thử lại.', 4000); return false; });
+      .then(view => { forget(); adopt(view); return true; }, error => { tell(reasonOf(error) || t('Could not remove it from the queue. Try again.'), 4000); return false; });
   }
 
   /** The control next to one subject. `onDone` runs after a note is added or removed (a dialog closes itself there). */
@@ -200,9 +201,9 @@ export function createFeedbackBasket({ document, storage = null, clipboard = glo
     const kinds = NOTE_KINDS[subject.type] ?? [];
     const node = el('section', undefined, 'feedback-note');
     const state = el('small', '', 'feedback-note-state');
-    if (heading) { const head = el('div', undefined, 'feedback-note-head'); head.append(el('h3', 'Góp ý cho AI'), state); node.append(head); }
-    const pills = el('div', undefined, 'feedback-kinds'); pills.setAttribute('role', 'group'); pills.setAttribute('aria-label', 'Loại góp ý');
-    const area = el('textarea'); area.rows = 3; area.maxLength = NOTE_LIMIT; area.setAttribute('aria-label', `Góp ý cho AI về: ${subject.title}`);
+    if (heading) { const head = el('div', undefined, 'feedback-note-head'); head.append(el('h3', t('Note for AI')), state); node.append(head); }
+    const pills = el('div', undefined, 'feedback-kinds'); pills.setAttribute('role', 'group'); pills.setAttribute('aria-label', t('Note type'));
+    const area = el('textarea'); area.rows = 3; area.maxLength = NOTE_LIMIT; area.setAttribute('aria-label', t('Note for AI about: {0}', titleOf(subject)));
     const warn = el('span', '', 'feedback-note-say'); warn.setAttribute('role', 'status');
     const reply = el('p', '', 'feedback-note-reply'); reply.hidden = true;
     let kind = find(subject.key)?.kind ?? 'other';
@@ -212,18 +213,18 @@ export function createFeedbackBasket({ document, storage = null, clipboard = glo
     });
     pills.append(...kindButtons);
     const paint = () => { for (const b of kindButtons) b.setAttribute('aria-pressed', String(b.dataset.kind === kind)); area.placeholder = NOTE_HINTS[kind] ?? ''; warn.textContent = ''; };
-    const add = button('Thêm vào giỏ', () => {
+    const add = button(t('Add note'), () => {
       const entry = feedbackEntry(subject, kind, area.value, now());
-      if (!entry) { warn.textContent = 'Viết góp ý trước khi thêm.'; area.focus?.(); return; }
+      if (!entry) { warn.textContent = t('Write a note before adding it.'); area.focus?.(); return; }
       const kept = save(subject, entry);
       if (kept instanceof Promise) add.disabled = true;
       after(kept, ok => {
         add.disabled = false;
-        if (!ok) { warn.textContent = `${refusal || 'Chưa lưu được vào hàng đợi.'} Góp ý đang giữ ở trình duyệt này.`; return; }
-        tell(online ? 'Đã lưu vào hàng đợi.' : 'Đã thêm vào giỏ.'); onDone?.();
+        if (!ok) { warn.textContent = t('{0} Your note is kept in this browser.', refusal || t('Could not save to the queue.')); return; }
+        tell(online ? t('Saved to the queue.') : t('Note added.')); onDone?.();
       });
     }, 'button primary');
-    const drop = button('Bỏ khỏi giỏ', () => after(remove([subject.key]), ok => { if (ok) onDone?.(); }), 'button');
+    const drop = button(t('Remove note'), () => after(remove([subject.key]), ok => { if (ok) onDone?.(); }), 'button');
     const actions = el('div', undefined, 'feedback-note-actions'); actions.append(add, drop, warn);
     if (!heading) actions.append(state);
     node.append(reply, pills, area, actions);
@@ -233,8 +234,8 @@ export function createFeedbackBasket({ document, storage = null, clipboard = glo
     const refresh = () => {
       const mine = find(subject.key), stamp = mine ? `${mine.kind}|${mine.at}|${mine.text}` : '';
       if (stamp !== shown) { shown = stamp; area.value = mine?.text ?? ''; kind = mine?.kind ?? 'other'; paint(); }
-      add.textContent = mine ? 'Cập nhật' : 'Thêm vào giỏ'; drop.hidden = !mine;
-      state.textContent = mine ? `${online ? NOTE_STATES[noteState(mine)].label : 'Đang trong giỏ'} · ${entries.length} góp ý` : '';
+      add.textContent = mine ? t('Update||note') : t('Add note'); drop.hidden = !mine;
+      state.textContent = mine ? plural(entries.length, '{1} · {0} note', '{1} · {0} notes', online ? NOTE_STATES[noteState(mine)].label : t('Added||note')) : '';
       // The AI's answer to this note (what it did, or what it asks), next to the note it answers.
       reply.textContent = mine?.report ? `AI: ${mine.report}` : ''; reply.hidden = !mine?.report; reply.dataset.state = mine ? noteState(mine) : '';
     };
@@ -245,8 +246,8 @@ export function createFeedbackBasket({ document, storage = null, clipboard = glo
 
   /** Open the note dialog for one subject (used by video cards). */
   function openNote(subject) {
-    noteTitle.textContent = subject.title;
-    noteSlot.replaceChildren(el('p', `${subject.type === 'post' ? 'Bài đăng' : 'Video'} · ${subjectLine(subject)}`, 'feedback-lead'), noteControl(subject, { onDone: () => noteDialog.close() }));
+    noteTitle.textContent = titleOf(subject);
+    noteSlot.replaceChildren(el('p', `${subject.type === 'post' ? t('Post||note') : 'Video'} · ${subjectLine(subject)}`, 'feedback-lead'), noteControl(subject, { onDone: () => noteDialog.close() }));
     show(noteDialog);
     noteSlot.querySelector?.('textarea')?.focus();
   }

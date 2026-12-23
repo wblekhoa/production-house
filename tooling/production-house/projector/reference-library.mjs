@@ -2,6 +2,8 @@
 // summary, use cases and the effects it contains. Read-only: it plays local copies and links to the source; it never
 // downloads, approves or turns a reference into canon. Only the grammar is studied, never the creator's content.
 import { skeleton } from './ui-states.mjs';
+import { countText, itemText, labelWords, libraryHead } from './library-groups.mjs';
+import { dataText, t } from './i18n.mjs';
 export const referenceSource = 'shared/video/references/references.json';
 export const referenceEndpoint = '/production-house/guides/references.json';
 const hosts = new Set(['www.instagram.com', 'www.tiktok.com', 'www.facebook.com', 'www.youtube.com', 'youtu.be', 'vimeo.com', 'www.bilibili.com']);
@@ -43,7 +45,7 @@ export function searchReferences(data, query = '', category = '') {
   // whole-word prefix match, so "hat" finds "hạt" but not "chat"
   return data.references.filter(r => {
     if (category && r.category !== category) return false;
-    const words = normalize([r.title, r.creator ?? '', r.summary, label(r.category), ...r.useFor, ...r.effects, ...(r.tags ?? [])].join(' ')).split(/[^a-z0-9]+/).filter(Boolean);
+    const words = normalize([r.title, r.creator ?? '', r.summary, ...labelWords(label(r.category), query), ...r.useFor, ...r.effects, ...(r.tags ?? [])].join(' ')).split(/[^a-z0-9]+/).filter(Boolean);
     return tokens.every(t => words.some(w => w.startsWith(t)));
   });
 }
@@ -51,7 +53,7 @@ export function searchReferences(data, query = '', category = '') {
 // lightbox drops the source so the download stops. Lists never load videos on their own (2026-10-07).
 const lightboxes = new WeakMap();
 export function closeVideoLightbox(document) { const d = lightboxes.get(document); if (d?.open) d.close(); }
-export function openVideoLightbox(document, { title, meta = '', src, embed = '', errorText = 'Không phát được video này.', detailLabel = '', onDetail = null }) {
+export function openVideoLightbox(document, { title, meta = '', src, embed = '', errorText = t('Could not play this video.'), detailLabel = '', onDetail = null }) {
   const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
   const button = (text, fn) => { const b = el('button', text, 'button'); b.type = 'button'; b.addEventListener('click', fn); return b; };
   let dialog = lightboxes.get(document);
@@ -68,7 +70,7 @@ export function openVideoLightbox(document, { title, meta = '', src, embed = '',
   text.append(h); if (meta) text.append(el('p', meta, 'muted'));
   const actions = el('div', undefined, 'button-row');
   if (onDetail) actions.append(button(detailLabel, () => { dialog.close(); onDetail(); }));
-  actions.append(button('Đóng', () => dialog.close()));
+  actions.append(button(t('Close'), () => dialog.close()));
   head.append(text, actions);
   const stage = el('div', undefined, 'reference-lightbox-stage');
   // an embed (the original post's player page) plays in a frame instead of a <video>
@@ -87,10 +89,10 @@ export function openVideoLightbox(document, { title, meta = '', src, embed = '',
 }
 const duration = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 export function referenceBrief(r, data) {
-  const cat = data.categories.find(c => c.id === r.category)?.label;
-  return [`Video tham khảo: ${r.title} (${r.id})`, `Nhóm: ${cat}`, `Nguồn: ${r.sourceUrl}`, `Bản lưu: shared/video/references/${r.localFile}`, `Mô tả: ${r.summary}`,
-    `Dùng khi: ${r.useFor.join('; ')}`, 'Hiệu ứng:', ...r.effects.map(e => `- ${e}`),
-    'Chỉ học ngữ pháp chuyển động; không chép nội dung, màu, logo hay chữ ký của tác giả.'].join('\n');
+  const cat = dataText(data.categories.find(c => c.id === r.category)?.label), say = values => values.map(itemText);
+  return [t('Reference video: {0} ({1})', itemText(r.title), r.id), t('Group: {0}', cat), t('Source: {0}', r.sourceUrl), t('Saved copy: {0}', 'shared/video/references/' + r.localFile), t('Description: {0}', itemText(r.summary)),
+    t('Use when: {0}', say(r.useFor).join('; ')), t('Effects:'), ...say(r.effects).map(e => `- ${e}`),
+    t('Learn only how it moves. Do not copy the author’s content, colors, logo or signature.')].join('\n');
 }
 
 export function createReferenceLibrary({ root, sidebar = null, headerControls = null, document, fetcher = fetch, clipboard = navigator.clipboard, onNavigate }) {
@@ -98,7 +100,7 @@ export function createReferenceLibrary({ root, sidebar = null, headerControls = 
   const button = (label, fn, cls = 'button') => { const b = el('button', label, cls); b.type = 'button'; b.addEventListener('click', fn); return b; };
   let generation = 0, data = null;
   const heading = text => { const h = el('h2', text); h.tabIndex = -1; return h; };
-  const label = id => data.categories.find(c => c.id === id)?.label ?? id;
+  const label = id => dataText(data.categories.find(c => c.id === id)?.label ?? id);
   function nav(params, delta) { const next = new URLSearchParams(params); for (const [k, v] of Object.entries(delta)) { if (v) next.set(k, v); else next.delete(k); } onNavigate('#' + next.toString()); }
   function dispose() {
     generation++;
@@ -108,27 +110,27 @@ export function createReferenceLibrary({ root, sidebar = null, headerControls = 
     if (headerControls) { headerControls.replaceChildren(); headerControls.hidden = true; }
   }
   function poster(r, cls) {
-    const img = el('img', undefined, cls); img.src = mediaUrl(r.id, 'sheet'); img.alt = `Contact sheet · ${r.title}`; img.loading = 'lazy';
+    const img = el('img', undefined, cls); img.src = mediaUrl(r.id, 'sheet'); img.alt = `Contact sheet · ${itemText(r.title)}`; img.loading = 'lazy';
     img.addEventListener('error', () => { img.hidden = true; }, { once: true });
     return img;
   }
   function categoryFilters(selected, onSelect) {
     const filters = el('div', undefined, sidebar ? 'rail-technique-groups' : 'technique-filters');
-    filters.setAttribute('role', 'group'); filters.setAttribute('aria-label', 'Nhóm video tham khảo');
-    for (const [key, title] of [['', 'Tất cả'], ...data.categories.filter(c => data.references.some(r => r.category === c.id)).map(c => [c.id, c.label])]) {
+    filters.setAttribute('role', 'group'); filters.setAttribute('aria-label', t('Reference video groups'));
+    for (const [key, title] of [['', t('All')], ...data.categories.filter(c => data.references.some(r => r.category === c.id)).map(c => [c.id, dataText(c.label)])]) {
       const b = button(title, () => onSelect(key), sidebar ? 'rail-nav-item' : 'button'); b.dataset.group = key;
       b.setAttribute('aria-pressed', String(key === selected));
       if (sidebar) { b.textContent = ''; b.setAttribute('aria-label', title); const label = el('span', title, 'rail-nav-label'); label.title = title; b.append(label, el('span', String(data.references.filter(r => !key || r.category === key).length), 'rail-count')); }
       filters.append(b);
     }
-    if (sidebar) { const section = el('section', undefined, 'rail-group-section'); section.append(el('p', 'Nhóm theo nhu cầu', 'rail-section-label'), filters); sidebar.replaceChildren(section); }
+    if (sidebar) { const section = el('section', undefined, 'rail-group-section'); section.append(el('p', t('Grouped by purpose'), 'rail-section-label'), filters); sidebar.replaceChildren(section); }
     return filters;
   }
   async function show(params) {
     params = new URLSearchParams(params);
     dispose(); const request = generation;
     if (sidebar) sidebar.hidden = false;
-    root.replaceChildren(skeleton(document, { label: 'Đang đọc thư viện tham khảo…' })); root.setAttribute('aria-busy', 'true');
+    root.replaceChildren(skeleton(document, { label: t('Loading references…') })); root.setAttribute('aria-busy', 'true');
     try {
       const res = await fetcher(referenceEndpoint, { cache: 'no-store' }); if (!res.ok) throw Error('Unavailable');
       const loaded = validateReferences(await res.json()); if (request !== generation) return; data = loaded;
@@ -137,86 +139,84 @@ export function createReferenceLibrary({ root, sidebar = null, headerControls = 
     } catch {
       if (request !== generation) return;
       data = null; root.setAttribute('aria-busy', 'false');
-      root.replaceChildren(el('p', 'Chưa tải được thư viện tham khảo hợp lệ. Nội dung cũ không được hiển thị.', 'empty'), button('Thử tải lại', () => show(params)));
+      root.replaceChildren(el('p', t('Could not load a valid reference library. Old content is not shown.'), 'empty'), button(t('Try again'), () => show(params)));
     }
   }
   function browse(params) {
-    // PH header strip (head-only .ph-card): library name, live result count, one hint line (owner 2026-10-15).
-    const libraryHead = (title, badge, hint) => { const strip = el('section', undefined, 'ph-card is-empty library-head'), head = el('header', undefined, 'ph-card-head'), text = el('div'), h = el('h2', title); h.append(badge); text.append(h, hint); head.append(text); strip.dataset.body = 'flat'; strip.append(head); return strip; };
-    const search = el('input'); search.type = 'search'; search.value = params.get('q') || ''; search.placeholder = 'Tìm theo nhu cầu hoặc hiệu ứng: glow, hạt, 3D, meme…'; search.setAttribute('aria-label', 'Tìm video tham khảo');
+    const search = el('input'); search.type = 'search'; search.value = params.get('q') || ''; search.placeholder = t('Search by purpose or effect: glow, particles, 3D, meme…'); search.setAttribute('aria-label', t('Search reference videos'));
     let category = data.categories.some(c => c.id === params.get('group')) ? params.get('group') : '';
     const filters = categoryFilters(category, key => { category = key; update(); });
     const count = el('p', '', 'muted'); count.setAttribute('role', 'status');
     const cards = el('div', undefined, 'reference-grid');
-    const hint = el('p', '', 'ph-card-hint'), badge = el('span', '', 'ph-badge');
+    const hint = el('p');
     function update() {
-      const results = searchReferences(data, search.value, category); count.textContent = `${results.length} / ${data.references.length} video`; badge.textContent = String(results.length);
+      const results = searchReferences(data, search.value, category); count.textContent = countText(results.length, data.references.length);
       for (const b of filters.children) b.setAttribute('aria-pressed', String(b.dataset.group === category));
-      hint.textContent = category ? data.categories.find(c => c.id === category).need : 'Video tham khảo xếp theo nhu cầu. Chỉ học ngữ pháp chuyển động, không chép nội dung, màu hay chữ ký của tác giả.';
+      hint.textContent = category ? dataText(data.categories.find(c => c.id === category).need) : t('Reference videos sorted by purpose. Learn only how they move. Do not copy the author’s content, colors or signature.');
       cards.replaceChildren();
       for (const r of results) {
         const open = () => nav(params, { ref: r.id, q: search.value, group: category });
         const card = el('article', undefined, 'reference-card');
         // The cover opens the local copy large in a lightbox, without leaving the list; the detail page stays one
         // button away for effects, look and the AI brief.
-        const cover = button('', () => openLightbox(r, open), 'reference-cover'); cover.setAttribute('aria-label', 'Xem video ' + r.title);
+        const cover = button('', () => openLightbox(r, open), 'reference-cover'); cover.setAttribute('aria-label', t('Play video: {0}', itemText(r.title)));
         cover.append(poster(r, 'reference-cover-img'), el('span', undefined, 'reference-play'));
-        const meta = `${label(r.category)} · ${r.width >= r.height ? '16:9' : '9:16'} · ${duration(r.durationSeconds)}${r.look?.theme ? ' · ' + r.look.theme : ''}`;
-        card.append(cover, el('small', meta), el('h3', r.title), el('p', r.creator ?? '', 'muted'), el('p', r.summary));
-        if (r.tags?.length) { const tags = el('p', undefined, 'reference-tags'); r.tags.slice(0, 6).forEach(t => tags.append(el('span', t))); card.append(tags); }
-        card.append(button('Chi tiết & hiệu ứng', open));
+        const meta = `${label(r.category)} · ${r.width >= r.height ? '16:9' : '9:16'} · ${duration(r.durationSeconds)}${r.look?.theme ? ' · ' + itemText(r.look.theme) : ''}`;
+        card.append(cover, el('small', meta), el('h3', itemText(r.title)), el('p', r.creator ?? '', 'muted'), el('p', itemText(r.summary)));
+        if (r.tags?.length) { const tags = el('p', undefined, 'reference-tags'); r.tags.slice(0, 6).forEach(tag => tags.append(el('span', itemText(tag)))); card.append(tags); }
+        card.append(button(t('Details & effects'), open));
         cards.append(card);
       }
-      if (!results.length) cards.append(el('p', 'Không có video khớp. Thử từ ngắn hơn hoặc bỏ bộ lọc.', 'empty'), button('Xóa tìm kiếm & bộ lọc', () => { search.value = ''; category = ''; update(); }));
+      if (!results.length) cards.append(el('p', t('No videos match. Try a shorter word or clear the filters.'), 'empty'), button(t('Clear search & filters'), () => { search.value = ''; category = ''; update(); }));
     }
     search.addEventListener('input', update);
     if (headerControls) { headerControls.hidden = false; headerControls.append(search, count); } else root.append(search, count);
     if (!sidebar) root.append(filters);
-    root.append(libraryHead('Video đã lưu', badge, hint), cards); update();
+    root.append(libraryHead(el, hint), cards); update();
   }
   function detail(params) {
     // Two-tone card for the AI handoff (owner 2026-10-15): title and hint in the head, the copy action on the right.
     const handoffCard = (title, hint, action, ...content) => { const card = el('section', undefined, 'ph-card technique-handoff'), head = el('header', undefined, 'ph-card-head'), text = el('div'), actions = el('div', undefined, 'ph-card-actions'), body = el('div', undefined, 'ph-card-body'); text.append(el('h2', title)); if (hint) text.append(el('p', hint, 'ph-card-hint')); actions.append(action); head.append(text, actions); body.append(...content); card.append(head, body); return card; };
-    { const back = button('Danh sách video tham khảo', () => nav(params, { ref: '' })); back.dataset.arrow = 'back'; root.append(back); }
+    { const back = button(t('All reference videos'), () => nav(params, { ref: '' })); back.dataset.arrow = 'back'; root.append(back); }
     const r = data.references.find(x => x.id === params.get('ref'));
     if (sidebar) categoryFilters(r?.category || '', group => nav(params, { ref: '', group }));
-    if (!r) { root.append(heading('Không tìm thấy video tham khảo này'), el('p', 'Không tự thay bằng mục khác.', 'muted')); return; }
+    if (!r) { root.append(heading(t('Reference video not found')), el('p', t('PH does not show another item in its place.'), 'muted')); return; }
     const head = el('header', undefined, 'technique-detail-head');
-    head.append(el('small', `${label(r.category)} · ${r.id} · lưu ${r.savedAt ?? ''}`), heading(r.title), el('p', `${r.creator ?? ''} · ${r.width}×${r.height} · ${r.fps} fps · ${duration(r.durationSeconds)}`, 'muted'), el('p', r.summary));
+    head.append(el('small', `${label(r.category)} · ${r.id} · ${t('saved {0}', r.savedAt ?? '')}`), heading(itemText(r.title)), el('p', `${r.creator ?? ''} · ${r.width}×${r.height} · ${r.fps} fps · ${duration(r.durationSeconds)}`, 'muted'), el('p', itemText(r.summary)));
     root.append(head);
     const stage = el('section', undefined, 'reference-stage');
     const video = el('video', undefined, r.width >= r.height ? 'reference-video wide' : 'reference-video tall');
-    video.controls = true; video.preload = 'metadata'; video.playsInline = true; video.src = mediaUrl(r.id, 'video'); video.setAttribute('aria-label', 'Video tham khảo ' + r.title);
-    video.addEventListener('error', () => { video.replaceWith(el('p', 'Không phát được bản lưu (thiếu file trong shared/video/references/media hoặc trình duyệt không hỗ trợ codec). Mở nguồn gốc bên dưới.', 'empty')); }, { once: true });
+    video.controls = true; video.preload = 'metadata'; video.playsInline = true; video.src = mediaUrl(r.id, 'video'); video.setAttribute('aria-label', t('Reference video {0}', itemText(r.title)));
+    video.addEventListener('error', () => { video.replaceWith(el('p', t('Could not play the saved copy. The file is missing from shared/video/references/media, or this browser does not support its codec. Open the original source below.'), 'empty')); }, { once: true });
     stage.append(video); root.append(stage);
     const cols = el('section', undefined, 'technique-applications');
-    const use = el('article'); use.append(el('h3', 'Dùng khi'), list(r.useFor));
-    const fx = el('article'); fx.append(el('h3', 'Hiệu ứng'), list(r.effects));
-    const look = el('article'); look.append(el('h3', 'Nhìn & nhịp'));
-    if (r.look) look.append(el('p', `Màu: ${r.look.theme}`), el('p', `Khổ: ${r.look.format}`), el('p', `Nhịp: ${r.look.pace}`));
-    if (r.tags?.length) { const tags = el('p', undefined, 'reference-tags'); r.tags.forEach(t => tags.append(el('span', t))); look.append(tags); }
+    const use = el('article'); use.append(el('h3', t('Use when')), list(r.useFor));
+    const fx = el('article'); fx.append(el('h3', t('Effects')), list(r.effects));
+    const look = el('article'); look.append(el('h3', t('Look & pace')));
+    if (r.look) look.append(el('p', t('Color: {0}', itemText(r.look.theme))), el('p', t('Format: {0}', itemText(r.look.format))), el('p', t('Pace: {0}', itemText(r.look.pace))));
+    if (r.tags?.length) { const tags = el('p', undefined, 'reference-tags'); r.tags.forEach(tag => tags.append(el('span', itemText(tag)))); look.append(tags); }
     cols.append(use, fx, look); root.append(cols);
-    const text = el('textarea'); text.readOnly = true; text.rows = 7; text.value = referenceBrief(r, data); text.setAttribute('aria-label', 'Mô tả video tham khảo cho AI');
+    const text = el('textarea'); text.readOnly = true; text.rows = 7; text.value = referenceBrief(r, data); text.setAttribute('aria-label', t('Reference video description for AI'));
     const feedback = el('p', '', 'muted'); feedback.setAttribute('role', 'status');
-    const copy = button('Sao chép cho AI', async () => {
-      try { await clipboard.writeText(text.value); feedback.textContent = 'Đã sao chép mô tả và danh sách hiệu ứng. Dán vào task khi muốn áp dụng.'; }
-      catch { feedback.textContent = 'Không truy cập được clipboard. Chọn nội dung ô bên trên để sao chép.'; text.focus(); text.select(); }
+    const copy = button(t('Copy for AI'), async () => {
+      try { await clipboard.writeText(text.value); feedback.textContent = t('Description and effects copied. Paste them into a task when you want to use them.'); }
+      catch { feedback.textContent = t('Clipboard not available. Select the text above to copy it.'); text.focus(); text.select(); }
     }, 'button primary');
-    root.append(handoffCard('Tham chiếu cho AI', 'Mô tả và hiệu ứng của video này, dán vào task khi muốn áp dụng.', copy, text, feedback));
-    const more = el('details'); more.append(el('summary', 'Nguồn, contact sheet, đã học gì'));
-    const a = el('a', 'Mở nguồn gốc'); a.dataset.arrow = 'external'; a.href = safeReferenceUrl(r.sourceUrl); a.target = '_blank'; a.rel = 'noopener noreferrer'; a.referrerPolicy = 'no-referrer'; const p = el('p'); p.append(a); more.append(p);
-    if (r.learned) more.append(el('p', `Đã bóc tách: ${r.learned}`, 'muted'));
-    if (r.usedBy?.length) more.append(el('p', `Đang dùng cho: ${r.usedBy.join(', ')}`, 'muted'));
-    if (r.note) more.append(el('p', r.note, 'muted'));
+    root.append(handoffCard(t('Reference for AI'), t('The description and effects of this video. Paste them into a task when you want to use them.'), copy, text, feedback));
+    const more = el('details'); more.append(el('summary', t('Source, contact sheet, what we learned')));
+    const a = el('a', t('Open the original source')); a.dataset.arrow = 'external'; a.href = safeReferenceUrl(r.sourceUrl); a.target = '_blank'; a.rel = 'noopener noreferrer'; a.referrerPolicy = 'no-referrer'; const p = el('p'); p.append(a); more.append(p);
+    if (r.learned) more.append(el('p', t('What we learned: {0}', itemText(r.learned)), 'muted'));
+    if (r.usedBy?.length) more.append(el('p', t('Used by: {0}', r.usedBy.join(', ')), 'muted'));
+    if (r.note) more.append(el('p', itemText(r.note), 'muted'));
     if (r.contactSheet) more.append(poster(r, 'reference-sheet'));
-    more.append(el('p', `Dữ liệu gốc: ${referenceSource}. Bản lưu chỉ có trên máy này; nguồn tham khảo không cấp quyền dùng lại hình ảnh.`, 'muted'));
+    more.append(el('p', t('Source data: {0}. Saved copies stay on this computer. A reference does not give you the right to reuse its images.', referenceSource), 'muted'));
     root.append(more);
   }
   function openLightbox(r, openDetail) {
     root.querySelectorAll?.('video').forEach(v => v.pause?.());
-    openVideoLightbox(document, { title: r.title, meta: `${label(r.category)} · ${r.creator ?? ''} · ${r.width}×${r.height} · ${duration(r.durationSeconds)}`,
-      src: mediaUrl(r.id, 'video'), errorText: 'Không phát được bản lưu trên máy này (thiếu file hoặc codec). Mở chi tiết để xem nguồn gốc.', detailLabel: 'Chi tiết & hiệu ứng', onDetail: openDetail });
+    openVideoLightbox(document, { title: itemText(r.title), meta: `${label(r.category)} · ${r.creator ?? ''} · ${r.width}×${r.height} · ${duration(r.durationSeconds)}`,
+      src: mediaUrl(r.id, 'video'), errorText: t('Could not play the copy on this computer (missing file or codec). Open the details to see the original source.'), detailLabel: t('Details & effects'), onDetail: openDetail });
   }
-  function list(items) { const ul = el('ul'); items.forEach(s => ul.append(el('li', s))); return ul; }
+  function list(items) { const ul = el('ul'); items.forEach(s => ul.append(el('li', itemText(s)))); return ul; }
   return { show, dispose };
 }

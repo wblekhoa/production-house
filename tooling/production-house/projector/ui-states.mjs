@@ -1,6 +1,8 @@
 // Loading skeleton for PH pages (owner 2026-11-10: loading and empty states get a fitting skeleton, never a bare line of
 // text on an empty page). The skeleton draws the shape the page will have (head strip, chips, card grid / rows / week),
 // so nothing jumps when the data lands. The loading sentence stays for screen readers only.
+import { t, plural, bothWays } from './i18n.mjs';
+
 export const SKELETON_LAYOUTS = ['grid', 'rows', 'week'];
 
 export function skeleton(document, { label, layout = 'grid', count } = {}) {
@@ -8,7 +10,7 @@ export function skeleton(document, { label, layout = 'grid', count } = {}) {
   const kind = SKELETON_LAYOUTS.includes(layout) ? layout : 'grid';
   const root = el(`ph-skeleton ph-skeleton-${kind}`, 'section');
   root.setAttribute('role', 'status'); root.setAttribute('aria-live', 'polite');
-  const say = el('sr-only', 'p'); say.textContent = label || 'Đang tải…'; root.append(say);
+  const say = el('sr-only', 'p'); say.textContent = label || t('Loading…'); root.append(say);
   const bars = (parent, ...widths) => { for (const w of widths) { const b = el('ph-skel-bar'); if (b.style) b.style.width = w; b.setAttribute('aria-hidden', 'true'); parent.append(b); } };
   const head = el('ph-skel-head'); head.setAttribute('aria-hidden', 'true'); bars(head, '180px', 'min(520px, 70%)'); root.append(head);
   const chips = el('ph-skel-chips'); chips.setAttribute('aria-hidden', 'true');
@@ -34,12 +36,12 @@ export const PICKER_SEARCH_FROM = 9;
 export function pickerRows(items, query = '', { searchFrom = PICKER_SEARCH_FROM } = {}) {
   const all = Array.isArray(items) ? items.filter(i => i && typeof i.key === 'string' && i.key) : [];
   const q = normalize(query).trim();
-  const hits = q ? all.filter(i => normalize(`${i.title} ${i.group ?? ''}`).includes(q)) : all;
+  const hits = q ? all.filter(i => normalize([...bothWays(i.title), ...bothWays(i.group)].join(' ')).includes(q)) : all;
   const grouped = new Set(all.map(i => i.group || '')).size > 1;
   if (!grouped) return { search: all.length >= searchFrom, grouped, rows: hits, count: hits.length, total: all.length };
   const groups = new Map();
   for (const i of hits) { const g = i.group || ''; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(i); }
-  const rows = [...groups].flatMap(([g, list]) => [{ heading: g || 'Khác', count: list.length }, ...list]);
+  const rows = [...groups].flatMap(([g, list]) => [{ heading: g || t('Other||group'), count: list.length }, ...list]);
   return { search: all.length >= searchFrom, grouped, rows, count: hits.length, total: all.length };
 }
 let pickerSeq = 0;
@@ -57,7 +59,7 @@ export function createPicker({ document, label, ariaLabel = label, items = () =>
   const panel = el('div', undefined, 'ph-picker-panel'); panel.hidden = true;
   const search = el('input', undefined, 'ph-picker-search'); search.type = 'search'; search.autocomplete = 'off'; search.setAttribute('aria-controls', id);
   const list = el('div', undefined, 'ph-picker-list'); list.id = id; list.tabIndex = -1; list.setAttribute('role', 'listbox'); list.setAttribute('aria-label', ariaLabel);
-  const empty = el('p', 'Không có mục nào khớp.', 'ph-picker-empty'); empty.hidden = true;
+  const empty = el('p', t('No matches.'), 'ph-picker-empty'); empty.hidden = true;
   panel.append(search, list, empty); wrap.append(trigger);
   let all = [], options = [], active = -1, typed = '', typedAt = 0;
   const holder = () => (search.hidden ? list : search);
@@ -72,7 +74,7 @@ export function createPicker({ document, label, ariaLabel = label, items = () =>
   function pick(key) { close(true); onPick(key); }
   function render() {
     const view = pickerRows(all, search.value);
-    search.hidden = !view.search; search.placeholder = `Tìm trong ${view.total} mục`; search.setAttribute('aria-label', `Tìm trong ${view.total} mục`);
+    search.hidden = !view.search; search.placeholder = t('Search {0} items', view.total); search.setAttribute('aria-label', search.placeholder);
     list.replaceChildren(); options = []; active = -1;
     let into = list, start = 0;
     for (const row of view.rows) {
@@ -149,7 +151,7 @@ export function createPicker({ document, label, ariaLabel = label, items = () =>
 export function createCheckGroup(document, { legend, entries, selected, onChange, open, onToggle }) {
   const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
   const fs = el('fieldset', undefined, 'catalog-filter-group knowledge-filter-group'), lg = el('legend');
-  const clear = el('button', 'Bỏ chọn', 'knowledge-filter-clear'); clear.type = 'button';
+  const clear = el('button', t('Clear||ticks'), 'knowledge-filter-clear'); clear.type = 'button';
   clear.addEventListener('click', () => { selected.clear(); for (const r of rows) r.input.checked = false; sync(); onChange(); });
   const collapsible = typeof open === 'boolean';
   const head = collapsible ? el('button', undefined, 'filter-group-toggle') : el('span', legend);
@@ -185,15 +187,15 @@ export function createCheckGroup(document, { legend, entries, selected, onChange
 // serve (ui-icons.json): a key that is not there keeps its words, so a missing icon library never leaves a bare number.
 // Without `icons` the icon is assumed, like the other glyphs of that page (post detail, Showcase detail; the video's post
 // rows before the catalog has read the icon list): there a missing library leaves the number with its title only. A count that is null or undefined is left out.
-export const METRIC_WORDS = { views: 'lượt xem', likes: 'lượt thích', comments: 'bình luận' };
+export const METRIC_WORDS = { views: ['{0} view', '{0} views'], likes: ['{0} like', '{0} likes'], comments: ['{0} comment', '{0} comments'] };
 export const compactCount = n => (n >= 1e6 ? `${(n / 1e6).toFixed(1).replace('.0', '')}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1).replace('.0', '')}K` : String(n));
 export function metricRow(document, counts, { icons = null } = {}) {
   const row = document.createElement('span'); row.className = 'ph-metrics';
   for (const [key, value] of Object.entries(counts ?? {})) {
     if (value === null || value === undefined || !METRIC_WORDS[key]) continue;
-    const n = Number(value) || 0, words = `${n.toLocaleString('vi-VN')} ${METRIC_WORDS[key]}`;
+    const n = Number(value) || 0, words = plural(n, ...METRIC_WORDS[key]);
     const item = document.createElement('span'); item.className = 'ph-metric'; item.dataset.metric = key;
-    if (icons && !icons.has(key)) { item.textContent = `${compactCount(n)} ${METRIC_WORDS[key]}`; row.append(item); continue; }
+    if (icons && !icons.has(key)) { item.textContent = t(METRIC_WORDS[key][n === 1 ? 0 : 1], compactCount(n)); row.append(item); continue; }
     item.setAttribute('role', 'img'); item.setAttribute('aria-label', words); item.title = words;
     const icon = document.createElement('span'); icon.className = 'ph-icon'; icon.dataset.icon = key; icon.setAttribute('aria-hidden', 'true');
     const number = document.createElement('span'); number.textContent = compactCount(n);

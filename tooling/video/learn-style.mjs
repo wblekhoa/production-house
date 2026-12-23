@@ -7,7 +7,8 @@ import crypto from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
-import {validSample, validIngredients, roles, defaultRole, directions, composePrompt} from '../production-house/projector/style-mix.mjs';
+import {validSample, validIngredients, roles, storedRole, defaultRole, directions, composePrompt} from '../production-house/projector/style-mix.mjs';
+import {dataText} from '../production-house/projector/i18n.mjs';
 import {itemJob} from '../production-house/projector/library-jobs.mjs';
 
 const run = promisify(execFile);
@@ -16,12 +17,12 @@ const trim = (v,n=1500) => typeof v === 'string' ? v.trim().slice(0,n) : '';
 function local(root, rel, dir=false) {
   let file = root;
   for (const part of rel.split('/')) {
-    if (!part || /^[.]/.test(part) || /[:\\%\x00-\x1f]/.test(part)) throw Error('Đường dẫn không hợp lệ.');
+    if (!part || /^[.]/.test(part) || /[:\\%\x00-\x1f]/.test(part)) throw Error('This path is not valid.');
     file = path.join(file,part);
-    if (fs.lstatSync(file).isSymbolicLink()) throw Error('Không dùng liên kết tượng trưng.');
+    if (fs.lstatSync(file).isSymbolicLink()) throw Error('Symbolic links are not allowed.');
   }
   const stat = fs.statSync(file);
-  if (dir ? !stat.isDirectory() : !stat.isFile()) throw Error('Sai loại tệp.');
+  if (dir ? !stat.isDirectory() : !stat.isFile()) throw Error('This is the wrong type of file.');
   return file;
 }
 function read(root, rel) {
@@ -56,12 +57,12 @@ export function readLearned(root, only) {
 }
 
 export async function learnStyle(root, rel, {good,keep='',expected}={}) {
-  if (good !== true || typeof keep !== 'string' || keep.length>500) throw Error('Cần đánh giá tốt và ghi chú tối đa 500 ký tự.');
-  if (!/^(?:projects\/.+\/output\/|output\/[^/]+\/).+\.mp4$/i.test(rel) || rel.startsWith('output/ph-style-')) throw Error('Chọn MP4 trong output.');
+  if (good !== true || typeof keep !== 'string' || keep.length>500) throw Error('This needs a good rating and a note of up to 500 characters.');
+  if (!/^(?:projects\/.+\/output\/|output\/[^/]+\/).+\.mp4$/i.test(rel) || rel.startsWith('output/ph-style-')) throw Error('Choose an MP4 in the output folder.');
   const source = local(root,rel);
   const owner = rel.startsWith('projects/') ? rel.split('/output/')[0] : rel.split('/').slice(0,2).join('/');
   const sha256 = await digest(source);
-  if (expected && sha256 !== expected) throw Error('Video đã thay đổi. Hãy tải lại.');
+  if (expected && sha256 !== expected) throw Error('The video has changed. Reload the page.');
   const id = 'ph-style-'+sha256;
   fs.mkdirSync(path.join(root,'output'),{recursive:true});
   const output = local(root,'output',true);
@@ -69,7 +70,7 @@ export async function learnStyle(root, rel, {good,keep='',expected}={}) {
   const existing = async () => {
     local(root,'output/'+id+'/poster.jpg');
     if (!readLearned(root,id).length || await digest(local(root,'output/'+id+'/film.mp4')) !== sha256)
-      throw Error('Bản lưu cũ không còn nguyên vẹn.');
+      throw Error('The earlier saved copy is damaged.');
     return {id,created:false};
   };
   if (fs.existsSync(target)) return existing();
@@ -78,36 +79,38 @@ export async function learnStyle(root, rel, {good,keep='',expected}={}) {
   const prompt = read(root,owner+'/source/prompt.txt').trim();
   const manifest = json(root,owner+'/video.json');
   const title = trim(manifest.title,200) || path.basename(source).slice(0,-4).slice(0,200) || 'Video';
-  const ingredients = spec.ingredients ?? Array.from(prompt.matchAll(/^• (.+?) · .+ \(([a-z]+:[\w.-]+)\)\s*$/gm),m=>({key:m[2],role:m[1]}));
-  const parts = Object.fromEntries(roles.filter(k=>trim(spec.parts?.[k])).map(k=>[k,trim(spec.parts[k],500)]));
-  const missing = [!trim(brief.idea) && 'ý tưởng', !prompt && !trim(spec.prompt) && 'prompt', !Object.keys(parts).length && 'chỉ dẫn từng vai trò'].filter(Boolean);
+  const listed = spec.ingredients ?? Array.from(prompt.matchAll(/^• (.+?) · .+ \(([a-z]+:[\w.-]+)\)\s*$/gm),m=>({key:m[2],role:m[1]}));
+  const ingredients = Array.isArray(listed) ? listed.map(e=>e?.role ? {...e,role:storedRole(e.role)} : e) : listed;
+  const told = Object.fromEntries(Object.entries(spec.parts ?? {}).map(([k,v])=>[storedRole(k),v]));
+  const parts = Object.fromEntries(roles.filter(k=>trim(told[k])).map(k=>[k,trim(told[k],500)]));
+  const missing = [!trim(brief.idea) && 'an idea', !prompt && !trim(spec.prompt) && 'a prompt', !Object.keys(parts).length && 'a note for each role'].filter(Boolean);
   const mix = spec.mix ?? brief.mix;
   const args = ['-v','error','-protocol_whitelist','file','-f','mov','-i',source];
   const options = {timeout:30000,maxBuffer:1024*1024};
   let info;
   try {
     info = JSON.parse((await run('ffprobe',[...args,'-select_streams','V:0','-show_entries','stream=width,height,avg_frame_rate:format=duration','-of','json'],options)).stdout);
-  } catch { throw Error('Cần ffprobe và tệp MP4 đọc được.'); }
+  } catch { throw Error('This needs ffprobe and a readable MP4.'); }
   const stream = info.streams?.[0], seconds = Number(info.format?.duration);
   const [a,b] = (stream?.avg_frame_rate ?? '').split('/').map(Number);
-  if (!stream?.width || !stream.height || !(seconds>0) || !(a/b>0) || !Number.isFinite(a/b)) throw Error('Không đọc được hình trong MP4.');
-  const format = [Number(seconds.toFixed(2))+' giây',stream.width+'×'+stream.height,Number((a/b).toFixed(3))+' fps'].join(' · ');
+  if (!stream?.width || !stream.height || !(seconds>0) || !(a/b>0) || !Number.isFinite(a/b)) throw Error('The MP4 has no readable picture.');
+  const format = [Number(seconds.toFixed(2))+' seconds',stream.width+'×'+stream.height,Number((a/b).toFixed(3))+' fps'].join(' · ');
   const sample = {learned:true,sha256,format,parts,ingredients,mix:Array.isArray(mix)?mix:[],
     keywords:[title.slice(0,80),trim(manifest.contentType,80),trim(keep,80)].filter(Boolean),
-    keep:trim(keep)||trim(spec.keep)||trim(brief.idea)||'Xem bản gốc và xác định chi tiết cần giữ trước khi dựng.',
-    vary:trim(spec.vary)||'Đổi chủ đề và thử một thay đổi mỗi lần.',
-    test:trim(spec.test)||'Thử đoạn 3 giây, đối chiếu hình và nhịp với bản đã lưu.',
-    prompt:trim(spec.prompt)||trim(prompt)||'Xem video tham chiếu, đề xuất ba cách áp dụng cho chủ đề mới. Nêu rõ phần suy đoán.'};
-  if (!validIngredients(ingredients) || !validSample({kind:'style',id,sample})) throw Error('Kiểm tra vai trò và nhóm kỹ thuật trong công thức.');
-  const summary = [trim(brief.idea,700),trim(keep),missing.length?'Thiếu '+missing.join(', ')+'.':''].filter(Boolean).join(' ') || format;
+    keep:trim(keep)||trim(spec.keep)||trim(brief.idea)||'Watch the original and decide which details to keep before you build.',
+    vary:trim(spec.vary)||'Change the subject and try one change at a time.',
+    test:trim(spec.test)||'Try 3 seconds, then compare the picture and pacing with the saved copy.',
+    prompt:trim(spec.prompt)||trim(prompt)||'Watch the reference video and suggest three ways to use it for a new subject. Say which parts are guesses.'};
+  if (!validIngredients(ingredients) || !validSample({kind:'style',id,sample})) throw Error('Check the roles and technique groups in the recipe.');
+  const summary = [trim(brief.idea,700),trim(keep),missing.length?'Missing: '+missing.join(', ')+'.':''].filter(Boolean).join(' ') || format;
   const recipe = {schemaVersion:1,id,title,summary,sample,source:rel,missing,originalPrompt:prompt.slice(0,16000),savedAt:new Date().toISOString()};
   const stage = fs.mkdtempSync(path.join(output,'.ph-style-'));
   const film = path.join(stage,'film.mp4');
   await fs.promises.copyFile(source,film,fs.constants.COPYFILE_FICLONE);
-  if (await digest(film)!==sha256) throw Error('Video đã thay đổi khi lưu.');
+  if (await digest(film)!==sha256) throw Error('The video changed while it was being saved.');
   try {
     await run('ffmpeg',['-nostdin',...args.slice(0,-1),film,'-frames:v','1','-vf','scale=480:-2',path.join(stage,'poster.jpg')],options);
-  } catch { throw Error('Cần FFmpeg để tạo ảnh bìa.'); }
+  } catch { throw Error('FFmpeg is needed to make the cover picture.'); }
   local(stage,'poster.jpg');
   fs.writeFileSync(path.join(stage,'recipe.json'),JSON.stringify(recipe,null,2)+'\n');
   try { fs.renameSync(stage,target); } catch (e) { if (fs.existsSync(target)) return existing(); throw e; }
@@ -127,7 +130,7 @@ export async function styleCommand(root,[action='list',...args]) {
       const original = named.filter(i=>!i.sample.learned);
       found = original.length ? original : named;
     }
-    if (found.length!==1) throw Error('Cần một mã thẻ duy nhất cho '+q);
+    if (found.length!==1) throw Error('Exactly one card ID is needed for '+q);
     return found[0];
   }
   if (action==='list' && args[0]==='--sources') {
@@ -141,7 +144,7 @@ export async function styleCommand(root,[action='list',...args]) {
     const row = ({it,role,match,note,why})=>({key:key(it),title:it.title,role,match,note,...(it.vi?{about:it.vi}:{}),...(why?.length?{why}:{})});
     if (found.length || !brief.trim()) return found.map(row);
     // No match is an answer. The starting points below are the same for every brief and say so.
-    const reason = 'Chưa có thẻ nào khớp mô tả này. Đây là điểm bắt đầu chung. Thử thêm chất liệu, chuyển động hoặc cảm giác mong muốn.';
+    const reason = 'No card fits this description yet. These are general starting points. Try adding a material, a movement or the mood you want.';
     return directions(items,'',3).map(r=>({...row(r),match:null,reason}));
   }
   if (action==='show') return lookup(args[0]);
@@ -149,10 +152,10 @@ export async function styleCommand(root,[action='list',...args]) {
     const [idea,...refs] = args;
     const rows = refs.map(ref=>{
       const [name,role] = ref.split('='),it = lookup(name);
-      return {it,role:role??defaultRole(it)};
+      return {it,role:role ? storedRole(role) : defaultRole(it)};
     });
     const ingredients = rows.map(({it,role})=>({key:key(it),role}));
-    if (!validIngredients(ingredients)) throw Error('Kiểm tra mã thẻ và vai trò. '+roles.join(', '));
+    if (!validIngredients(ingredients)) throw Error('Check the card IDs and roles. '+roles.map(r=>dataText(r)).join(', '));
     return {ingredients,...composePrompt(rows,idea)};
   }
   throw Error('list | show <key> | suggest <brief> | mix <brief> <key>[=role] … | learn <path> --good [--keep <note>]');

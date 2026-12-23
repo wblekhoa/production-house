@@ -35,7 +35,7 @@ export async function launch({workspace = dataRoot(), preferred = 52943} = {}) {
   }
   const existing = states.indexOf('ours');
   if (existing >= 0) return url(ports[existing]) + '/production-house';
-  if (states.includes('slow')) throw Error('Máy chủ cục bộ đang bận. Thử mở lại sau ít giây.');
+  if (states.includes('slow')) throw Error('The local server is busy. Try again in a few seconds.');
   for (const [i, port] of ports.entries()) {
     if (states[i] !== 'free') continue;
     const child = spawn(process.execPath, ['tooling/production-house/cli.mjs','serve','--root',workspace,'--port',String(port)], {
@@ -53,12 +53,12 @@ export async function launch({workspace = dataRoot(), preferred = 52943} = {}) {
         return url(port) + '/production-house';
       }
       if (state === 'busy' || state === 'slow') break;
-      if (child.exitCode !== null || child.signalCode) throw Error(error || 'PH dừng khi khởi động.');
+      if (child.exitCode !== null || child.signalCode) throw Error(error || 'PH stopped while starting.');
     }
     child.stderr.unref();
-    if (child.exitCode === null) throw Error('PH chưa phản hồi. Hãy thử lại sau.');
+    if (child.exitCode === null) throw Error('PH has not answered yet. Try again later.');
   }
-  throw Error('Các cổng cục bộ đều đang bận.');
+  throw Error('Every local port is busy.');
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -66,7 +66,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     if (process.argv.includes('--desktop')) {
       if (process.platform !== 'darwin') throw Error('Use the shortcut in the project folder.');
       const target = resolve(homedir(),'Desktop','Production House.app');
-      if (existsSync(target)) throw Error('Desktop đã có Production House.app. Giữ nguyên lối tắt hiện có.');
+      if (existsSync(target)) throw Error('Production House.app is already on the Desktop. The shortcut was left as it is.');
       const script = resolve(root,'Production House.command');
       const escaped = JSON.stringify(script);
       execFileSync('/usr/bin/osacompile',['-o',target,'-e','do shell script quoted form of '+escaped]);

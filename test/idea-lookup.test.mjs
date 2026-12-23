@@ -30,7 +30,7 @@ test('PH-UI-001 every label on screen leads back to its own styles',()=>{
 test('PH-UI-001 suggestions follow the idea and say why',()=>{
   const [first]=directions(shelf,'giới thiệu quán cà phê ấm cúng');
   assert.equal(first.it.id,'latte');
-  assert.deepEqual(first.why,['Ăn uống, quán xá','Ấm cúng','Giới thiệu thương hiệu, cửa hàng']);
+  assert.deepEqual(first.why,['Food & drink','Cozy','Introduce a brand or shop']);
   assert.equal(first.partial,false);
   assert.equal(keys('kể chuyện ma ban đêm')[0],'ghost');
 });

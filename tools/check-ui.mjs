@@ -100,8 +100,8 @@ async function libraryLayout(page) {
   const dialog=page.locator('dialog.knowledge-detail');
   await layout(page,'sample detail','.sample-overview');
   assert.equal(await dialog.locator('.sample-section dl').first().locator('dt').count(),5);
-  assert.ok(await dialog.getByRole('button',{name:'Phối lại 5 thẻ'}).isEnabled());
-  assert.equal(await dialog.getByRole('button',{name:/^Sao chép/}).count(),1);
+  assert.ok(await dialog.getByRole('button',{name:'Mix 5 cards again'}).isEnabled());
+  assert.equal(await dialog.getByRole('button',{name:/^Copy/}).count(),1);
   assert.doesNotMatch(await dialog.innerText(),/shared\/video|projects\/demo/);
   await dialog.evaluate(el=>el.scrollTop=el.scrollHeight);
   assert.ok(await dialog.evaluate(el=>Math.abs(el.getBoundingClientRect().top-el.querySelector('.dialog-head').getBoundingClientRect().top)<2));
@@ -109,9 +109,9 @@ async function libraryLayout(page) {
   console.log('PASS brand, mixed grid, sticky filters and sample hierarchy');
   const search=page.locator('input[type=search]:visible').first(),choices=page.locator('.mix-choice');
   await search.fill('quán cà phê ấm cúng');
-  await page.locator('.mix-choice').getByText('Hợp vì').first().waitFor();
-  assert.equal(await choices.getByText('Hợp vì').count(),3);
-  await page.getByRole('button',{name:'Xem thêm gợi ý'}).click();
+  await page.locator('.mix-choice').getByText('Fits because').first().waitFor();
+  assert.equal(await choices.getByText('Fits because').count(),3);
+  await page.getByRole('button',{name:'Show more suggestions'}).click();
   assert.ok(await choices.count()>3);
   assert.ok(await choices.nth(3).locator('.knowledge-title').evaluate(el=>el===document.activeElement));
   await search.fill('zxqv blorp');
@@ -122,15 +122,38 @@ async function libraryLayout(page) {
   await choices.first().waitFor();
   assert.equal(await choices.count(),3);
   await search.fill('');
-  assert.equal(await page.getByText('Gợi ý cho ý tưởng của bạn').count(),0);
+  assert.equal(await page.getByText('Suggestions for your idea').count(),0);
   console.log('PASS idea reasons, more suggestions and no-match routes');
+}
+
+// PH-UI-001. English first. The switch reloads the same page in Vietnamese, search still reads both, and back.
+async function language(page) {
+  const say=lang=>page.locator('button[data-lang="'+lang+'"]'),title=page.locator('#page-title');
+  assert.equal(await page.locator('html').getAttribute('lang'),'en');
+  assert.equal(await title.innerText(),'What’s inside');
+  // Titles of stored items may be Vietnamese. The page's own words may not.
+  const words=await page.locator('.rail, .topbar, .inventory-link, .inventory-card > p').allInnerTexts();
+  assert.doesNotMatch(words.join(' ').replace(/\bVI\b/g,''),/[ăâđêôơưàáảãạèéẻẽẹìíỉĩịòóỏõọùúủũụỳýỷỹỵ]/i);
+  await say('vi').click();
+  await page.waitForFunction(()=>document.documentElement.lang==='vi');
+  await page.locator('.inventory-card').first().waitFor();
+  assert.equal(await title.innerText(),'Kho có gì');
+  assert.equal(await say('vi').getAttribute('aria-pressed'),'true');
+  await page.setViewportSize({width:375,height:800});
+  assert.ok(await say('en').isVisible());
+  await say('en').click();
+  await page.waitForFunction(()=>document.documentElement.lang==='en');
+  await page.locator('.inventory-card').first().waitFor();
+  assert.equal(await title.innerText(),'What’s inside');
+  await page.setViewportSize({width:1440,height:900});
+  console.log('PASS English first, Vietnamese one click away');
 }
 
 // PH-UI-001. The first page asks one question; pictures and the inventory lead on without any typing.
 async function explore(page,base) {
   const routes=page.locator('.explore-route');
   await layout(page,'explore','.explore-route img');
-  assert.equal(await page.locator('#page-title').innerText(),'Khám phá');
+  assert.equal(await page.locator('#page-title').innerText(),'Explore');
   assert.ok(await routes.count()>=9);
   const pictures=await routes.locator('img').evaluateAll(imgs=>imgs.map(i=>i.src));
   assert.equal(new Set(pictures).size,pictures.length);
@@ -139,13 +162,13 @@ async function explore(page,base) {
   const before=await labelTops();
   await routes.nth(2).locator('img').evaluate(i=>new Promise(done=>{const step=()=>{if(!i.isConnected)return done();i.dispatchEvent(new Event('error'));setTimeout(step);};step();}));
   assert.deepEqual(await labelTops(),before);
-  // The demo has no showcase or sound yet, so the menu leaves them out. Tham khảo stays: it adds the first link.
+  // The demo has no showcase or sound yet, so the menu leaves them out. References stays: it adds the first link.
   assert.ok(await page.locator('#library-group-references').isVisible());
   assert.deepEqual(await page.locator('#library-group-showcase, #library-group-sound').evaluateAll(b=>b.map(x=>x.checkVisibility())),[false,false]);
-  await page.getByLabel('Bạn muốn làm video gì?').fill('quán cà phê ấm cúng');
+  await page.getByLabel('What video do you want to make?').fill('quán cà phê ấm cúng');
   await page.keyboard.press('Enter');
-  await page.getByText('Gợi ý cho ý tưởng của bạn').waitFor();
-  assert.equal(await page.locator('#page-title').innerText(),'Phong cách');
+  await page.getByText('Suggestions for your idea').waitFor();
+  assert.equal(await page.locator('#page-title').innerText(),'Styles');
   await page.goBack();
   const label=await routes.first().innerText(),picked=new URLSearchParams((await routes.first().getAttribute('href')).slice(1)).get('pick');
   await routes.first().click();
@@ -154,20 +177,22 @@ async function explore(page,base) {
   // the picture that was chosen leads the suggestions
   assert.equal(await page.locator('.mix-choice').first().getAttribute('data-item'),picked);
   await page.locator('#stock-open').click();
-  await page.locator('.inventory-row').first().waitFor();
-  await layout(page,'inventory','.inventory-row');
+  await page.locator('.inventory-card').first().waitFor();
+  await layout(page,'inventory','.inventory-card');
   assert.match(await page.locator('.inventory-empty').innerText(),/Showcase/);
-  const shelves=await page.locator('.inventory-row strong').evaluateAll(s=>s.map(x=>x.firstChild.textContent+', '+x.lastChild.textContent.replace(/\D/g,'')+' mục'));
-  const search=page.getByPlaceholder('Tìm trong mọi thư viện…');
+  const shelves=await page.locator('.inventory-card strong').evaluateAll(s=>s.map(x=>x.firstChild.textContent+', '+x.lastChild.textContent+(x.lastChild.textContent==='1'?' item':' items')));
+  const search=page.getByPlaceholder('Search all libraries…');
   await search.fill('neon');
   await page.locator('.knowledge-list .knowledge-card').first().waitFor();
-  assert.equal(await page.locator('.inventory-row').count(),0);
+  assert.equal(await page.locator('.inventory-card').count(),0);
   // the search uses the same library names and totals as the inventory
   assert.deepEqual((await page.locator('.knowledge-kinds .ds-chip').evaluateAll(b=>b.map(x=>x.getAttribute('aria-label')))).slice(1),shelves);
   assert.equal(await page.locator('.search-shelves').count(),0);
   await search.fill('');
-  await page.locator('.inventory-row').first().waitFor();
+  await page.locator('.inventory-card').first().waitFor();
+  assert.ok(await page.locator('.inventory-card .knowledge-media img').count()>=4);
   console.log('PASS explore and inventory');
+  await language(page);
   // links and file names stay in the copied text
   for(const scope of ['styles','craft']) {
     await page.goto('about:blank');
@@ -199,11 +224,11 @@ async function explore(page,base) {
   await page.goto('about:blank');
   await page.goto(base);
   await routes.first().waitFor();
-  assert.deepEqual(await page.locator('.studio-nav-items > .rail-nav-item').evaluateAll(b=>b.filter(x=>x.checkVisibility()).map(x=>x.innerText.trim())),['Khám phá']);
+  assert.deepEqual(await page.locator('.studio-nav-items > .rail-nav-item').evaluateAll(b=>b.filter(x=>x.checkVisibility()).map(x=>x.innerText.trim())),['Explore']);
   // an idea or any picture lands on a suggestion, not on the filters
   const suggested=async()=>{await page.locator('.mix-choice').first().waitFor();const top=(await page.locator('.mix-choice').first().boundingBox()).y;assert.ok(top>0&&top<600,'first suggestion at '+top);};
   const picks=await routes.evaluateAll(a=>a.map(x=>x.getAttribute('href')));
-  await page.getByLabel('Bạn muốn làm video gì?').fill('quán cà phê ấm cúng');
+  await page.getByLabel('What video do you want to make?').fill('quán cà phê ấm cúng');
   await page.keyboard.press('Enter');
   await suggested();
   // a real tap, so the page that opens has to give up the old scroll position
@@ -215,13 +240,13 @@ async function explore(page,base) {
   await routes.last().waitFor();
   await page.waitForFunction(()=>scrollY>0);
   await page.goto('about:blank');await page.goto(base+picks[0]);await suggested();
-  const filters=page.getByRole('button',{name:'Bộ lọc'}),box=page.locator('#knowledge-sidebar input').first();
+  const filters=page.getByRole('button',{name:'Filters'}),box=page.locator('#knowledge-sidebar input').first();
   assert.equal(await box.isVisible(),false);
   await filters.click();
   assert.equal(await filters.getAttribute('aria-expanded'),'true');
   await page.locator('#knowledge-sidebar input:not(:disabled)').first().check();
   assert.equal(await filters.getAttribute('aria-expanded'),'true');
-  assert.match(await filters.innerText(),/đang lọc/);
+  assert.match(await filters.innerText(),/Filters\s*on/);
   await page.setViewportSize({width:1440,height:900});
   assert.equal(await filters.isVisible(),false);
   assert.ok(await box.isVisible());
@@ -273,7 +298,7 @@ async function exercise(page,base) {
       await page.keyboard.press('Tab');
       const tip=page.locator('.ph-float-tip');
       await tip.waitFor();
-      assert.equal(await tip.textContent(),'Quản lý kênh');
+      assert.equal(await tip.textContent(),'Channels');
       await page.keyboard.press('Escape');
       await tip.waitFor({state:'hidden'});
     }
@@ -301,11 +326,11 @@ async function exercise(page,base) {
       console.log('PASS offline lesson covers',sources.length);
     }
   }
-  // PH-UI-001. The old address of the short templates follows them to Kỹ thuật.
+  // PH-UI-001. The old address of the short templates follows them to Techniques.
   await visit('#library=knowledge&scope=styles&kind=editstyle');
   await page.waitForURL(/scope=craft&kind=editstyle/);
   await page.locator('.knowledge-list .knowledge-card').first().waitFor();
-  const more=page.locator('.knowledge-group').getByRole('button',{name:/^Xem thêm/});
+  const more=page.locator('.knowledge-group').getByRole('button',{name:/^Show \d/});
   while(await more.count()) await more.first().click();
   const cards=page.locator('.knowledge-list .knowledge-card[data-kind="editstyle"]');
   const urls=await cards.evaluateAll(nodes=>Promise.all(nodes.map(async card=>{
@@ -364,9 +389,9 @@ async function exercise(page,base) {
   await page.keyboard.press('Escape');
   await video.waitFor({state:'detached'});
   console.log('PASS full portrait lightbox');
-  await page.getByRole('button',{name:'Dùng làm mẫu'}).first().click();
+  await page.getByRole('button',{name:'Use as a template'}).first().click();
   await layout(page,'mixer','.mix-editor');
-  const draft=await page.getByLabel('Prompt phối hợp').inputValue();
+  const draft=await page.getByLabel('Mixed prompt').inputValue();
   assert.match(draft,/POP\./);
   assert.doesNotMatch(draft,/shared\/|projects\/|\((?:look|art|style):/);
   await visit('');

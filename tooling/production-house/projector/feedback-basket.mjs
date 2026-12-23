@@ -2,6 +2,7 @@
 // prompt for an AI agent. This module is the logic only: pure functions, no DOM and no storage access. The UI
 // (feedback-basket-ui.mjs) owns both. Phase 2 (MF-PUB-051): the same notes are saved in a queue file the AI reads
 // (workspace/feedback-queue.mjs); the note states, the "changed since the note" rule and the prompt text stay here.
+import { t, dataText } from './i18n.mjs';
 
 export const FEEDBACK_KEY = 'ph-feedback-basket';
 export const NOTE_LIMIT = 600;
@@ -9,10 +10,10 @@ export const REPORT_LIMIT = 600;
 
 /** Where a saved note stands. `local` = only in this browser (the queue could not be reached). Tones as in status.mjs. */
 export const NOTE_STATES = {
-  open: { label: 'Chờ AI', tone: 'active' },
-  handled: { label: 'AI đã xử lý', tone: 'done' },
-  'needs-owner': { label: 'AI cần bạn', tone: 'held' },
-  local: { label: 'Chưa lưu vào hàng đợi', tone: 'unknown' },
+  open: { label: t('Waiting for AI'), tone: 'active' },
+  handled: { label: t('Handled by AI'), tone: 'done' },
+  'needs-owner': { label: t('AI needs you'), tone: 'held' },
+  local: { label: t('Not saved to the queue'), tone: 'unknown' },
 };
 /** List order: what waits for the owner first, then what the AI finished, then what waits for the AI. */
 export const NOTE_STATE_ORDER = ['needs-owner', 'handled', 'open', 'local'];
@@ -25,11 +26,14 @@ export const waitsForAi = e => ['open', 'local'].includes(noteState(e));
  * owner saw: where the post stood, when it goes out, which cut and which words; for a video, its stage and its render.
  */
 const WATCHED = {
-  post: [['state', 'Trạng thái'], ['approval', 'Duyệt'], ['when', 'Giờ đăng'], ['variant', 'Bản'], ['mode', 'Kiểu đăng'], ['copy', 'Nội dung bài']],
-  video: [['stage', 'Giai đoạn'], ['render', 'Bản dựng']],
+  post: [['state', t('Status||note')], ['approval', t('Approval||note')], ['when', t('Post time||note')], ['variant', t('Version||note')], ['mode', t('Posting method||note')], ['copy', t('Post text||note')]],
+  video: [['stage', t('Stage||note')], ['render', t('Render||note')]],
 };
 /** Compared but never printed: a fingerprint or a file time says nothing to a reader. */
 const QUIET = new Set(['copy', 'render']);
+const MISSING = t('No longer found');
+/** The name of a changed fact. The server names it in English, so it is looked up again here by its field. */
+export const changeLabel = (type, c) => (c.field === 'missing' ? MISSING : (WATCHED[type] ?? []).find(([f]) => f === c.field)?.[1] ?? dataText(c.label));
 export const watchedFields = type => (WATCHED[type] ?? []).map(([f]) => f);
 /** The watched facts a subject actually carries, as strings. A fact the page did not have is left out, never sent as "". */
 export const watchedFacts = s => Object.fromEntries(watchedFields(s?.type).filter(f => s[f] !== undefined && s[f] !== null).map(f => [f, String(s[f])]));
@@ -47,7 +51,7 @@ export function fingerprint(text) {
  * post no longer exists. Returns [{ field, label, from, to }]; empty = nothing the note depends on has moved.
  */
 export function subjectChanges(then, now) {
-  if (!now) return [{ field: 'missing', label: 'Không còn tìm thấy', from: then?.title ?? '', to: '' }];
+  if (!now) return [{ field: 'missing', label: MISSING, from: then?.title ?? '', to: '' }];
   // A time is compared as a moment: the same instant written another way ("…00Z", "…00.000Z") is not a change, and a
   // text that is not a time counts as no time.
   const fact = (f, v) => { const text = String(v ?? ''); if (f !== 'when') return text; const t = Date.parse(text); return Number.isNaN(t) ? '' : String(t); };
@@ -69,24 +73,24 @@ export function staleRule(kind, changes = []) {
 export function queueSummary(entries) {
   if (!entries.some(e => e.id)) return `${entries.length}`;
   const n = state => entries.filter(e => noteState(e) === state).length;
-  return [['open', 'chờ AI'], ['needs-owner', 'AI cần bạn'], ['handled', 'AI đã xử lý'], ['local', 'chưa lưu']]
-    .filter(([state]) => n(state)).map(([state, words]) => `${n(state)} ${words}`).join(' · ');
+  return [['open', '{0} waiting for AI'], ['needs-owner', '{0} where AI needs you'], ['handled', '{0} handled by AI'], ['local', '{0} not saved']]
+    .filter(([state]) => n(state)).map(([state, words]) => t(words, n(state))).join(' · ');
 }
 
-/** Quick kinds per subject type: Vietnamese label + what the AI should do with it. */
+/** Quick kinds per subject type: label + what the AI should do with it. */
 export const NOTE_KINDS = {
   post: [
-    { id: 'move', label: 'Dời lịch', does: 'Dời bài này sang thời điểm ghi trong góp ý, theo luật đăng bài.' },
-    { id: 'time', label: 'Đổi giờ', does: 'Đổi giờ đăng của bài này theo góp ý, giữ nguyên ngày nếu góp ý không nói khác.' },
-    { id: 'approve', label: 'Duyệt được', does: 'Duyệt bài này (góp ý này chính là sự đồng ý của chủ).' },
-    { id: 'status', label: 'Sai trạng thái', does: 'Trạng thái bài đang sai; kiểm tra thực tế rồi sửa trạng thái.' },
-    { id: 'other', label: 'Khác', does: 'Làm theo nội dung góp ý.' },
+    { id: 'move', label: t('Reschedule||note'), does: t('Move this post to the time in the note, following the posting rules.') },
+    { id: 'time', label: t('Change time||note'), does: t('Change this post’s time as the note says. Keep the date unless the note says otherwise.') },
+    { id: 'approve', label: t('Approve||note'), does: t('Approve this post. The note is the owner’s consent.') },
+    { id: 'status', label: t('Wrong status||note'), does: t('This post’s status is wrong. Check what really happened, then correct it.') },
+    { id: 'other', label: t('Other||note'), does: t('Do what the note says.') },
   ],
   video: [
-    { id: 'approve', label: 'Duyệt được', does: 'Video này được duyệt (góp ý này chính là sự đồng ý của chủ).' },
-    { id: 'status', label: 'Sai trạng thái', does: 'Trạng thái video đang sai; kiểm tra thực tế rồi sửa.' },
-    { id: 'fix', label: 'Cần sửa', does: 'Sửa video theo góp ý.' },
-    { id: 'other', label: 'Khác', does: 'Làm theo nội dung góp ý.' },
+    { id: 'approve', label: t('Approve||note'), does: t('This video is approved. The note is the owner’s consent.') },
+    { id: 'status', label: t('Wrong status||note'), does: t('This video’s status is wrong. Check what really happened, then correct it.') },
+    { id: 'fix', label: t('Needs a fix||note'), does: t('Fix the video as the note says.') },
+    { id: 'other', label: t('Other||note'), does: t('Do what the note says.') },
   ],
 };
 const kindOf = (type, id) => (NOTE_KINDS[type] ?? []).find(k => k.id === id) ?? null;
@@ -94,10 +98,13 @@ const kindOf = (type, id) => (NOTE_KINDS[type] ?? []).find(k => k.id === id) ?? 
 /** Vietnam time (UTC+7, no DST) as "YYYY-MM-DD HH:mm", independent of the machine's time zone. */
 const vnTime = iso => { const t = Date.parse(iso); return Number.isFinite(t) ? new Date(t + 7 * 36e5).toISOString().slice(0, 16).replace('T', ' ') : ''; };
 
+// Written into the queue file for a post without a title, so the stored word stays and only its display is translated.
+const UNTITLED_POST = 'Bài đăng';
+export const titleOf = s => (s.type === 'post' && s.title === UNTITLED_POST ? t('Post||note') : s.title);
 /** Facts the AI needs about a post, only from data PH already has. */
 export function postSubject(p) {
   return {
-    type: 'post', key: `post:${p.key}|${p.routeId}`, title: p.title || 'Bài đăng', channel: p.channel ?? '', routeId: p.routeId ?? '', state: p.state ?? '',
+    type: 'post', key: `post:${p.key}|${p.routeId}`, title: p.title || UNTITLED_POST, channel: p.channel ?? '', routeId: p.routeId ?? '', state: p.state ?? '',
     approval: p.approval ?? '', when: p.when ?? '', whenVn: p.when ? vnTime(p.when) : '', variant: p.variant ?? '', mode: p.mode ?? '', url: p.url ?? '', postKey: p.key ?? '', folder: p.productionId ?? '',
     // Only when the page has the words: a post object without a caption must not read as "the words are gone".
     ...(typeof p.caption === 'string' ? { copy: fingerprint(p.caption) } : {}),
@@ -143,65 +150,67 @@ export function dropEntry(entries, key) {
 /** Lines only a saved note has: its id (to report back) and what moved since the owner wrote it. */
 function queueLines(e) {
   if (!e.id) return [];
-  const lines = [`- Mã góp ý: ${e.id}`], changes = e.changed ?? [];
+  const lines = [t('- Note ID: {0}', e.id)], changes = e.changed ?? [];
   if (changes.length) {
-    lines.push(`- Đã đổi từ lúc chủ ghi: ${changes.map(c => (c.field === 'missing' || c.quiet ? c.label : `${c.label}: ${c.from || 'trống'} → ${c.to || 'trống'}`)).join('; ')}`);
+    const value = (c, v) => (c.field === 'stage' ? dataText(v) : v) || t('empty||note');
+    const said = c => (c.field === 'missing' || c.quiet ? changeLabel(e.type, c) : t('{0}: was {1}, now {2}', changeLabel(e.type, c), value(c, c.from), value(c, c.to)));
+    lines.push(t('- Changed since the owner wrote it: {0}', changes.map(said).join('; ')));
     lines.push(staleRule(e.kind, changes) === 'stop'
-      ? `- DỪNG mục này: không làm gì. Báo lại bằng \`--ask ${e.id}\` kèm điều đã đổi, để chủ quyết lại.`
-      : '- Đọc kỹ điều đã đổi trước khi làm; góp ý không còn khớp thì dừng và hỏi chủ.');
+      ? t('- STOP on this item: do nothing. Report back with `--ask {0}` and what changed, so the owner can decide again.', e.id)
+      : t('- Read what changed before you start. If the note no longer fits, stop and ask the owner.'));
   }
   return lines;
 }
 // Without a studio PH only reads publish-plan.json: it has no command that approves, moves or sends a post of that plan.
 // Those posts are not in the channel store ("Quản lý kênh"), so a prompt that points there would make a second post.
 const LOCAL_DOES = {
-  post: { move: 'Dời bài này sang thời điểm ghi trong góp ý.', approve: 'Chủ đồng ý với bài này. AI không tự ghi duyệt.', status: 'Trạng thái bài có thể sai. Kiểm tra thực tế rồi báo chủ.' },
-  video: { approve: 'Chủ đồng ý với bản video này. Chưa phải đồng ý cho đăng.' },
+  post: { move: t('Move this post to the time in the note.'), approve: t('The owner agrees with this post. Do not record the approval yourself.'), status: t('This post’s status may be wrong. Check what really happened, then tell the owner.') },
+  video: { approve: t('The owner agrees with this cut of the video. This is not consent to post it.') },
 };
 function localPostStart(kind, { folder, routeId }) {
-  const entry = `mục \`routeId: ${routeId || '<route>'}\` trong \`${folder || '<thư mục video>'}/publish/publish-plan.json\``;
-  if (kind === 'move' || kind === 'time') return `sửa \`schedule\` của ${entry}, giữ nguyên các trường khác. Bài đã duyệt hoặc đã gửi thì dừng và hỏi chủ.`;
-  if (kind === 'approve') return `đối chiếu ${entry} với góp ý, không sửa \`approval\`. Báo chủ chỗ còn lệch. Muốn đặt lịch từ máy này, chủ lập bài trong Quản lý kênh.`;
-  if (kind === 'status') return `kiểm bài thật trên kênh, đối chiếu với ${entry}, rồi báo chủ chỗ lệch.`;
+  const entry = t('the `routeId: {0}` entry in `{1}/publish/publish-plan.json`', routeId || '<route>', folder || t('<video folder>'));
+  if (kind === 'move' || kind === 'time') return t('- Start here: edit `schedule` in {0} and leave the other fields as they are. If the post is already approved or sent, stop and ask the owner.', entry);
+  if (kind === 'approve') return t('- Start here: compare {0} with the note, without editing `approval`. Tell the owner what still differs. To schedule from this computer, the owner creates the post in Channels.', entry);
+  if (kind === 'status') return t('- Start here: check the real post on the channel, compare it with {0}, then tell the owner what differs.', entry);
   return null;
 }
 const doesOf = (e, k, studio) => (!studio && LOCAL_DOES[e.type][e.kind]) || k.does;
+const UNKNOWN = t('unknown||note'), NONE = t('none||note');
 function postBlock(e, i, studio) {
   const s = e.subject, k = kindOf('post', e.kind);
-  const lines = [`## ${i}. Bài đăng: ${s.title}`, ...queueLines(e), `- Loại góp ý: ${k.label}`, `- Việc cần làm: ${doesOf(e, k, studio)}`];
-  if (e.text) lines.push(`- Góp ý của chủ: ${e.text}`);
-  lines.push(`- Kênh: ${s.channel}`, `- Route: ${s.routeId}`, `- Trạng thái: ${s.state || 'không rõ'} · duyệt: ${s.approval || 'không rõ'}`,
-    `- Giờ đăng: ${s.when ? `${s.when} (giờ VN ${s.whenVn})` : 'chưa có'}`, `- Bản: ${[s.variant, s.mode].filter(Boolean).join(' · ') || 'không rõ'}`);
-  if (s.url) lines.push(`- Link bài đã đăng: ${s.url}`);
-  lines.push(`- Khóa video trong PH (production key): ${s.postKey}`);
-  if (s.folder) lines.push(`- Thư mục video: ${s.folder}`);
+  const lines = [t('## {0}. Post: {1}', i, titleOf(s)), ...queueLines(e), t('- Note type: {0}', k.label), t('- What to do: {0}', doesOf(e, k, studio))];
+  if (e.text) lines.push(t('- The owner’s note: {0}', e.text));
+  lines.push(t('- Channel: {0}', s.channel), `- Route: ${s.routeId}`, t('- Status: {0} · approval: {1}', s.state || UNKNOWN, s.approval || UNKNOWN),
+    s.when ? t('- Post time: {0} ({1} Vietnam time)', s.when, s.whenVn) : t('- Post time: not set'), t('- Version: {0}', [s.variant, s.mode].filter(Boolean).join(' · ') || UNKNOWN));
+  if (s.url) lines.push(t('- Live post link: {0}', s.url));
+  lines.push(t('- Video key in PH (production key): {0}', s.postKey));
+  if (s.folder) lines.push(t('- Video folder: {0}', s.folder));
   if (!studio) {
     const start = localPostStart(e.kind, s);
-    if (start) lines.push(`- Bắt đầu từ: ${start}`);
+    if (start) lines.push(start);
     return lines.join('\n');
   }
-  const folder = s.folder || '<thư mục video>', route = s.routeId || '<route>';
-  if (e.kind === 'move' || e.kind === 'time') lines.push(`- Bắt đầu từ: \`npm run publish:reschedule -- ${folder} --post ${route} --at <giờ mới, ISO +07:00>\` (chạy thử trước, thêm \`--live\` sau khi kết quả đọc đúng); luật đăng bài ở \`shared/publishing/posting-rules.json\`. Sau khi đổi, đọc lại lịch trên Buffer.`);
-  else if (e.kind === 'approve') lines.push(`- Bắt đầu từ: \`npm run publish:approve -- ${folder} --post ${route}\` (chỉ bài này, không dùng \`--all\`).`);
-  else if (e.kind === 'status') lines.push(`- Bắt đầu từ: kiểm bài thật trên kênh, rồi \`npm run publish:mark-posted -- ${folder} --post ${route} --url <link bài>\`. \`npm run publish:check-manual\` (không \`--write\`) chỉ để xem danh sách bài đăng tay tới hạn; nó quét cả studio.`);
+  const folder = s.folder || t('<video folder>'), route = s.routeId || '<route>';
+  if (e.kind === 'move' || e.kind === 'time') lines.push(t('- Start here: `npm run publish:reschedule -- {0} --post {1} --at <new time, ISO +07:00>` (do a dry run first, then add `--live` once the result reads right). The posting rules are in `shared/publishing/posting-rules.json`. After the change, read the schedule on Buffer again.', folder, route));
+  else if (e.kind === 'approve') lines.push(t('- Start here: `npm run publish:approve -- {0} --post {1}` (this post only, never `--all`).', folder, route));
+  else if (e.kind === 'status') lines.push(t('- Start here: check the real post on the channel, then run `npm run publish:mark-posted -- {0} --post {1} --url <post link>`. `npm run publish:check-manual` (without `--write`) only lists manual posts that are due, and it scans the whole studio.', folder, route));
   return lines.join('\n');
 }
 function videoBlock(e, i, studio) {
   const s = e.subject, k = kindOf('video', e.kind);
-  const lines = [`## ${i}. Video: ${s.title}`, ...queueLines(e), `- Loại góp ý: ${k.label}`, `- Việc cần làm: ${doesOf(e, k, studio)}`];
-  if (e.text) lines.push(`- Góp ý của chủ: ${e.text}`);
-  lines.push(`- Thư mục: ${s.ownerPath}`, `- Giai đoạn: ${s.stage || 'không rõ'}`, `- Series: ${s.series || 'không có'}${s.episode !== null && s.episode !== undefined ? ` · tập ${s.episode}` : ''}`,
-    `- Khóa production: ${s.productionKey}`);
+  const lines = [`## ${i}. Video: ${s.title}`, ...queueLines(e), t('- Note type: {0}', k.label), t('- What to do: {0}', doesOf(e, k, studio))];
+  if (e.text) lines.push(t('- The owner’s note: {0}', e.text));
+  lines.push(t('- Folder: {0}', s.ownerPath), t('- Stage: {0}', dataText(s.stage) || UNKNOWN), s.episode !== null && s.episode !== undefined ? t('- Series: {0} · episode {1}', s.series || NONE, s.episode) : `- Series: ${s.series || NONE}`,
+    t('- Production key: {0}', s.productionKey));
   if (!studio) {
-    const verify = `\`node ph.mjs verify --production ${s.ownerPath}\``;
-    if (e.kind === 'fix') lines.push(`- Bắt đầu từ: ${verify}, rồi sửa theo góp ý.`);
-    else if (e.kind === 'approve') lines.push(`- Phạm vi: chủ duyệt bản video này, chưa phải duyệt từng bài đăng. Xem việc đang chờ bằng ${verify}.`);
-    else if (e.kind === 'status') lines.push(`- Bắt đầu từ: ${verify} để xem trạng thái hiện tại, rồi sửa \`status\` trong \`${s.ownerPath}/video.json\` nếu sai.`);
+    if (e.kind === 'fix') lines.push(t('- Start here: `node ph.mjs verify --production {0}`, then make the changes in the note.', s.ownerPath));
+    else if (e.kind === 'approve') lines.push(t('- Scope: the owner approves this cut of the video, not each post. See what is still waiting with `node ph.mjs verify --production {0}`.', s.ownerPath));
+    else if (e.kind === 'status') lines.push(t('- Start here: `node ph.mjs verify --production {0}` shows the current status. Correct `status` in `{0}/video.json` if it is wrong.', s.ownerPath));
     return lines.join('\n');
   }
-  if (e.kind === 'fix') lines.push(`- Bắt đầu từ: \`node tooling/production-house/cli.mjs verify --production ${s.ownerPath}\`, rồi làm theo hướng dẫn riêng của dạng video này.`);
-  else if (e.kind === 'approve') lines.push(`- Phạm vi: chủ duyệt bản video này, chưa phải duyệt từng bài đăng. Xem việc đang chờ bằng \`node tooling/production-house/cli.mjs verify --production ${s.ownerPath}\`; không chạy \`publish:approve --all\`. Cần duyệt bài đăng nào thì hỏi chủ.`);
-  else if (e.kind === 'status') lines.push(`- Bắt đầu từ: \`node tooling/production-house/cli.mjs verify --production ${s.ownerPath}\` để xem trạng thái hiện tại. Bài đã đăng thì ghi bằng \`npm run publish:mark-posted -- ${s.ownerPath} --post <route> --url <link bài>\`, từng bài một.`);
+  if (e.kind === 'fix') lines.push(t('- Start here: `node tooling/production-house/cli.mjs verify --production {0}`, then follow the guideline for this video format.', s.ownerPath));
+  else if (e.kind === 'approve') lines.push(t('- Scope: the owner approves this cut of the video, not each post. See what is still waiting with `node tooling/production-house/cli.mjs verify --production {0}`. Do not run `publish:approve --all`. If a post needs approval, ask the owner.', s.ownerPath));
+  else if (e.kind === 'status') lines.push(t('- Start here: `node tooling/production-house/cli.mjs verify --production {0}` shows the current status. Record each live post, one at a time, with `npm run publish:mark-posted -- {0} --post <route> --url <post link>`.', s.ownerPath));
   return lines.join('\n');
 }
 
@@ -218,29 +227,29 @@ export function feedbackPrompt(entries, { now = new Date(), studio = false } = {
   const videos = entries.filter(e => e.type === 'video').sort((a, b) => a.subject.title.localeCompare(b.subject.title, 'vi') || a.key.localeCompare(b.key));
   const report = studio ? REPORT_COMMAND : LOCAL_REPORT_COMMAND;
   const head = studio ? [
-    `Xử lý từng góp ý dưới đây trong repo media-forge (lấy lúc ${vnTime(now.toISOString())} giờ VN). Báo lại từng mục: đã làm gì, lệnh nào, kết quả.`,
+    t('Handle each note below in the media-forge repo (copied at {0} Vietnam time). Report on each item: what you did, which command you ran and the result.', vnTime(now.toISOString())),
     '',
-    'Quy tắc:',
-    '- Không đăng bài và không tốn tiền khi chưa có sự đồng ý của chủ đã ghi trong góp ý.',
-    '- "Duyệt được" trong góp ý chính là sự đồng ý của chủ, chỉ cho đúng mục đó.',
-    '- Sau mọi thay đổi lịch, đọc lại Buffer để chắc lịch đúng.',
-    '- Việc nào chưa rõ hoặc cần quyết định của chủ: dừng mục đó và hỏi.',
+    t('Rules:'),
+    t('- Do not post or spend money without the owner’s consent, written in a note.'),
+    t('- "Approve" in a note is the owner’s consent, for that item only.'),
+    t('- After any schedule change, read Buffer again to make sure the schedule is right.'),
+    t('- If something is unclear or needs the owner’s decision, stop that item and ask.'),
   ] : [
-    `Xử lý từng góp ý dưới đây trong Production House trên máy này (lấy lúc ${vnTime(now.toISOString())} giờ VN). Chạy lệnh từ thư mục ứng dụng. Đường dẫn \`projects/…\` tính từ thư mục dữ liệu, xem dòng \`data\` của \`node ph.mjs doctor --check\`. Báo lại từng mục: đã làm gì, lệnh nào, kết quả.`,
+    t('Handle each note below in Production House on this computer (copied at {0} Vietnam time). Run commands from the app folder. `projects/…` paths start from the data folder, shown on the `data` line of `node ph.mjs doctor --check`. Report on each item: what you did, which command you ran and the result.', vnTime(now.toISOString())),
     '',
-    'Quy tắc:',
-    '- Không đăng bài, không duyệt thay chủ, không gửi lịch lên kênh, không tốn tiền. Chỉ sửa giờ trong tệp kế hoạch khi góp ý yêu cầu.',
-    '- Kế hoạch đăng của video là một tệp riêng, tách với bài trong Quản lý kênh. Không tạo bản nháp trùng ở đó.',
-    '- "Duyệt được" trong góp ý là sự đồng ý của chủ cho đúng mục đó, không phải lệnh đăng.',
-    '- Sau mọi thay đổi, đọc lại tệp vừa sửa.',
-    '- Việc nào chưa rõ hoặc cần quyết định của chủ: dừng mục đó và hỏi.',
+    t('Rules:'),
+    t('- Do not post, approve for the owner, send a schedule to a channel or spend money. Change a time in the plan file only when a note asks for it.'),
+    t('- A video’s posting plan is its own file, separate from the posts in Channels. Do not create a duplicate draft there.'),
+    t('- "Approve" in a note is the owner’s consent for that item only. It is not an order to post.'),
+    t('- After any change, read the edited file again.'),
+    t('- If something is unclear or needs the owner’s decision, stop that item and ask.'),
   ];
   const saved = entries.some(e => e.id);
   if (saved) head.push(
-    '- Góp ý được lưu từ trước, có thể đã cũ. Mục ghi "DỪNG" thì không làm.',
-    `- Xong mục nào, báo lại mục đó: \`${report} --done <mã> --note "<đã làm gì, kết quả>"\`. Cần chủ quyết: \`${report} --ask <mã> --note "<câu hỏi>"\`.`,
-    studio ? '- Báo `--done` không tự làm việc gì: với "Duyệt được" phải chạy lệnh duyệt trước rồi mới báo.'
-      : '- Báo `--done` không tự làm việc gì. Bài đăng "Duyệt được" còn chờ chủ lập lịch: báo bằng `--ask`.',
+    t('- These notes were saved earlier and may be out of date. Skip any item marked "STOP".'),
+    t('- Report each item as you finish it: `{0} --done <ID> --note "<what you did, result>"`. If the owner must decide: `{0} --ask <ID> --note "<question>"`.', report),
+    studio ? t('- Reporting `--done` does nothing by itself. For "Approve", run the approve command first, then report.')
+      : t('- Reporting `--done` does nothing by itself. A post marked "Approve" still waits for the owner to schedule it, so report it with `--ask`.'),
   );
   const blocks = [...posts, ...videos].map((e, i) => (e.type === 'post' ? postBlock(e, i + 1, studio) : videoBlock(e, i + 1, studio)));
   return `${[...head, '', ...blocks.flatMap(b => [b, ''])].join('\n').trimEnd()}\n`;

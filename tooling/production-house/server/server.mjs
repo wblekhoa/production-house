@@ -67,6 +67,7 @@ const staticRoutes = new Map([
   ["/production-house/guides/editatlas-techniques.json", { path: "shared/video/editatlas/techniques.json", contentType: "application/json; charset=utf-8" }],
   // The needs vocabulary with its match words, for "Gợi ý tham khảo" on a video page (MF-LIB-013). Read-only.
   ["/production-house/guides/video-needs.json", { path: "shared/video/needs.json", contentType: "application/json; charset=utf-8" }],
+  ...['i18n','vi','vi-shell','vi-labels','vi-library','vi-sound','vi-app','vi-schedule','vi-feedback','vi-content','sound-player'].map(name => [`/production-house/assets/${name}.mjs`, { path: `tooling/production-house/projector/${name}.mjs`, contentType: "text/javascript; charset=utf-8" }]),
   ["/production-house/assets/style-intent.mjs", { path: "tooling/production-house/projector/style-intent.mjs", contentType: "text/javascript; charset=utf-8" }],
   ["/production-house/assets/style-mix.mjs", { path: "tooling/production-house/projector/style-mix.mjs", contentType: "text/javascript; charset=utf-8" }],
   ["/production-house/assets/knowledge-library.mjs", { path: "tooling/production-house/projector/knowledge-library.mjs", contentType: "text/javascript; charset=utf-8" }],
@@ -462,12 +463,12 @@ export function createProductionHouseServer({
         const input=JSON.parse(Buffer.concat(chunks).toString('utf8'));
         sendJson(response,method,200,await social(realWorkspaceRoot,input));
       }catch(e){
-        const message=e.code||e instanceof SyntaxError?'Không đọc được dữ liệu. Kiểm tra tệp và thử lại.':e.message;
+        const message=e.code||e instanceof SyntaxError?'The data could not be read. Check the file and try again.':e.message;
         sendJson(response,method,400,{code:'channels_error',message});
       }
       return;
     }
-    if (!publishStudio && method === 'POST' && !['/__production-house/workspace-file-action','/__production-house/feedback-queue','/__production-house/channel-target','/__production-house/workspace-feedback','/__production-house/workspace-learn','/__production-house/reference-link'].includes(request.url)) { sendJson(response,method,403,{code:'local_only',message:'Bản cục bộ chưa kết nối nhà cung cấp.'}); return; }
+    if (!publishStudio && method === 'POST' && !['/__production-house/workspace-file-action','/__production-house/feedback-queue','/__production-house/channel-target','/__production-house/workspace-feedback','/__production-house/workspace-learn','/__production-house/reference-link'].includes(request.url)) { sendJson(response,method,403,{code:'local_only',message:'This local copy is not connected to a provider.'}); return; }
     const learnPost = method === 'POST' && request.url === '/__production-house/workspace-learn';
     const feedbackPost = method === 'POST' && request.url === '/__production-house/workspace-feedback';
     const linkPost = method === 'POST' && request.url === '/__production-house/reference-link';
@@ -529,8 +530,8 @@ export function createProductionHouseServer({
         sendJson(response, method, result.status, result.body);
       } catch (error) {
         // A full file is refused before the write (507): nothing is lost, and the page says how to make room.
-        if (error?.code === 'queue_too_large') sendJson(response, method, 507, { code: 'queue_too_large', message: `Tệp hàng đợi đã đầy. Nhờ AI cất tệp cũ (${trusted(realWorkspaceRoot) ? 'docs/PRODUCTION-HOUSE.md, Hàng đợi góp ý' : `${QUEUE_FILE} trong thư mục dữ liệu`}) rồi thử lại.` });
-        else sendJson(response, method, 500, { code: error?.code === 'queue_unsafe' ? 'queue_unsafe' : 'queue_failed', message: 'Không đọc hoặc ghi được hàng đợi góp ý.' });
+        if (error?.code === 'queue_too_large') sendJson(response, method, 507, { code: 'queue_too_large', message: `The queue file is full. Ask AI to archive the old one (${trusted(realWorkspaceRoot) ? 'docs/PRODUCTION-HOUSE.md' : QUEUE_FILE}), then try again.` });
+        else sendJson(response, method, 500, { code: error?.code === 'queue_unsafe' ? 'queue_unsafe' : 'queue_failed', message: 'The feedback queue could not be read or written.' });
       }
       return;
     }
@@ -548,7 +549,7 @@ export function createProductionHouseServer({
       if(recheckRunning || studioWrites){sendJson(response,method,409,{code:'publish_busy'});return;}
       recheckRunning=true;
       try {sendJson(response,method,200,await refreshAnalytics({root:realWorkspaceRoot,productions:analyticsProductions(),now:new Date(timestampFrom(now))}));}
-      catch(error){sendJson(response,method,409,{code:'analytics_refresh_failed',message: error.code === 'wrong_root' ? 'PH đang phục vụ checkout khác.' : 'Chưa cập nhật được. Có thể một tác vụ đăng bài đang chạy; thử lại sau.'});}
+      catch(error){sendJson(response,method,409,{code:'analytics_refresh_failed',message: error.code === 'wrong_root' ? 'Production House is serving a different checkout.' : 'Not updated. A post may be going out right now; try again later.'});}
       finally{recheckRunning=false;}
       return;
     }
@@ -595,7 +596,7 @@ export function createProductionHouseServer({
         }
         const found = await runRecheck({ root: realWorkspaceRoot, targets, runner: recheckRunner, read: t => readPublishing({ ownerRoot: t.ownerRoot, now: clock() }) });
         sendJson(response, method, 200, { schemaVersion: 1, ...found, remaining: waiting - (found.checked - found.unanswered), unreachable });
-      } catch { sendJson(response, method, 500, { code: 'recheck_failed', message: 'Không kiểm được. Thử lại sau.' }); }
+      } catch { sendJson(response, method, 500, { code: 'recheck_failed', message: 'The check did not run. Try again later.' }); }
       finally { try { release?.(); } finally { recheckRunning = false; } }
       return;
     }
@@ -761,7 +762,7 @@ export function createProductionHouseServer({
         const content=staticRoute.contentType.startsWith('text/html')
           ? fs.readFileSync(filePath,'utf8').replace('__PH_WORKSPACE__',identity(realWorkspaceRoot))
             .replace('__PH_STUDIO__',trusted(realWorkspaceRoot)?'connected':'local')
-            .replace('__PH_MODE__',trusted(realWorkspaceRoot)?'Studio đã kết nối':'Studio trên máy')
+            .replace('__PH_MODE__',trusted(realWorkspaceRoot)?'Studio connected':'Studio on this computer')
           : fs.readFileSync(filePath);
         send(response, method, 200, content, staticRoute.contentType);
       } catch (error) {
@@ -1057,10 +1058,10 @@ export function createProductionHouseServer({
           if (!input || typeof input !== 'object' || Array.isArray(input)) { sendJson(response, method, 400, { code: 'invalid_input' }); return; }
           // MF-LIB-015: the same local review session saves a link; only `url` is read, the server picks the file.
           if (linkPost) {
-            if (Object.keys(input).some(k => k !== 'url') || typeof input.url !== 'string' || input.url.length > 600) { sendJson(response, method, 400, { code: 'invalid_link', message: 'Link không hợp lệ.' }); return; }
+            if (Object.keys(input).some(k => k !== 'url') || typeof input.url !== 'string' || input.url.length > 600) { sendJson(response, method, 400, { code: 'invalid_link', message: 'This link is not valid.' }); return; }
             let result;
             try { result = await linkSaver({ root: realWorkspaceRoot, url: input.url }); }
-            catch (error) { sendJson(response, method, 422, { code: 'link_not_saved', message: String(error?.message ?? 'Không lưu được link.').slice(0, 200) }); return; }
+            catch (error) { sendJson(response, method, 422, { code: 'link_not_saved', message: String(error?.message ?? 'The link could not be saved.').slice(0, 200) }); return; }
             sendJson(response, method, 200, { status: result.status, id: result.id, title: result.title, need: result.need ?? '', note: result.note ?? '' }); return;
           }
           // MF-PUB-038: same-origin local session, fixed action set and server-resolved file identity.
@@ -1084,14 +1085,14 @@ export function createProductionHouseServer({
             if (input.good !== true || Object.keys(input).some(k => !['good','productionKey','inputHash','itemId','itemHash','keep'].includes(k))
               || workspace.inputHash !== input.inputHash || item?.kind !== 'outputs' || item.mime !== 'video/mp4'
               || item.sha256 !== input.itemHash || item.status !== 'source' || item.lifecycle === 'rejected-history') {
-              sendJson(response,method,409,{code:'invalid_sample',message:'Chọn lại bản MP4 hiện tại.'}); return;
+              sendJson(response,method,409,{code:'invalid_sample',message:'Choose the current MP4 again.'}); return;
             }
             try {
               const result = await learnStyle(realWorkspaceRoot,workspace.production.ownerPath+'/'+item.path,
                 {good:true,keep:input.keep,expected:item.sha256});
               sendJson(response,method,200,result);
             } catch (e) {
-              sendJson(response,method,422,{code:'sample_failed',message:e.code?'Không lưu được mẫu. Kiểm tra FFmpeg và quyền ghi.':e.message});
+              sendJson(response,method,422,{code:'sample_failed',message:e.code?'The sample could not be saved. Check FFmpeg and write access.':e.message});
             }
             return;
           }

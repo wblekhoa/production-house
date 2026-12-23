@@ -69,7 +69,7 @@ function postFiles(ownerRoot, plan, post, names) {
     const source = plan.variants?.[post.variant];
     if (source?.type === 'text' && source.language === 'en' && source.file === 'publish/linkedin-text.en.txt') {
       const safe = realFile(ownerRoot, source.file);
-      if (safe) add('Nội dung tiếng Anh', safe.file);
+      if (safe) add('English text', safe.file);
     }
     return files;
   }
@@ -82,11 +82,11 @@ function postFiles(ownerRoot, plan, post, names) {
     if (twin) { video = path.join(ownerRoot, 'output', twin); stem = twin.replace(/\.(mp4|mov)$/, ''); }
   }
   const small = stem && post.platform === 'facebook' && names.find(n => n === `${stem}.fb100.mp4`);
-  add(small ? 'Video (dưới 100 MB cho Facebook)' : 'Video', small ? path.join(ownerRoot, 'output', small) : video);
+  add(small ? 'Video (under 100 MB for Facebook)' : 'Video', small ? path.join(ownerRoot, 'output', small) : video);
   if (stem) {
     const lang = String(post.variant ?? '').split('-')[0] || 'vi';
     const base = stem.replace(/\.(en|vi)$/, '');
-    add('Phụ đề', path.join(ownerRoot, 'output', `${base}.${lang}.srt`));
+    add('Captions', path.join(ownerRoot, 'output', `${base}.${lang}.srt`));
     const thumbs = [`${base}.${lang}.thumbnail.png`, `${base}.thumbnail.png`];
     add('Thumbnail', path.join(ownerRoot, 'output', thumbs.find(t => names.includes(t)) ?? thumbs[1]));
   }
@@ -96,7 +96,7 @@ function postFiles(ownerRoot, plan, post, names) {
     // An English post on YouTube takes the English package (YOUTUBE-EN-PACKAGE-*) when there is one.
     const en = String(post.variant ?? '').startsWith('en-') && kind === 'YOUTUBE';
     try { pkgs = fs.readdirSync(path.join(ownerRoot, 'publish')).filter(n => n.startsWith(`${kind}-${en ? 'EN-' : ''}PACKAGE-`) && n.endsWith('.md')).sort(); } catch { /* none */ }
-    if (pkgs.length) add('Gói đăng', path.join(ownerRoot, 'publish', pkgs.at(-1)));
+    if (pkgs.length) add('Posting package', path.join(ownerRoot, 'publish', pkgs.at(-1)));
   }
   return files;
 }
@@ -284,13 +284,13 @@ export function buildSchedule({ productions, now = new Date(), rules = loadPosti
     const status = p.status, issue = postWarning(p, status);
     if (issue) warn(status, issue.level, [p], issue.message);
     // A past draft (often a hand-posted route) was simply never done.
-    else if (status === 'draft' && p.when && Date.parse(p.when) < now.getTime() - OVERDUE_GRACE_MS) warn('overdue', 'note', [p], 'Nháp có giờ cũ, chưa đăng');
+    else if (status === 'draft' && p.when && Date.parse(p.when) < now.getTime() - OVERDUE_GRACE_MS) warn('overdue', 'note', [p], 'Draft past its time, not posted');
   }
   // Only committed posts can collide; drafts (e.g. a manual Facebook route waiting for a choice) are not yet a plan.
   const active = posts.filter(p => p.state === 'published' || p.state === 'scheduled' || p.state === 'approved');
   const groups = by => active.reduce((map, p) => { const k = by(p); if (k) map.set(k, [...(map.get(k) ?? []), p]); return map; }, new Map());
   for (const items of groups(p => `${p.productionId}|${p.channel}|${p.surface ?? ''}`).values()) {
-    if (items.length > 1) warn('duplicate', 'warn', items, 'Cùng một video có hơn một bài trên cùng kênh');
+    if (items.length > 1) warn('duplicate', 'warn', items, 'One video has more than one post on this channel');
   }
   // MF-PUB-036: the same checks as suggestions and caption audit, including dated drafts.
   // Rejection alone cannot cancel a remote job. Preserve such reservations in capacity checks.
@@ -315,14 +315,14 @@ export function buildSchedule({ productions, now = new Date(), rules = loadPosti
         : slot ? planned.filter(q => feedKey(q) === feedKey(p) && Date.parse(q.when) === Date.parse(p.when))
         : daily ? planned.filter(q => channelKey(q) === channelKey(p) && q.day === p.day) : [p];
       const messages = {
-        'same-slot': 'Nhiều bài trùng một khung giờ trên cùng luồng',
-        capacity: rule.maxPerTopicPerWeek ? `Hơn ${rule.maxPerTopicPerWeek} video cùng chủ đề một tuần trên cùng kênh` : `Hơn ${rule.maxPerWeek} video tổng cộng một tuần trên cùng kênh`,
-        'mixed-topics': rule.maxTopicsPerWeek ? `Một tuần tối đa ${rule.maxTopicsPerWeek} chủ đề trên cùng kênh` : 'Một tuần chỉ đăng một chủ đề trên cùng kênh',
-        'same-day': `Kênh này đăng tối đa ${rule.maxPerDay} bài một ngày`,
-        'off-day': 'Ngày không nằm trong lịch của kênh',
-        'off-slot': `Kênh này đăng lúc ${(rule.times || []).join(' và ')} (giờ Việt Nam)`,
-        'off-hours': 'Ngoài giờ làm việc (thứ Hai–thứ Sáu, 09:00-17:00)',
-        spacing: `Các bài trên cùng luồng cần cách nhau ít nhất ${rule.minSpacingHours} giờ`
+        'same-slot': 'Several posts share one time slot in the same feed',
+        capacity: rule.maxPerTopicPerWeek ? `Over this channel’s weekly limit for one topic: ${rule.maxPerTopicPerWeek}` : `Over this channel’s weekly limit for all videos: ${rule.maxPerWeek}`,
+        'mixed-topics': rule.maxTopicsPerWeek ? `Over this channel’s weekly limit for topics: ${rule.maxTopicsPerWeek}` : 'This channel posts one topic a week',
+        'same-day': `Over this channel’s daily limit for posts: ${rule.maxPerDay}`,
+        'off-day': 'This day is not in the channel’s schedule',
+        'off-slot': `This channel posts at ${(rule.times || []).join(' and ')} (Vietnam time)`,
+        'off-hours': 'Outside work hours (Monday to Friday, 09:00-17:00)',
+        spacing: `Too close to another post in the same feed. Minimum gap: ${rule.minSpacingHours} h`
       };
       warn(weekly ? 'too-many' : issue, 'warn', items, messages[issue]);
     }

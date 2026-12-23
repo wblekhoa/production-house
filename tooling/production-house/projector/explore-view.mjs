@@ -1,25 +1,30 @@
-// PH-UI-001. The two pages that need no search words: Khám phá starts from an idea or a picture, Kho có gì says what
+// PH-UI-001. The two pages that need no search words: Explore starts from an idea or a picture, What’s inside says what
 // each library holds and what the AI does with it.
+import { dataText, locale, t } from './i18n.mjs';
+import { intentLabel } from './style-intent.mjs';
 import { LIBRARY_GROUPS, KIND_HOME, routeHash } from './library-groups.mjs';
 import { directions, ideaRoutes } from './style-mix.mjs';
 import { searchShowcase, showcaseEndpoint, showcaseMediaUrl, validateShowcase } from './showcase-library.mjs';
-import { musicBedsEndpoint, searchSounds, sfxEndpoint, sfxLibraryEndpoint } from './extra-libraries.mjs';
+import { musicBedsEndpoint, searchSounds, sfxEndpoint, sfxLibraryEndpoint, soundSamples } from './extra-libraries.mjs';
+import { createSoundPlayer } from './sound-player.mjs';
 
 /** `it` is the picture the visitor chose: it leads the suggestions on arrival. */
 export const styleSearch = (q, it) => routeHash({ library: 'knowledge', scope: 'styles', ...(q.trim() ? { q: q.trim() } : {}), ...(it ? { pick: it.kind + ':' + it.id } : {}) });
 
 // Pictures chosen by eye for labels whose top match reads as something else; a missing one falls back to the matcher's order.
 const PICTURE_FOR = {
-  'Hoài niệm, xưa cũ': '1920s Silent Film', 'Nghiêm túc, đáng tin': 'Data Storytelling', 'Nhẹ nhàng, thư giãn': 'Colour Field soak-stain',
-  'Mơ màng': 'Pulsed woodland illumination', 'Sản phẩm cầm được': 'Product colourway lineup', 'Chân dung, câu chuyện con người': 'Umber glazes',
+  nostalgic: '1920s Silent Film', serious: 'Data Storytelling', calm: 'Colour Field soak-stain',
+  dreamy: 'Pulsed woodland illumination', product: 'Product colourway lineup', people: 'Umber glazes',
+  bold: '60s Spy Title Sequence', work: 'Isometric Infographic', energetic: '80s Cel Anime',
 };
+const pictureFor = label => PICTURE_FOR[Object.keys(PICTURE_FOR).find(id => intentLabel(id) === label)];
 const drawn = src => src.includes('/thumbnail.svg?');
 /** Moods then subjects, each with a style the label really leads to. No picture appears twice; a source picture beats a drawing. */
 export function pictureRoutes(items, sourcesOf, each = 6) {
   const used = new Set();
   return ideaRoutes(items, each).map(labels => labels.flatMap(label => {
     const fits = directions(items, label, 48).map(r => r.it).filter(it => !used.has(it) && sourcesOf(it).length);
-    const it = fits.find(x => x.title === PICTURE_FOR[label]) ?? fits.find(x => !drawn(sourcesOf(x)[0])) ?? fits[0];
+    const it = fits.find(x => x.title === pictureFor(label)) ?? fits.find(x => !drawn(sourcesOf(x)[0])) ?? fits[0];
     if (!it) return [];
     used.add(it);
     return [{ label, it }];
@@ -28,34 +33,34 @@ export function pictureRoutes(items, sourcesOf, each = 6) {
 
 /** What is inside, then what the AI does with it. */
 export const LIBRARY_ABOUT = {
-  styles: 'Các kiểu hình để chọn, từ điện ảnh đến vẽ tay. AI dựng video theo kiểu bạn chọn.',
-  references: 'Video và link để xem cách người khác làm. AI học bố cục, nhịp dựng và chuyển động từ đây.',
-  showcase: 'Cách đưa giao diện sản phẩm lên hình. AI dùng khi video cần quay màn hình ứng dụng.',
-  sound: 'Nhạc nền và hiệu ứng âm thanh. AI chọn theo cảnh và nhịp.',
-  craft: 'Chuyển cảnh, camera, chữ, màu và mẫu dựng ngắn. Mỗi mục là một gợi ý để AI làm theo, nhiều mục kèm link bài gốc.',
-  lessons: 'Công cụ nên dùng khi làm video. AI tra khi cần chọn cách làm.',
+  styles: t('Looks to choose from, from film to hand-drawn. AI builds the video in the look you pick.'),
+  references: t('Videos and links that show how others do it. AI learns layout, pacing and motion here.'),
+  showcase: t('Ways to show a product interface. AI uses them when a video needs an app on screen.'),
+  sound: t('Music and sound effects. AI picks them to fit the scene and the pace.'),
+  craft: t('Transitions, camera, text, color and short edit templates. Each one is a direction for AI to follow.'),
+  lessons: t('Tools worth using for video. AI checks them when it chooses how to work.'),
 };
 
-/** Showcase and Âm thanh live in their own files. A file that cannot be read gives null, never zero. */
+/** Showcase and Sound live in their own files. A file that cannot be read gives null, never zero. */
 export async function shelfCounts(fetcher = fetch) {
   const read = async url => { try { const r = await fetcher(url, { cache: 'no-store' }); return r.ok ? await r.json() : null; } catch { return null; } };
   const [cases, beds, all, few] = await Promise.all([showcaseEndpoint, musicBedsEndpoint, sfxLibraryEndpoint, sfxEndpoint].map(read));
   let showcase = null, covers = [], stills = null;
-  try { const data = stills = validateShowcase(cases); showcase = data.stills.length + data.pending.length; covers = data.stills.map(s => showcaseMediaUrl(s.id)); } catch { /* the page itself reports the error */ }
+  try { const data = stills = validateShowcase(cases); showcase = data.stills.length + data.pending.length; covers = data.stills.map(s => ({ id: s.id, src: showcaseMediaUrl(s.id) })); } catch { /* the page itself reports the error */ }
   const sounds = (all ?? few)?.sounds;
   const known = (beds?.beds?.length ?? 0) + (sounds?.length ?? 0);
   const sound = known || (Array.isArray(beds?.beds) && Array.isArray(sounds)) ? known : null;
   // How many entries of each match the words; null when that library could not be read.
   // Sounds are not filed by need, so a need alone never counts them.
   const find = (q, need = []) => ({ showcase: stills && searchShowcase(stills, { query: q, need }).length, sound: need.length ? 0 : sound === null ? null : searchSounds({ beds, library: all, sfx: few }, q) });
-  return { showcase, covers, sound, find };
+  return { showcase, covers, sound, samples: soundSamples(beds, all ?? few), find };
 }
 
 /** One row per library, in menu order. `count` is null when its file could not be read. */
 export function libraryInventory(items, shelves) {
   return LIBRARY_GROUPS.map(({ id, label, route }) => ({
-    id, label, href: routeHash(route),
-    about: id === 'lessons' && items.some(it => it.kind === 'practice') ? 'Công cụ nên dùng và bài học làm video đã ghi lại. AI tra khi cần chọn cách làm.' : LIBRARY_ABOUT[id],
+    id, label: dataText(label), href: routeHash(route),
+    about: id === 'lessons' && items.some(it => it.kind === 'practice') ? t('Tools worth using and lessons from past videos. AI checks them when it chooses how to work.') : LIBRARY_ABOUT[id],
     count: id in shelves ? shelves[id] : items.filter(it => KIND_HOME[it.kind] === id).length,
   }));
 }
@@ -63,10 +68,10 @@ export function libraryInventory(items, shelves) {
 export function renderExplore({ root, el, button, items, sourcesOf, previewImage, onNavigate }) {
   const page = el('div', undefined, 'explore');
   const ask = el('form', undefined, 'explore-ask');
-  const title = el('label', 'Bạn muốn làm video gì?', 'explore-title');
+  const title = el('label', t('What video do you want to make?'), 'explore-title');
   const field = el('input'); field.type = 'search'; field.id = title.htmlFor = 'explore-idea'; field.name = 'q'; field.autocomplete = 'off';
-  field.placeholder = 'Quán cà phê ấm cúng, nhịp chậm';
-  const go = el('button', 'Tìm phong cách', 'button primary'); go.type = 'submit';
+  field.placeholder = t('A cozy coffee shop, slow pace');
+  const go = el('button', t('Find a style'), 'button primary'); go.type = 'submit';
   const line = el('div', undefined, 'explore-line'); line.append(field, go);
   ask.append(title, line);
   ask.addEventListener('submit', event => { event.preventDefault(); onNavigate(styleSearch(field.value)); });
@@ -81,36 +86,57 @@ export function renderExplore({ root, el, button, items, sourcesOf, previewImage
       previewImage(box, [...sourcesOf(it)], { item: it, keepBox: true });
       grid.append(link);
     }
-    group.append(el('h2', ['Theo cảm xúc', 'Theo chủ đề'][i]), grid);
+    group.append(el('h2', [t('By mood'), t('By subject')][i]), grid);
     page.append(group);
   }
-  page.append(button('Xem kho có gì', () => onNavigate(routeHash({ library: 'knowledge' })), 'button explore-more'));
+  page.append(button(t('See what’s inside'), () => onNavigate(routeHash({ library: 'knowledge' })), 'button explore-more'));
   root.append(page);
+}
+
+// What each shop window shows, chosen by eye. A missing one falls back to a spread over the shelf, where neighbours look alike.
+const WINDOWS = {
+  styles: ['ukiyoe', 'cel-anime-80s', 'crayon-book'], references: ['aichrislee-922082', 'lalulu-create-091362', 'andriyfernandes-807308'],
+  showcase: ['nixtio-peptide-therapy', 'zajno-open-source-ai-tool', 'phenomenon-aquacrop-agri-app'],
+  craft: ['parcel-idle', 'grid-bars', 'slider-retarget'], lessons: ['cpp-3d-styles', 'asc', 'remotion'],
+};
+/** Three entries of `[{ id, sources }]` for one library's window. */
+export function windowPictures(library, own) {
+  const picked = (WINDOWS[library] ?? []).flatMap(id => own.find(x => x.id === id) ?? []);
+  const rest = own.filter(x => !picked.includes(x)), step = Math.max(1, Math.floor(rest.length / 3));
+  return [...picked, ...rest.filter((_, i) => i % step === 0)].slice(0, 3);
 }
 
 export function renderInventory({ root, el, items, shelves, sourcesOf, previewImage }) {
   const rows = libraryInventory(items, shelves), list = el('div', undefined, 'inventory');
   for (const row of rows.filter(r => r.count !== 0)) {
-    const link = el('a', undefined, 'inventory-row'); link.href = row.href; link.dataset.library = row.id;
-    const text = el('span', undefined, 'inventory-text'), name = el('strong', row.label);
-    if (row.count) name.append(el('span', row.count.toLocaleString('vi-VN'), 'inventory-count'));
-    text.append(name, el('span', row.about));
-    link.append(text);
-    const pictures = el('span', undefined, 'inventory-pictures'); pictures.setAttribute('aria-hidden', 'true');
-    const own = row.id === 'showcase' ? (shelves.covers ?? []).map(src => [src])
-      : items.filter(it => KIND_HOME[it.kind] === row.id).map(sourcesOf).filter(s => s.length && !drawn(s[0]));
-    // Spread over the shelf: neighbours in the list look alike.
-    for (const sources of own.filter((_, i) => i % Math.ceil(own.length / 4) === 0).slice(0, 4)) {
-      const box = el('span', undefined, 'knowledge-media'); pictures.append(box);
-      previewImage(box, [...sources]);
+    const card = el('section', undefined, 'inventory-card'); card.dataset.library = row.id;
+    const view = el('div', undefined, 'inventory-window');
+    if (row.id === 'sound') {
+      for (const s of shelves.samples ?? []) {
+        const line = el('div', undefined, 'inventory-sound'); line.append(el('span', s.title, 'inventory-sound-name'), createSoundPlayer(document, { src: s.src, label: s.title, seconds: s.seconds }));
+        view.append(line);
+      }
+    } else {
+      view.setAttribute('aria-hidden', 'true');
+      // Tools have no picture of their own, so their drawings explain them better than a project's banner does.
+      const own = row.id === 'showcase' ? (shelves.covers ?? []).map(c => ({ id: c.id, sources: [c.src] }))
+        : items.filter(it => KIND_HOME[it.kind] === row.id).map(it => { const all = sourcesOf(it); return { id: it.id, sources: row.id === 'lessons' ? all.filter(drawn) : all.filter(s => !drawn(s)) }; }).filter(x => x.sources.length);
+      for (const { sources } of windowPictures(row.id, own)) {
+        const box = el('span', undefined, 'knowledge-media'); view.append(box);
+        previewImage(box, [...sources]);
+      }
     }
-    if (pictures.childElementCount) link.append(pictures);
-    list.append(link);
+    if (view.childElementCount) card.append(view);
+    const link = el('a', undefined, 'inventory-link'); link.href = row.href;
+    const name = el('strong', row.label);
+    if (row.count) name.append(el('span', row.count.toLocaleString(locale), 'inventory-count'));
+    link.append(name); card.append(link, el('p', row.about));
+    list.append(card);
   }
   root.append(list);
   const empty = rows.filter(r => r.count === 0);
   if (empty.length) {
-    const line = el('p', 'Chưa có nội dung: ', 'muted inventory-empty');
+    const line = el('p', t('Nothing here yet:') + ' ', 'muted inventory-empty');
     empty.forEach((r, i) => { const a = el('a', r.label); a.href = r.href; line.append(i ? ', ' : '', a); });
     root.append(line);
   }

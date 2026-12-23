@@ -3,6 +3,8 @@
 // Every write goes through Media Studio's publish routes that PH hosts (MF-PUB-043): the publish lib checks the revision,
 // lint, approval snapshot and provider lock; this module adds no write rule of its own.
 
+import { dataText, t } from './i18n.mjs';
+
 // Vietnam wall time (+07) <-> ISO, same contract as tooling/publish/studio-ui/model.js (localInput / localIso).
 export function localInput(iso) {
   if (!iso) return '';
@@ -19,9 +21,9 @@ export function localIso(local) {
 // mirrored: since 2026-11-11 the tool also accepts a schedule-only save on an approved post not yet sent (MF-PUB-052); PH has no control for it.
 export function editState(post) {
   if (!post) return { kind: 'missing' };
-  if (post.publishStatus === 'posted' || post.postedAt) return { kind: 'locked', reason: 'Bài đã đăng được giữ nguyên để lưu lịch sử.' };
+  if (post.publishStatus === 'posted' || post.postedAt) return { kind: 'locked', reason: t('This post is out. It stays as it is, for the record.') };
   if (post.providerPostId || ['scheduled', 'pending', 'sent'].includes(post.providerStatusLatest?.status)) {
-    return { kind: 'locked', reason: 'Bài đã gửi sang Buffer nên nội dung giữ nguyên. Bài còn chờ trên Buffer thì dời giờ được ở mục "Dời lịch".' };
+    return { kind: 'locked', reason: t('This post is in Buffer, so its text is locked. While it still waits there, you can change its time under "Move post".') };
   }
   if (post.approval === 'approved' || post.publishStatus === 'queued') return { kind: 'approved' };
   return { kind: 'draft' };
@@ -36,7 +38,7 @@ export function createPostEditor({ document, fetcher = globalThis.fetch }) {
   const getJson = async (url, init) => {
     const res = await fetcher(url, init);
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw Object.assign(new Error(data.error || 'Không đọc được kế hoạch đăng.'), { status: res.status });
+    if (!res.ok) throw Object.assign(new Error(dataText(data.error) || t('Could not read the posting plan.')), { status: res.status });
     return data;
   };
 
@@ -48,12 +50,12 @@ export function createPostEditor({ document, fetcher = globalThis.fetch }) {
     const noteKey = `${p.key}|${p.routeId}`;
     const block = el('section', undefined, 'schedule-detail-block schedule-editor');
     const head = el('div', undefined, 'schedule-detail-block-head');
-    head.append(el('h3', 'Sửa và duyệt'));
+    head.append(el('h3', t('Edit and approve')));
     const body = el('div', undefined, 'schedule-editor-body');
     const feedback = el('p', handover.get(noteKey) ?? '', 'schedule-detail-feedback'); feedback.setAttribute('role', 'status');
     handover.delete(noteKey);
     block.append(head, body, feedback);
-    body.append(el('p', 'Đang đọc kế hoạch đăng…', 'ph-card-hint'));
+    body.append(el('p', t('Loading the posting plan…'), 'ph-card-hint'));
     let project = null;
 
     async function load() {
@@ -68,23 +70,23 @@ export function createPostEditor({ document, fetcher = globalThis.fetch }) {
 
     function render(post) {
       const state = editState(post);
-      if (state.kind === 'missing') { body.replaceChildren(el('p', 'Không tìm thấy bài này trong kế hoạch đăng. Hãy tải lại PH.', 'ph-hovercard-warning')); return; }
+      if (state.kind === 'missing') { body.replaceChildren(el('p', t('This post is not in the posting plan. Reload PH.'), 'ph-hovercard-warning')); return; }
       const fields = [];
       const field = (label, input) => { const wrap = el('label', undefined, 'schedule-editor-field'); wrap.append(el('span', label, 'schedule-meta'), input); fields.push(wrap); return input; };
       const editable = state.kind === 'draft';
-      const title = post.hasTitle ? field('Tiêu đề', el('input')) : null;
+      const title = post.hasTitle ? field(t('Title'), el('input')) : null;
       if (title) title.value = post.title || '';
-      const caption = field(post.bodyLabel || 'Caption', el('textarea')); caption.rows = 8; caption.value = post.bodyText || '';
-      const tags = field('Hashtag', el('input')); tags.value = post.hashtags || '';
-      const when = field('Giờ đăng (giờ Việt Nam)', el('input')); when.type = 'datetime-local'; when.value = localInput(post.schedule);
+      const caption = field(dataText(post.bodyLabel) || 'Caption', el('textarea')); caption.rows = 8; caption.value = post.bodyText || '';
+      const tags = field(t('Hashtags'), el('input')); tags.value = post.hashtags || '';
+      const when = field(t('Post time (Vietnam time)'), el('input')); when.type = 'datetime-local'; when.value = localInput(post.schedule);
       const whenStart = when.value; // like the old studio: a caption-only save leaves the stored time untouched
       for (const input of [title, caption, tags, when].filter(Boolean)) input.readOnly = !editable;
 
       const notes = [];
-      for (const t of post.lint?.errors ?? []) notes.push(el('p', t, 'ph-hovercard-warning'));
-      for (const t of post.lint?.warnings ?? []) notes.push(el('p', t, 'ph-card-hint'));
+      for (const issue of post.lint?.errors ?? []) notes.push(el('p', dataText(issue), 'ph-hovercard-warning'));
+      for (const issue of post.lint?.warnings ?? []) notes.push(el('p', dataText(issue), 'ph-card-hint'));
       if (state.kind === 'locked') notes.unshift(el('p', state.reason, 'ph-card-hint'));
-      if (state.kind === 'approved') notes.unshift(el('p', 'Đã duyệt. Mở lại bản nháp nếu cần sửa; bài sẽ cần duyệt lại.', 'ph-card-hint'));
+      if (state.kind === 'approved') notes.unshift(el('p', t('Approved. Reopen the draft to edit it; it will need approval again.'), 'ph-card-hint'));
 
       const buttons = el('div', undefined, 'schedule-detail-copy');
       let busy = false, dirty = false;
@@ -92,25 +94,25 @@ export function createPostEditor({ document, fetcher = globalThis.fetch }) {
       const send = async (kind, extra = {}) => {
         if (busy) return;
         busy = true; for (const b of buttons.children) b.disabled = true;
-        feedback.textContent = kind === 'approve' ? 'Đang duyệt…' : kind === 'reopen' ? 'Đang mở lại…' : 'Đang lưu…';
+        feedback.textContent = kind === 'approve' ? t('Approving…') : kind === 'reopen' ? t('Reopening…') : t('Saving…');
         try {
           const result = await getJson('/api/studio/action?' + new URLSearchParams({ project }), {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ selector: post.selector, action: kind, baseRevision: post.revision, origin: 'owner', ...extra }) });
-          feedback.textContent = result.artifactWarning || (kind === 'approve' ? 'Đã duyệt. Bài sẽ được gửi theo lịch.' : kind === 'reopen' ? 'Đã mở lại bản nháp.' : 'Đã lưu.');
+          feedback.textContent = dataText(result.artifactWarning) || (kind === 'approve' ? t('Approved. The post will go out on schedule.') : kind === 'reopen' ? t('Draft reopened.') : t('Saved.'));
           if (onSaved) { handover.set(noteKey, feedback.textContent); onSaved(); } else await load();
         } catch (error) {
           feedback.textContent = error.message;
           if (error.status === 409) await load(); // someone else changed the post: show the fresh version
         } finally { busy = false; for (const b of buttons.children) b.disabled = false; sync(); }
       };
-      const save = action('Lưu thay đổi', () => {
+      const save = action(t('Save changes'), () => {
         const schedule = when.value ? localIso(when.value) : '';
-        if (when.value && !schedule) { feedback.textContent = 'Giờ đăng không hợp lệ.'; return; }
+        if (when.value && !schedule) { feedback.textContent = t('That post time is not valid.'); return; }
         send('save', { bodyText: caption.value, hashtags: tags.value, ...(when.value !== whenStart ? { schedule } : {}), ...(title ? { title: title.value } : {}) });
       }, 'primary');
-      const approve = action('Duyệt bài', () => send('approve'), dirty ? 'secondary' : 'primary');
-      const reopen = action('Mở lại bản nháp', () => send('reopen'));
+      const approve = action(t('Approve post'), () => send('approve'), dirty ? 'secondary' : 'primary');
+      const reopen = action(t('Reopen draft'), () => send('reopen'));
       const sync = () => { if (editable) { save.disabled = !dirty; approve.disabled = dirty; approve.dataset.variant = dirty ? 'secondary' : 'primary'; } };
       if (editable) {
         for (const input of [title, caption, tags, when].filter(Boolean)) input.addEventListener('input', () => { dirty = true; block.dataset.dirty = 'true'; sync(); });

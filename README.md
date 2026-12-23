@@ -35,9 +35,11 @@ Nếu PH báo không nhận ra thư mục, giữ nguyên thư mục đó và ch�
 - **Windows** · bấm đúp `Production House.cmd`.
 - **Terminal** · chạy `npm start`. Muốn chủ động dừng máy chủ, dùng `npm run serve` rồi Ctrl+C. Mở địa chỉ PH in ra trên máy.
 
-Trang **Khám phá** mở đầu tiên. Gõ ý tưởng hoặc chọn một ảnh gợi ý. Trang **Kho có gì** cho biết mỗi thư viện chứa gì.
+Giao diện dùng tiếng Anh. Chọn **VI** ở cuối thanh bên, hoặc góc trên bên phải trên điện thoại, để đổi sang tiếng Việt. PH nhớ lựa chọn này trên trình duyệt.
 
-Trong **Thư viện → Phong cách**, tìm BLOOM., mở phim rồi chọn **Dùng làm mẫu**. Đổi một vai trò rồi chọn **Sao chép cho AI**. Bản xem thử là 360×640, 30 fps. Mã cảnh, âm nhạc và công thức nằm trong [hai dự án mẫu](examples/projects/demo).
+Trang **Explore** mở đầu tiên. Gõ ý tưởng hoặc chọn một ảnh gợi ý. Trang **What’s inside** cho biết mỗi thư viện chứa gì.
+
+Trong **Library → Styles**, tìm BLOOM., mở phim rồi chọn **Use as a template**. Đổi một vai trò rồi chọn **Copy for AI**. Bản xem thử là 360×640, 30 fps. Mã cảnh, âm nhạc và công thức nằm trong [hai dự án mẫu](examples/projects/demo).
 
 ## Thử theo nhu cầu
 
@@ -55,7 +57,7 @@ Trong **Thư viện → Phong cách**, tìm BLOOM., mở phim rồi chọn **Dù
 | Thử phát hiện lịch quá sát | `node ph.mjs channels review` |
 | Thống kê bản trùng, chỉ đọc | `node ph.mjs duplicates` |
 
-**Muốn PH nhớ một video?** Trong Bàn làm việc, ghi chi tiết bạn thích rồi chọn **Tốt · Lưu công thức**. Cần FFmpeg và ffprobe. PH lưu bản phim và công thức theo nội dung tệp. Giữ `source/brief.json`, `source/prompt.txt` và `source/style-recipe.json` cùng dự án để AI khôi phục được cách dựng. Thiếu thông tin thì PH đánh dấu phần còn thiếu.
+**Muốn PH nhớ một video?** Trong Workbench, ghi chi tiết bạn thích rồi chọn **Good · Save recipe**. Cần FFmpeg và ffprobe. PH lưu bản phim và công thức theo nội dung tệp. Giữ `source/brief.json`, `source/prompt.txt` và `source/style-recipe.json` cùng dự án để AI khôi phục được cách dựng. Thiếu thông tin thì PH đánh dấu phần còn thiếu.
 
 ## Dữ liệu của bạn
 
@@ -69,7 +71,7 @@ Lần đầu mở hoặc chạy `doctor`, PH tạo **`~/Production House/Data`**
 
 Có sẵn giao diện desktop chạy qua trình duyệt, quản lý dự án, kiểm tra bản nháp, tìm kiếm, phối và học phong cách, hai phim kèm mã, 21 thẻ nguồn, hướng dẫn YouTube và quản lý kênh. Tra thêm 59 phong cách từ [Lemo OpusCar](https://github.com/lemomo-ai/lemo-opuscar), 1.858 kỹ thuật, 56 phong cách dựng và 22 mẫu từ [EditAtlas](https://edit.trysometh.ing/). Đây là chỉ mục tên và liên kết kèm gợi ý thực hành của PH. Nội dung đầy đủ nằm tại nguồn. Ví dụ, thử `node ph.mjs find "Limited animation"`. Mỗi công cụ có điều kiện cài đặt riêng.
 
-Bản mới không mang theo tài khoản, lịch thật, media khách hàng hay bộ sưu tập riêng của studio. Render 3D cần công cụ bổ sung. Mở **Quản lý kênh** để nhập CSV, lập lịch và lấy đề bài cho AI. Tùy chọn kết nối YouTube để đọc số liệu và Buffer để theo dõi, đặt lịch, đối chiếu trạng thái. Mỗi người tự cấp quyền riêng. Xem [hướng dẫn AI và render thử](docs/AI.md), [cách kết nối và ví dụ nhập liệu](docs/COMMUNICATIONS.md) và [cấu trúc dữ liệu](docs/product/logic/workspace.md).
+Bản mới không mang theo tài khoản, lịch thật, media khách hàng hay bộ sưu tập riêng của studio. Render 3D cần công cụ bổ sung. Mở **Channels** để nhập CSV, lập lịch và lấy đề bài cho AI. Tùy chọn kết nối YouTube để đọc số liệu và Buffer để theo dõi, đặt lịch, đối chiếu trạng thái. Mỗi người tự cấp quyền riêng. Xem [hướng dẫn AI và render thử](docs/AI.md), [cách kết nối và ví dụ nhập liệu](docs/COMMUNICATIONS.md) và [cấu trúc dữ liệu](docs/product/logic/workspace.md).
 
 ## Đồng bộ phong cách, kỹ thuật và prompt từ GitHub
 
@@ -79,7 +81,7 @@ Nhờ AI “Bật đồng bộ phong cách, tìm mẫu đất sét và thử ph�
 node ph.mjs sources enable
 ```
 
-Mở lại PH, vào **Thư viện → Phong cách → Nguồn phong cách**. Chọn [C++ 3D Styles](https://github.com/petergpt/cpp-3d-styles), [Lemo Opuscar](https://github.com/lemomo-ai/lemo-opuscar) hoặc [MG Styles](https://github.com/Vincentwei1021/mg-styles-15). Bấm vào ảnh để đọc cách làm, mở nguồn hoặc phối với phim mẫu. Các mục có sẵn của Lemo giữ mô tả tiếng Việt. Tìm theo tên gốc, mã hoặc từ khóa như “gỗ” và “đất sét”.
+Mở lại PH, vào **Library → Styles → Style source**. Chọn [C++ 3D Styles](https://github.com/petergpt/cpp-3d-styles), [Lemo Opuscar](https://github.com/lemomo-ai/lemo-opuscar) hoặc [MG Styles](https://github.com/Vincentwei1021/mg-styles-15). Bấm vào ảnh để đọc cách làm, mở nguồn hoặc phối với phim mẫu. Các mục có sẵn của Lemo giữ mô tả tiếng Việt. Tìm theo tên gốc, mã hoặc từ khóa như “gỗ” và “đất sét”.
 
 - `node ph.mjs sources status` xem số mục, phiên bản và thời điểm kiểm tra của từng nguồn.
 - `node ph.mjs sources sync` tải ngay một lần. Tải lại trang để xem kết quả.
@@ -89,7 +91,7 @@ Tự cập nhật mặc định tắt. Khi đã bật, PH kiểm tra nguồn đ�
 
 ### Tra cứu và phối nhiều nguồn
 
-Trong **Kỹ thuật → Nguồn GitHub**, chọn một hoặc nhiều repo. Bật **Có prompt mẫu** để tìm theo nội dung prompt. Mở thẻ để sao chép bản gốc hoặc bấm **Dùng làm mẫu** để phối. Trong **Phong cách**, dùng bộ lọc **Nguồn phong cách**. Thẻ chỉ có hướng dẫn chữ được liệt kê trong **Tra cứu bằng tên**.
+Trong **Techniques → GitHub source**, chọn một hoặc nhiều repo. Bật **Has a sample prompt** để tìm theo nội dung prompt. Mở thẻ để sao chép bản gốc hoặc bấm **Use as a template** để phối. Trong **Styles**, dùng bộ lọc **Style source**. Thẻ chỉ có hướng dẫn chữ được liệt kê trong **Look up by name**.
 
 Ví dụ, nhờ AI “Dùng POP. làm mẫu chính, lấy bố cục so sánh sản phẩm từ OpenMontage, chọn một chuyển cảnh từ Video Shotcraft và tìm hiệu ứng âm thanh phù hợp.” AI có thể tra cứu như sau.
 
@@ -102,7 +104,7 @@ node ph.mjs style mix "So sánh hai sản phẩm" POP. recipe:openmontage-produc
 
 Xem [danh sách nguồn và quy tắc tránh trùng](docs/product/logic/workspace.md#nguon-github). `node ph.mjs style list --sources --stats` cho biết từng nguồn bổ sung có bao nhiêu mục mới, trùng hoặc vượt giới hạn. Số lượng có thể khác nhau giữa các kho cá nhân.
 
-## Ảnh repo trong Công cụ & kinh nghiệm
+## Ảnh repo trong Tools & lessons
 
 PH dùng được ngay khi ngoại tuyến với hình minh họa có sẵn. Nếu muốn xem ảnh từ GitHub, hãy nhờ AI đọc [danh sách nguồn](shared/video/repo-covers.json) và chạy lệnh sau trên máy đã có Chrome và Playwright.
 
@@ -110,7 +112,7 @@ PH dùng được ngay khi ngoại tuyến với hình minh họa có sẵn. N�
 node tools/capture-repo-covers.mjs cpp-3d-styles
 ```
 
-Bỏ tên cuối để lấy tất cả ảnh trong danh sách. Lệnh chỉ tải ảnh công khai từ GitHub hoặc trang được README của dự án dẫn tới. Ảnh động được chụp tại khung đã chọn. Một số repo dùng thẻ chia sẻ của GitHub. Ảnh lưu ở `~/.cache/production-house/repo-covers/`, riêng trên máy. Tải lại Công cụ & kinh nghiệm sau khi chạy. Nếu thiếu ảnh, PH vẫn mở được bài học.
+Bỏ tên cuối để lấy tất cả ảnh trong danh sách. Lệnh chỉ tải ảnh công khai từ GitHub hoặc trang được README của dự án dẫn tới. Ảnh động được chụp tại khung đã chọn. Một số repo dùng thẻ chia sẻ của GitHub. Ảnh lưu ở `~/.cache/production-house/repo-covers/`, riêng trên máy. Tải lại Tools & lessons sau khi chạy. Nếu thiếu ảnh, PH vẫn mở được bài học.
 
 ## Kiểm tra trước khi chia sẻ
 
