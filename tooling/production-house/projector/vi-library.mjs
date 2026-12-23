@@ -210,6 +210,7 @@ export default {
   "Presentation": "Cách trình bày",
   "{1}, {0} item": "{1}, {0} mục",
   "{1}, {0} items": "{1}, {0} mục",
+  "By group": "Theo nhóm",
   "Show less": "Thu gọn",
   "Show {0} more": "Xem thêm {0}",
   "See how product interfaces are laid out in images and video, then choose a layout for your project.": "Xem cách bố trí giao diện sản phẩm trong ảnh và video để chọn bố cục cho dự án.",

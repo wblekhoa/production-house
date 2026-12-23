@@ -902,7 +902,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
       bar.hidden = overview || !bar.children.length; if (sidebar) sidebar.hidden = overview;
       if (overview) {
         proposed.hidden = true; count.textContent = '';
-        renderInventory({ root: results, el, items: data.items, shelves: data.shelves, sourcesOf: it => pictureOf(it, data), previewImage });
+        renderInventory({ root: results, el, items: data.items, shelves: data.shelves, jobs: data.jobs, sourcesOf: it => pictureOf(it, data), previewImage });
         return;
       }
       drawProposals(need,tag);

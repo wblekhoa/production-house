@@ -4,8 +4,9 @@ import { dataText, locale, t } from './i18n.mjs';
 import { intentLabel } from './style-intent.mjs';
 import { LIBRARY_GROUPS, KIND_HOME, routeHash } from './library-groups.mjs';
 import { directions, ideaRoutes } from './style-mix.mjs';
-import { searchShowcase, showcaseEndpoint, showcaseMediaUrl, validateShowcase } from './showcase-library.mjs';
-import { musicBedsEndpoint, searchSounds, sfxEndpoint, sfxLibraryEndpoint, soundSamples } from './extra-libraries.mjs';
+import { SHOWCASE_JOBS, SOUND_JOBS } from './library-jobs.mjs';
+import { searchShowcase, showcaseEndpoint, showcaseEntries, showcaseMediaUrl, validateShowcase } from './showcase-library.mjs';
+import { musicBedsEndpoint, searchSounds, sfxEndpoint, sfxLibraryEndpoint, soundJobCounts, soundSamples } from './extra-libraries.mjs';
 import { createSoundPlayer } from './sound-player.mjs';
 
 /** `it` is the picture the visitor chose: it leads the suggestions on arrival. */
@@ -41,6 +42,7 @@ export const LIBRARY_ABOUT = {
   lessons: t('Tools worth using for video. AI checks them when it chooses how to work.'),
 };
 
+const tally = entries => { const n = new Map(); for (const { job } of entries) n.set(job, (n.get(job) ?? 0) + 1); return n; };
 /** Showcase and Sound live in their own files. A file that cannot be read gives null, never zero. */
 export async function shelfCounts(fetcher = fetch) {
   const read = async url => { try { const r = await fetcher(url, { cache: 'no-store' }); return r.ok ? await r.json() : null; } catch { return null; } };
@@ -53,7 +55,9 @@ export async function shelfCounts(fetcher = fetch) {
   // How many entries of each match the words; null when that library could not be read.
   // Sounds are not filed by need, so a need alone never counts them.
   const find = (q, need = []) => ({ showcase: stills && searchShowcase(stills, { query: q, need }).length, sound: need.length ? 0 : sound === null ? null : searchSounds({ beds, library: all, sfx: few }, q) });
-  return { showcase, covers, sound, samples: soundSamples(beds, all ?? few), find };
+  // Only What’s inside needs these, and the menu reads this shelf at every start, so they are counted on request.
+  const groups = () => ({ showcase: stills && tally(showcaseEntries(stills)), sound: sound === null ? null : soundJobCounts({ beds, library: all, sfx: few }) });
+  return { showcase, covers, sound, samples: soundSamples(beds, all ?? few), find, groups };
 }
 
 /** One row per library, in menu order. `count` is null when its file could not be read. */
@@ -63,6 +67,15 @@ export function libraryInventory(items, shelves) {
     about: id === 'lessons' && items.some(it => it.kind === 'practice') ? t('Tools worth using and lessons from past videos. AI checks them when it chooses how to work.') : LIBRARY_ABOUT[id],
     count: id in shelves ? shelves[id] : items.filter(it => KIND_HOME[it.kind] === id).length,
   }));
+}
+
+/** The groups inside each library, in the order its own page shows them, with the same counts and an address that opens each one. */
+export function libraryGroups(items, shelves, jobs = {}) {
+  const own = shelves.groups?.() ?? {}, lists = { ...jobs, showcase: SHOWCASE_JOBS, sound: SOUND_JOBS };
+  return LIBRARY_GROUPS.map(({ id, label, route }) => {
+    const counts = id in shelves ? own[id] : tally(items.filter(it => KIND_HOME[it.kind] === id));
+    return { id, label: dataText(label), groups: (lists[id] ?? []).map(j => ({ label: dataText(j.label), count: counts?.get(j.id) ?? 0, href: routeHash({ ...route, job: j.id }) })).filter(g => g.count) };
+  }).filter(l => l.groups.length);
 }
 
 export function renderExplore({ root, el, button, items, sourcesOf, previewImage, onNavigate }) {
@@ -106,7 +119,7 @@ export function rowPictures(library, own) {
   return [...picked, ...rest.filter((_, i) => i % step === 0)].slice(0, 4);
 }
 
-export function renderInventory({ root, el, items, shelves, sourcesOf, previewImage }) {
+export function renderInventory({ root, el, items, shelves, jobs, sourcesOf, previewImage }) {
   const rows = libraryInventory(items, shelves), list = el('div', undefined, 'inventory');
   for (const row of rows.filter(r => r.count !== 0)) {
     const line = el('section', undefined, 'inventory-row'), text = el('div', undefined, 'inventory-text'), view = el('div', undefined, 'inventory-pictures');
@@ -133,6 +146,19 @@ export function renderInventory({ root, el, items, shelves, sourcesOf, previewIm
     list.append(line);
   }
   root.append(list);
+  const parts = libraryGroups(items, shelves, jobs);
+  if (parts.length) {
+    const index = el('section', undefined, 'inventory-groups');
+    for (const { label, groups } of parts) {
+      const part = el('section', undefined, 'inventory-group'), links = el('ul', undefined, 'ds-chip-group');
+      for (const g of groups) {
+        const item = el('li'), link = el('a', undefined, 'ds-chip'); link.href = g.href;
+        link.append(el('span', g.label, 'ds-chip__label'), el('span', g.count.toLocaleString(locale), 'ds-chip__count')); item.append(link); links.append(item);
+      }
+      part.append(el('h3', label), links); index.append(part);
+    }
+    index.prepend(el('h2', t('By group'))); root.append(index);
+  }
   const empty = rows.filter(r => r.count === 0);
   if (empty.length) {
     const line = el('p', t('Nothing here yet:') + ' ', 'muted inventory-empty');

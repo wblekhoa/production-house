@@ -72,12 +72,20 @@ export const SFX_FILTERS = [['category', t('Kind')], ['event', t('Movement')], [
 // Names for the index.json categories (the data keeps its own ids; tooling/sfx owns them).
 export const SFX_CATEGORY_LABELS = { whoosh: t('Whoosh, transition'), impact: t('Impact'), hit: t('Hit, knock'), boom: 'Boom', riser: t('Riser, build-up'), ui: 'UI', click: 'Click', typing: t('Keyboard'), glitch: t('Glitch, noise'), scifi: t('Sci-fi, machines'), chime: 'Chime', bell: t('Bell'), magic: t('Magic, sparkle'), pop: 'Pop', ambience: t('Ambience'), paper: t('Paper, page turn'), foley: t('Everyday sounds'), cartoon: t('Cartoon'), voice: t('Voices, people'), music: t('Short music'), nature: t('Nature'), default: t('Not sorted||sound'), 'khác': t('Other') };
 export const sfxCategoryLabel = id => SFX_CATEGORY_LABELS[id] ?? id;
+const eventsByPath = sfx => new Map((sfx?.sounds ?? []).map(s => [s.file.replace(/^universal-assets\/sound-effect\//, ''), s.events ?? []]));
+/** How many sounds each job holds, for the page's chips and for What’s inside. Without the local index only the sourced effects count. */
+export function soundJobCounts({ beds, library, sfx }) {
+  const events = eventsByPath(sfx), counts = new Map([['music', beds?.beds?.length ?? 0]]);
+  const jobs = library?.sounds?.length ? library.sounds.map(s => soundJob(s, events.get(s.path))) : (sfx?.sounds ?? []).map(s => soundJob({}, s.events));
+  for (const job of jobs) counts.set(job, (counts.get(job) ?? 0) + 1);
+  return counts;
+}
 /** One row per library sound with its filter values; events come from sfx.json, joined by file path. */
 export function sfxRows(library, sfx) {
-  const eventsByPath = new Map((sfx?.sounds ?? []).map(s => [s.file.replace(/^universal-assets\/sound-effect\//, ''), s.events ?? []]));
+  const eventsOf = eventsByPath(sfx);
   const eventTitle = id => sfx?.events?.find(e => e.id === id)?.title ?? id;
   const rows = library.sounds.map(s => {
-    const events = eventsByPath.get(s.path) ?? [];
+    const events = eventsOf.get(s.path) ?? [];
     const facets = { event: events.length ? events : ['none'], category: [s.category || 'khác'], duration: [durationBucket(s.duration_s)], licence: [licenceGroup(s.licence)], source: [sfxSource(s.path)] };
     return { sound: s, job: soundJob(s, events), facets, events: events.map(eventTitle), text: [s.title, s.description, s.vi, s.avoid, s.category, s.licence, facets.source[0], ...events.map(eventTitle).flatMap(bothWays)] };
   });
@@ -238,9 +246,8 @@ export function createSoundLibrary({ root, sidebar = null, headerControls = null
       const stores = el('div', undefined, 'knowledge-kinds ds-chip-group'); stores.setAttribute('role', 'group'); stores.setAttribute('aria-label', t('What the sound does'));
       const jobIds = SOUND_JOBS.map(j => j.id), asked = params.get('job') ?? (params.get('store') === 'beds' ? 'music' : '');
       const state = { rows, filters, groups, valueTitle, job: jobIds.includes(asked) ? asked : '', limit: SFX_PAGE, key: '', stores };
-      const fallback = rows.length ? [] : (data.sfx?.sounds ?? []).map(s => soundJob({}, s.events));
-      const jobCount = id => (id === 'music' ? data.beds.length : 0) + (rows.length ? rows.filter(r => r.job === id).length : fallback.filter(j => j === id).length);
-      for (const [k, name, n] of [['', t('All'), data.beds.length + (rows.length || data.sfx?.sounds.length || 0)], ...SOUND_JOBS.map(j => [j.id, dataText(j.label), jobCount(j.id)]).filter(([, , n]) => n)]) {
+      const jobCounts = soundJobCounts({ beds: data, library: data.library, sfx: data.sfx });
+      for (const [k, name, n] of [['', t('All'), data.beds.length + (rows.length || data.sfx?.sounds.length || 0)], ...SOUND_JOBS.map(j => [j.id, dataText(j.label), jobCounts.get(j.id) ?? 0]).filter(([, , n]) => n)]) {
         const b = button('', () => { state.job = k; update(); }); b.dataset.kind = k;
         b.append(el('span', name,'ds-chip__label'), el('span', n.toLocaleString(locale), 'ds-chip__count')); b.setAttribute('aria-label', name + ', ' + plural(n, '{0} item', '{0} items'));
         b.className='ds-chip'; stores.append(b);

@@ -181,6 +181,13 @@ async function explore(page,base) {
   await layout(page,'inventory','.inventory-row');
   assert.match(await page.locator('.inventory-empty').innerText(),/Showcase/);
   const shelves=await page.locator('.inventory-row strong').evaluateAll(s=>s.map(x=>x.firstChild.textContent+', '+x.lastChild.textContent+(x.lastChild.textContent==='1'?' item':' items')));
+  // a group opens its library with that chip pressed and the same number
+  const group=page.locator('.inventory-group a').first(),named=await group.innerText();
+  await group.click();
+  await page.locator('.knowledge-kinds .ds-chip[aria-pressed="true"]').waitFor();
+  assert.equal(await page.locator('.knowledge-kinds .ds-chip[aria-pressed="true"]').innerText(),named);
+  await page.goBack();
+  await page.locator('.inventory-row').first().waitFor();
   const search=page.getByPlaceholder('Search all libraries…');
   await search.fill('neon');
   await page.locator('.knowledge-list .knowledge-card').first().waitFor();

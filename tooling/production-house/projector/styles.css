@@ -1901,10 +1901,9 @@ dialog.ds-dialog { overscroll-behavior: contain; }
 .explore-route:hover .explore-picture img { scale: 1.03; }
 .explore-label { font-weight: 500; }
 .explore-more { justify-self: center; }
-/* One panel, one row per library: words on the left, four frames on the same columns in every row. */
-.inventory { border: 1px solid var(--line); border-radius: var(--surface-xl); background: var(--surface); overflow: clip; }
-.inventory-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, min(58%, 660px)); gap: var(--spacing-8); align-items: center; padding: var(--spacing-3) var(--spacing-3) var(--spacing-3) var(--spacing-6); color: var(--body); transition: background-color var(--ph-fast) var(--ph-ease); }
-.inventory-row + .inventory-row { border-top: 1px solid var(--line); }
+/* One box per library: words on the left, four frames on the same columns in every box. */
+.inventory { display: grid; gap: var(--spacing-2); }
+.inventory-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, min(58%, 660px)); gap: var(--spacing-8); align-items: center; padding: var(--spacing-2) var(--spacing-2) var(--spacing-2) var(--spacing-6); border: 1px solid var(--line); border-radius: var(--surface-xl); background: var(--surface); color: var(--body); transition: background-color var(--ph-fast) var(--ph-ease); }
 .inventory-row:hover { background: var(--hover); }
 .inventory-text { display: grid; gap: var(--spacing-1); min-width: 0; }
 .inventory-pictures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--spacing-2); }
@@ -1921,13 +1920,20 @@ dialog.ds-dialog { overscroll-behavior: contain; }
 .inventory-row p { margin: 0; max-width: 56ch; text-wrap: pretty; }
 .inventory-count { margin-inline-start: var(--spacing-2); color: var(--muted); font-weight: 400; font-size: var(--text-body-md); font-variant-numeric: tabular-nums; }
 .inventory-empty { margin-top: var(--spacing-5); }
+/* The same libraries, one level deeper: the chips look like the ones on the page they open. */
+.inventory-groups { display: grid; gap: var(--spacing-5); margin-top: var(--spacing-8); }
+.inventory-groups h2 { margin: 0; font-size: var(--text-title-md); line-height: var(--text-title-md--line-height); }
+.inventory-group { display: grid; grid-template-columns: 136px minmax(0, 1fr); gap: var(--spacing-2) var(--spacing-4); align-items: baseline; }
+.inventory-group h3 { margin: 0; font-size: var(--text-body-md); font-weight: 600; }
+.inventory-group ul { display: flex; flex-wrap: wrap; gap: var(--spacing-2); margin: 0; padding: 0; list-style: none; }
+.inventory-group .ds-chip { text-decoration: none; }
 /* The overview needs no second title under the page title. */
 #knowledge-library-view:has(.inventory) .library-head { display: none; }
 #knowledge-library-view:has(.mix-editor:not([hidden])) .basket-copy { display: none; }
 .inventory-link:focus-visible { outline: none; }
 :is(.explore-route:focus-visible, .inventory-link:focus-visible::after) { outline: var(--focus-ring-width-md, 3px) solid var(--focus-ring-color, var(--focus)); outline-offset: 2px; }
 @container ph-main (max-width: 900px) { .explore-routes { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@container ph-main (max-width: 760px) { .inventory-row { grid-template-columns: minmax(0, 1fr); gap: var(--spacing-3); padding: var(--spacing-4); } }
+@container ph-main (max-width: 760px) { .inventory-group { grid-template-columns: minmax(0, 1fr); } .inventory-row { grid-template-columns: minmax(0, 1fr); gap: var(--spacing-3); padding: var(--spacing-4); } }
 /* A phone keeps three frames, wide enough to read. */
 @container ph-main (max-width: 520px) { .inventory-pictures { grid-template-columns: repeat(3, minmax(0, 1fr)); } .inventory-pictures > :nth-child(4) { display: none; } .inventory-sound { padding-inline: var(--spacing-2); } }
 @container ph-main (max-width: 520px) { .explore { padding-block-start: var(--spacing-4); gap: var(--spacing-8); } .explore-routes { grid-template-columns: repeat(2, minmax(0, 1fr)); } .explore-line { flex-direction: column; } }

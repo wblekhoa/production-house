@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {directions,ideaRoutes,composePrompt} from '../tooling/production-house/projector/style-mix.mjs';
-import {LIBRARY_ABOUT,libraryInventory,pictureRoutes,shelfCounts,styleSearch} from '../tooling/production-house/projector/explore-view.mjs';
+import {LIBRARY_ABOUT,libraryGroups,libraryInventory,pictureRoutes,shelfCounts,styleSearch} from '../tooling/production-house/projector/explore-view.mjs';
 import {LIBRARY_GROUPS,KIND_HOME,displayTitle,listRedirect,namesFile,needLabel,plainText,routeGroup,splitText} from '../tooling/production-house/projector/library-groups.mjs';
 import {basketEntry,sourcesFor} from '../tooling/production-house/projector/knowledge-library.mjs';
-import {searchSounds} from '../tooling/production-house/projector/extra-libraries.mjs';
-import {itemJob} from '../tooling/production-house/projector/library-jobs.mjs';
+import {searchSounds,soundJobCounts} from '../tooling/production-house/projector/extra-libraries.mjs';
+import {JOBS,itemJob} from '../tooling/production-house/projector/library-jobs.mjs';
 
 const style=(id,topics,moods,cover='/c/'+id)=>({kind:'style',id,title:id,summary:'x',needs:[],tags:[],open:[],cover,fit:{topics,moods,uses:['story']}});
 const shelf=[style('latte',['food'],['cozy'],'/production-house/thumbnail.svg?id=latte'),style('oven',['food'],['cozy']),style('ghost',[],['scary','mysterious']),style('robot',['tech'],['futuristic'])];
@@ -29,7 +29,8 @@ test('PH-UI-001 an idea travels in the address, an empty one opens every style',
 test('PH-UI-001 the inventory explains every library and never calls an unread file empty',async()=>{
   assert.deepEqual(Object.keys(LIBRARY_ABOUT).sort(),LIBRARY_GROUPS.map(g=>g.id).sort());
   const unread=await shelfCounts(async()=>{throw Error('offline');});
-  const {find,...counts}=unread;
+  const {find,groups,...counts}=unread;
+  assert.deepEqual(groups(),{showcase:null,sound:null});
   assert.deepEqual(counts,{showcase:null,covers:[],sound:null,samples:[]});
   assert.deepEqual(find('piano'),{showcase:null,sound:null});
   const rows=Object.fromEntries(libraryInventory([...shelf,{kind:'editstyle'}],unread).map(r=>[r.id,r.count]));
@@ -39,6 +40,20 @@ test('PH-UI-001 the inventory explains every library and never calls an unread f
   assert.equal(read.sound,3);
   const half=await shelfCounts(async url=>{if(!url.includes('music')) throw Error('unread');return json({beds:[]});});
   assert.equal(half.sound,null);
+});
+test('PH-UI-001 the groups of a library add up to its total and open the matching chip',async()=>{
+  const json=body=>({ok:true,json:async()=>body});
+  const files={beds:{beds:[1,2]},index:{sounds:[{path:'a.wav',category:'whoosh',title:'a'},{path:'b.wav',category:'foley',title:'b'}]}};
+  const shelves=await shelfCounts(async url=>{if(url.includes('music')) return json(files.beds);if(url.includes('sfx-library')) return json(files.index);throw Error('unread');});
+  const items=[...shelf,{kind:'editstyle'}].map(it=>({...it,job:itemJob(it)}));
+  const totals=Object.fromEntries(libraryInventory(items,shelves).map(r=>[r.id,r.count]));
+  const parts=libraryGroups(items,shelves,JOBS);
+  assert.deepEqual(parts.map(p=>p.id),['styles','sound','craft']);
+  for(const p of parts) assert.equal(p.groups.reduce((n,g)=>n+g.count,0),totals[p.id],p.id);
+  assert.deepEqual(parts[1].groups.map(g=>[new URLSearchParams(g.href.slice(1)).get('job'),g.count]),[['transition',1],['music',2],['other',1]]);
+  // a page without job chips has no group to open
+  assert.deepEqual(libraryGroups(items,shelves).map(p=>p.id),['sound']);
+  assert.equal(soundJobCounts({beds:null,library:null,sfx:{sounds:[{file:'x',events:['con-tro-bam-cham-ui']}]}}).get('ui'),1);
 });
 test('PH-UI-001 short templates live in Techniques and old links follow them',()=>{
   assert.equal(KIND_HOME.editstyle,'craft');
