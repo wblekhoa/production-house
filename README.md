@@ -4,6 +4,8 @@
 
 A local video studio for you and your AI assistant. Start from an idea, find a style, borrow single techniques from finished films, and copy a ready prompt into the AI you already use. It also helps you plan channels, check a posting schedule and read results.
 
+![Production House, Explore page: start from an idea, a mood or a subject](docs/images/explore.png)
+
 Two 35-second sample films, **POP.** and **BLOOM.**, come with their full scene code, music and recipes.
 
 ## Start
@@ -16,11 +18,10 @@ cd production-house
 npm start
 ```
 
-No Git? Choose **Code**, then **Download ZIP**, and run `npm start` in the unzipped folder. If GitHub says the page does not exist, ask the owner for access.
-
+No Git? Choose **Code**, then **Download ZIP**, and run `npm start` in the unzipped folder.
 The app opens in your browser and runs only on your computer. The interface is in English; choose **VI** at the bottom of the sidebar for Vietnamese. Some longer guides are in Vietnamese only.
 
-Next time, run `npm start` again or double-click `Production House.command` (macOS) or `Production House.cmd` (Windows).
+Next time, run `npm start` again or double-click `Production House.command` (macOS) or `Production House.cmd` (Windows). Only macOS has been tested so far; if something breaks on Windows or Linux, please [open an issue](https://github.com/wblekhoa/production-house/issues).
 
 ## Try this first
 
@@ -70,4 +71,4 @@ Rendering new 3D scenes needs extra tools; see [the AI guide](docs/AI.md). Savin
 
 ## Rights and credits
 
-This repository has no open-source licence yet. Ask the owner before you redistribute it or reuse its code. See [third-party sources and terms](docs/THIRD-PARTY.md).
+[MIT](LICENSE) © 2026 Lê Khoa. Material from other sources keeps its own terms; see [third-party sources and terms](docs/THIRD-PARTY.md).

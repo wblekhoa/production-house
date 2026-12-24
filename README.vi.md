@@ -6,8 +6,7 @@ Sản xuất video cùng AI trên máy của bạn. Xem hai phim 35 giây **POP.
 
 ## Bắt đầu cùng AI
 
-Bạn cần Git và [Node.js 22 trở lên](https://nodejs.org/). Nếu chưa dùng Git, chọn **Code**, rồi **Download ZIP**. Nếu GitHub báo không tìm thấy trang, hãy xin chủ repo quyền xem.
-
+Bạn cần Git và [Node.js 22 trở lên](https://nodejs.org/). Nếu chưa dùng Git, chọn **Code**, rồi **Download ZIP**.
 ```sh
 git clone https://github.com/wblekhoa/production-house.git
 cd production-house
@@ -124,4 +123,4 @@ Bỏ tên cuối để lấy tất cả ảnh trong danh sách. Lệnh chỉ t�
 
 ## Bản quyền và nguồn
 
-Repo chưa có giấy phép mã nguồn mở. Hãy hỏi chủ repo trước khi phân phối lại hoặc dùng mã vào sản phẩm khác. Xem [nguồn bên ngoài và điều khoản](docs/THIRD-PARTY.md).
+Phát hành theo giấy phép [MIT](LICENSE) © 2026 Lê Khoa. Nội dung từ nguồn khác giữ điều khoản gốc. Xem [nguồn bên ngoài và điều khoản](docs/THIRD-PARTY.md).

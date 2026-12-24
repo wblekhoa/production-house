@@ -5,6 +5,7 @@ import {APP} from '../workspace.mjs';
 
 const git=(...args)=>execFileSync('git',args,{cwd:APP,maxBuffer:24*1024*1024});
 const approved=new Map([
+  ['docs/images/explore.png','ba0b0ef80cd564f90498639bd85f4c78bc192bb37091ba11bedbcadf6ceb5131'],
   ['tooling/production-house/projector/live-testimonial.webp','28d16f7bea2a525678d3b9e680a4fd815509f91bb4a59f2b993507f204cbc954'],
   ['examples/projects/demo/pop/output/POP.mp4','4474215e9b4aef6273f104309caa0a4a7c3c8c7567fa5c768d77d4bdf9c64ff6'],
   ['examples/projects/demo/bloom/output/BLOOM.mp4','f357803b2171e0aa8e33caa37a806cd37cde806ad63a7c9c5c839db135a99f7d'],
@@ -18,7 +19,7 @@ for(const record of list) {
   const [mode,hash,stage]=header.split(' ');
   const fail=rule=>failures.push({filename,rule});
   if(!/^100(644|755)$/.test(mode)||stage!=='0'||/[\x00-\x1f\\]/.test(filename)||record.split('\t').length!==2) { fail('nonstandard entry');continue; }
-  if(!/^(?:docs|shared|test|tooling|tools|vendor|universal-assets|examples\/projects\/demo\/(?:pop|bloom))\/|^(?:\.gitignore|Production House\.cmd|Production House\.command|README(?:\.vi)?\.md|package\.json|(?:smoke\.test|ph|workspace|studio)\.mjs)$/.test(filename)) fail('unexpected path');
+  if(!/^(?:docs|shared|test|tooling|tools|vendor|universal-assets|examples\/projects\/demo\/(?:pop|bloom))\/|^(?:\.gitignore|Production House\.cmd|Production House\.command|README(?:\.vi)?\.md|LICENSE|package\.json|(?:smoke\.test|ph|workspace|studio)\.mjs)$/.test(filename)) fail('unexpected path');
   if(/(^|\/)(?:\.env[^/]*|\.config|node_modules|private|\.local|_archive|qa|footage|credentials|sessions|secrets|cookies|tokens)(\/|\.json$|$)/i.test(filename)) fail('local data');
   if(Number(git('cat-file','-s',hash))>12*1024*1024){fail('size');continue;}
   const bytes=git('cat-file','blob',hash);
@@ -27,7 +28,7 @@ for(const record of list) {
     approved.delete(filename);
     continue;
   }
-  if(!/(?:\.(?:md|json|mjs|cjs|js|ts|txt|svg|css|html|py|cmd|command|gitignore)|\/LICENSE)$/.test(filename)||bytes.includes(0)) {fail('unapproved format');continue;}
+  if(!/(?:\.(?:md|json|mjs|cjs|js|ts|txt|svg|css|html|py|cmd|command|gitignore)|(?:^|\/)LICENSE)$/.test(filename)||bytes.includes(0)) {fail('unapproved format');continue;}
   const text=bytes.toString('utf8');
   if(!Buffer.from(text).equals(bytes)) fail('invalid UTF-8');
   if(/(?:\/Users\/|\/home\/|[a-z]:\\Users\\)[\w.-]+[\\/]|\/Volumes\/|https?:\/\/[^/\s]+:[^/\s]+@/i.test(text)) fail('machine path or credentials');
