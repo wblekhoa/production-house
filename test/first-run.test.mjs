@@ -81,13 +81,15 @@ test('PH-UI-001 the feedback prompt names only what a clone has, and leaves appr
   assert.match(text,/node ph\.mjs verify --production projects\/demo\/bloom/);
   assert.match(text,/node ph\.mjs feedback --done/);
 });
-test('PH-UI-001 in Vietnamese, a connected studio keeps the feedback prompt of 848d854, byte for byte',()=>{
+test('PH-UI-001 in Vietnamese, a connected studio keeps the feedback prompt of 848d854 except for the brand',()=>{
   // The language is read once at import, so Vietnamese needs a process of its own.
   const text=execFileSync(process.execPath,['--input-type=module','-e',`
     Object.defineProperty(globalThis,'localStorage',{value:{getItem:()=>'vi'}});
     const {feedbackPrompt}=await import('./tooling/production-house/projector/feedback-basket.mjs');
     process.stdout.write(feedbackPrompt(${JSON.stringify(notes)},{now:new Date(${now.getTime()}),studio:true}));`],{cwd:APP,encoding:'utf8'});
-  assert.equal(createHash('sha256').update(text).digest('hex'),'001dd6107cf31eb63ac656c1db6261141852be71c15f5c3c345c7069ad12d34b');
+  assert.match(text, /Khóa video trong TakeGrain \(production key\)/);
+  const legacy=text.replaceAll('Khóa video trong TakeGrain (production key)', 'Khóa video trong PH (production key)');
+  assert.equal(createHash('sha256').update(legacy).digest('hex'),'001dd6107cf31eb63ac656c1db6261141852be71c15f5c3c345c7069ad12d34b');
 });
 /** Run a script as a user with their own home, on local data or on a connected studio. */
 function asUser(home,script,...args) {
@@ -204,7 +206,7 @@ test('PH-UI-001 the basket copies the prompt of the mode it runs in',async()=>{
       storage:{getItem:key=>key===FEEDBACK_KEY?JSON.stringify([entry]):null,setItem(){}}});
     await basket.bar.children.find(b=>b.textContent==='Copy for AI').click();
     assert.equal(/media-forge repo/.test(copied),studio);
-    assert.equal(/Production House on this computer/.test(copied),!studio);
+    assert.equal(/TakeGrain on this computer/.test(copied),!studio);
   }
   // The page passes the mode to its two consumers.
   const app=fs.readFileSync(path.join(APP,'tooling/production-house/projector/workspace-app.mjs'),'utf8');
@@ -228,6 +230,6 @@ test('PH-UI-001 the CLI and the page follow the mode of the folder they read',()
   const {root}=JSON.parse(asUser(home,'','init','--empty'));
   fs.mkdirSync(path.dirname(path.join(root,queue)),{recursive:true});
   fs.writeFileSync(path.join(root,queue),JSON.stringify(note)+'\n');
-  assert.match(asUser(home,'','feedback'),/Production House on this computer/);
+  assert.match(asUser(home,'','feedback'),/TakeGrain on this computer/);
   assert.match(asUser(home,page(root)),/<html[^>]* data-studio="local"/);
 });

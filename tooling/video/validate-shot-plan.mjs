@@ -231,7 +231,7 @@ export function validateShotPlan(plan, {evidence = false, videoDir, narrative = 
           add(findings, "error", "HUMAN_CANON_NOT_MODEL_INPUT", `${referencePath}.presentation`, "A labelled multi-view human canon board is review authority, not a direct model input.", "Export the closest clean single view as its own file and declare its role.");
         }
         if (reference.approvalStatus !== undefined && reference.approvalStatus !== "approved") {
-          add(findings, "warning", "REFERENCE_NOT_APPROVED", `${referencePath}.approvalStatus`, `Reference status is ${reference.approvalStatus}; only owner-approved references enter a generation packet.`, "Get owner approval (project files or PH) or keep this plan as a dry run.");
+          add(findings, "warning", "REFERENCE_NOT_APPROVED", `${referencePath}.approvalStatus`, `Reference status is ${reference.approvalStatus}; only owner-approved references enter a generation packet.`, "Get owner approval (project files or TakeGrain) or keep this plan as a dry run.");
         }
         if (reference.kind === "identity" && reference.presentation === "single-view-clean") hasIdentityAnchor = true;
         if (!["motion", "audio"].includes(reference.kind)) visualReferenceCount += 1;

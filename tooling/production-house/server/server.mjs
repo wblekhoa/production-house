@@ -169,13 +169,13 @@ function validateServerOptions({ host, port }) {
   if (host !== "127.0.0.1") {
     throw new ServerContractError(
       "server_host_not_loopback",
-      "Production House Wave 1 is loopback-only; host must be 127.0.0.1.",
+      "TakeGrain Wave 1 is loopback-only; host must be 127.0.0.1.",
     );
   }
   if (!Number.isInteger(port) || port < 0 || port > 65_535) {
     throw new ServerContractError(
       "server_port_invalid",
-      "Production House port must be an integer from 0 through 65535.",
+      "TakeGrain port must be an integer from 0 through 65535.",
     );
   }
 }
@@ -218,7 +218,7 @@ export function buildCatalogIndex({ catalog, keyForProductionId = catalogKey }) 
     if (typeof key !== "string" || !digestPattern.test(key)) {
       throw new ServerContractError(
         "catalog_key_invalid",
-        "Every Production House catalog key must be a full lowercase SHA-256 digest.",
+        "Every TakeGrain catalog key must be a full lowercase SHA-256 digest.",
       );
     }
     const existing = byKey.get(key);
@@ -549,7 +549,7 @@ export function createProductionHouseServer({
       if(recheckRunning || studioWrites){sendJson(response,method,409,{code:'publish_busy'});return;}
       recheckRunning=true;
       try {sendJson(response,method,200,await refreshAnalytics({root:realWorkspaceRoot,productions:analyticsProductions(),now:new Date(timestampFrom(now))}));}
-      catch(error){sendJson(response,method,409,{code:'analytics_refresh_failed',message: error.code === 'wrong_root' ? 'Production House is serving a different checkout.' : 'Not updated. A post may be going out right now; try again later.'});}
+      catch(error){sendJson(response,method,409,{code:'analytics_refresh_failed',message: error.code === 'wrong_root' ? 'TakeGrain is serving a different checkout.' : 'Not updated. A post may be going out right now; try again later.'});}
       finally{recheckRunning=false;}
       return;
     }
@@ -1309,7 +1309,7 @@ export function createProductionHouseServer({
       if (lifecycle === "closing") {
         return Promise.reject(new ServerContractError(
           "server_lifecycle_closing",
-          "Production House server cannot listen while close is pending.",
+          "TakeGrain server cannot listen while close is pending.",
         ));
       }
       if (lifecycle === "starting" || lifecycle === "listening") return listenPromise;

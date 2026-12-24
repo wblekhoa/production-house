@@ -139,7 +139,7 @@ export function pendingEntry({ url, meta = {}, needs = [], today, taken = new Se
   return {
     id, title, sourceUrl: url.href,
     ...(text(meta.creator, 120) ? { creator: text(meta.creator, 120) } : {}),
-    why: 'Lưu nhanh bằng link từ Production House: chỉ có thông tin trang tự khai, chưa tải media, chưa phân tích. Tải từng file cần owner đồng ý.',
+    why: 'Lưu nhanh bằng link từ TakeGrain: chỉ có thông tin trang tự khai, chưa tải media, chưa phân tích. Tải từng file cần owner đồng ý.',
     savedAt: today,
     ...(text(meta.description, 400) ? { description: text(meta.description, 400) } : {}),
     ...(text(meta.site, 80) ? { site: text(meta.site, 80) } : {}),

@@ -125,7 +125,7 @@ export function createStyleLibrary({ root, sidebar = null, headerControls = null
     const s = data.styles.find(x => x.id === params.get('style'));
     if (sidebar) groupFilters(s?.group || '', group => nav(params, { style: '', revision: '', group }));
     if (!s || (params.get('revision') && params.get('revision') !== s.revision)) {
-      root.append(heading(s ? t('This style version is out of date') : t('Style not found')), el('p', t('PH does not show another item in its place.'), 'muted'));
+      root.append(heading(s ? t('This style version is out of date') : t('Style not found')), el('p', t('TakeGrain does not show another item in its place.'), 'muted'));
       if (s) root.append(button(t('Open the current version'), () => nav(params, { revision: s.revision })));
       return;
     }

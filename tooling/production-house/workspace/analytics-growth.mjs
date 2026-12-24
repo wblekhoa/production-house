@@ -26,5 +26,5 @@ export function buildChannelGrowth(observations=[],{now=new Date().toISOString()
   }
   metrics[metric]={metric,timezoneVerified,audienceGrowthClaim:metric==='netFollowers',aggregation:'daily-flow',period:r.period,measuredAt:r.measuredAt,source:r.source,evidence:r.evidence,points,through:end,stale:(Date.parse(today)-Date.parse(end))/DAY>7,windows};
  }
- return {metrics,definition:'Equal adjacent complete reporting-day totals. Net follower status is current-period net change; its comparisonStatus measures acceleration. New followers are acquisitions, not net audience growth. Unknown platform timezone withholds the two most recent UTC calendar dates. Scope is the whole native channel, not only PH videos.'};
+ return {metrics,definition:'Equal adjacent complete reporting-day totals. Net follower status is current-period net change; its comparisonStatus measures acceleration. New followers are acquisitions, not net audience growth. Unknown platform timezone withholds the two most recent UTC calendar dates. Scope is the whole native channel, not only TakeGrain videos.'};
 }

@@ -183,7 +183,7 @@ function postBlock(e, i, studio) {
   lines.push(t('- Channel: {0}', s.channel), `- Route: ${s.routeId}`, t('- Status: {0} · approval: {1}', s.state || UNKNOWN, s.approval || UNKNOWN),
     s.when ? t('- Post time: {0} ({1} Vietnam time)', s.when, s.whenVn) : t('- Post time: not set'), t('- Version: {0}', [s.variant, s.mode].filter(Boolean).join(' · ') || UNKNOWN));
   if (s.url) lines.push(t('- Live post link: {0}', s.url));
-  lines.push(t('- Video key in PH (production key): {0}', s.postKey));
+  lines.push(t('- Video key in TakeGrain (production key): {0}', s.postKey));
   if (s.folder) lines.push(t('- Video folder: {0}', s.folder));
   if (!studio) {
     const start = localPostStart(e.kind, s);
@@ -235,7 +235,7 @@ export function feedbackPrompt(entries, { now = new Date(), studio = false } = {
     t('- After any schedule change, read Buffer again to make sure the schedule is right.'),
     t('- If something is unclear or needs the owner’s decision, stop that item and ask.'),
   ] : [
-    t('Handle each note below in Production House on this computer (copied at {0} Vietnam time). Run commands from the app folder. `projects/…` paths start from the data folder, shown on the `data` line of `node ph.mjs doctor --check`. Report on each item: what you did, which command you ran and the result.', vnTime(now.toISOString())),
+    t('Handle each note below in TakeGrain on this computer (copied at {0} Vietnam time). Run commands from the app folder. `projects/…` paths start from the data folder, shown on the `data` line of `node ph.mjs doctor --check`. Report on each item: what you did, which command you ran and the result.', vnTime(now.toISOString())),
     '',
     t('Rules:'),
     t('- Do not post, approve for the owner, send a schedule to a channel or spend money. Change a time in the plan file only when a note asks for it.'),

@@ -4,13 +4,15 @@ type: decisions
 product: production-house
 title: "Quyết định kiến trúc"
 status: active
-updated: 2026-12-23
+updated: 2026-12-24
 summary: "Kho độc lập, hồ sơ ngoài Git và bộ kết nối tương thích."
 tags: [area/video, area/publish]
 export: []
 ---
 
 # Quyết định kiến trúc
+
+**2026-12-24** · Chủ sản phẩm chọn TakeGrain và mẫu L4 C (lam tím) với chuyển sắc nhẹ. Giữ khóa cấu hình, địa chỉ cục bộ, đường dẫn dữ liệu và lối mở cũ để người dùng tiếp tục với kho hiện tại. Có thể hoàn tác nhận diện mà không cần chuyển dữ liệu. Kiểm tra bằng `tools/check-ui.mjs`.
 
 **2026-12-23** · Giao diện ưu tiên tiếng Anh, theo yêu cầu của chủ sản phẩm. Bản tiếng Việt cũ được giữ làm ngôn ngữ thứ hai và đổi bằng nút EN | VI. Giữ cả hai là lựa chọn của AI, chờ chủ sản phẩm xác nhận. Câu tiếng Anh nằm trong mã, bảng tiếng Việt nằm riêng, không thêm thư viện. Tài liệu và nội dung studio tự viết chưa dịch, vì nội dung đó thuộc kho studio. Đổi mặc định bằng một dòng trong `i18n.mjs`.
 

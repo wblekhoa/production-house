@@ -67,8 +67,8 @@ export function createFeedbackBasket({ document, storage = null, clipboard = glo
   const listTitle = el('h2', t('Notes for AI')); listTitle.id = 'feedback-list-title';
   const listHead = el('div', undefined, 'dialog-head'); listHead.append(listTitle, closeButton(document, () => list.close()));
   const LEAD = { local: t('Copy these and paste them to your AI. Each item includes the channel, post time, folder and starting command.'),
-    queue: t('Notes are saved in the PH queue. Tell your AI "xử lý góp ý" (handle my notes), or copy and paste them.'),
-    broken: t('The PH queue has an error, so new notes stay in this browser only. Copy them to your AI and ask it to check the queue file.') };
+    queue: t('Notes are saved in the TakeGrain queue. Tell your AI "xử lý góp ý" (handle my notes), or copy and paste them.'),
+    broken: t('The TakeGrain queue has an error, so new notes stay in this browser only. Copy them to your AI and ask it to check the queue file.') };
   const listLead = el('p', LEAD.local, 'feedback-lead');
   const rows = el('div', undefined, 'feedback-rows');
   const fallback = el('textarea', undefined, 'feedback-fallback'); fallback.readOnly = true; fallback.rows = 8; fallback.hidden = true; fallback.setAttribute('aria-label', t('Prompt for AI'));

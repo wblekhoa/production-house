@@ -70,7 +70,7 @@ export function createPostEditor({ document, fetcher = globalThis.fetch }) {
 
     function render(post) {
       const state = editState(post);
-      if (state.kind === 'missing') { body.replaceChildren(el('p', t('This post is not in the posting plan. Reload PH.'), 'ph-hovercard-warning')); return; }
+      if (state.kind === 'missing') { body.replaceChildren(el('p', t('This post is not in the posting plan. Reload TakeGrain.'), 'ph-hovercard-warning')); return; }
       const fields = [];
       const field = (label, input) => { const wrap = el('label', undefined, 'schedule-editor-field'); wrap.append(el('span', label, 'schedule-meta'), input); fields.push(wrap); return input; };
       const editable = state.kind === 'draft';

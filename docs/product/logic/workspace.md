@@ -4,7 +4,7 @@ type: logic
 product: production-house
 title: "Tách dữ liệu và tích hợp"
 status: active
-updated: 2026-12-23
+updated: 2026-12-24
 summary: "Ranh giới dữ liệu, quyền chạy công cụ, nhận diện phim và bằng chứng lịch."
 tags: [area/video, area/publish]
 export: []
@@ -46,7 +46,7 @@ Nhãn nổi của thanh bên dùng chung một phần tử bên ngoài vùng cu�
 
 **PH-UI-001 · Live** · `tools/check-ui.mjs` chạy Chrome với kho mẫu tạm, kiểm tra hai độ rộng, khoảng cách trạng thái, nhãn khi dùng bàn phím, phối mẫu và các kiểu kết nối kênh. Chỉ cho phép yêu cầu đọc tới máy chủ thử nghiệm.
 
-**PH-UI-001 · Live** · Trong thư viện, khung xem trước chung dùng tỷ lệ 16:9, căn giữa và giữ đủ ảnh. Nhóm dọc riêng và trình phát giữ tỷ lệ gốc. Vị trí ghim tiêu đề nhóm lấy từ chiều cao thực của thanh lọc, kể cả khi xuống dòng hoặc ẩn. Chi tiết phim mẫu giữ tiêu đề khi cuộn, tách prompt, công thức và hướng dẫn. Thanh bên và tab trình duyệt dùng chung tệp SVG của PH theo bảng màu WAVE. Liên kết lấy tên từ chữ cạnh logo. Kiểm tra bằng `tools/check-ui.mjs`.
+**PH-UI-001 · Live** · Trong thư viện, khung xem trước chung dùng tỷ lệ 16:9, căn giữa và giữ đủ ảnh. Nhóm dọc riêng và trình phát giữ tỷ lệ gốc. Vị trí ghim tiêu đề nhóm lấy từ chiều cao thực của thanh lọc, kể cả khi xuống dòng hoặc ẩn. Chi tiết phim mẫu giữ tiêu đề khi cuộn, tách prompt, công thức và hướng dẫn. Thanh bên và tab trình duyệt hiện tên TakeGrain, dùng chung biểu tượng SVG L4 C. Dải lụa chuyển nhẹ từ lam sang tím và để hở góc dưới trái. Liên kết lấy tên từ chữ cạnh logo. Kiểm tra bằng `tools/check-ui.mjs`.
 
 **PH-UI-001 · Live** · WAVE Card 2.4.1 dùng viền trên 1 px ở thân thẻ khi có văn bản. Nhóm gợi ý có mô tả dùng `data-card-text`, thông báo chờ dùng `role="status"`. Kiểm tra bằng `tools/check-ui.mjs` trên gợi ý, thông tin phiên bản và video.
 

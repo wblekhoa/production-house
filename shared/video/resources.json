@@ -37,7 +37,7 @@
     "summary": "Đặt hai style frame cạnh nhau trên cùng một brief. Ghi màu, tương phản, vật liệu và điều cần giữ qua cảnh.",
     "useWhen": "cần chọn hướng mỹ thuật cùng người duyệt.",
     "url": "https://github.com/nexu-io/open-design/blob/7f5c0c0d96313388847a0a3aa66a87b7fb6b020d/README.md",
-    "avoidWhen": "Giữ phản hồi trong PH. Mẫu đi kèm và dịch vụ tạo hình có điều kiện riêng."
+    "avoidWhen": "Giữ phản hồi trong TakeGrain. Mẫu đi kèm và dịch vụ tạo hình có điều kiện riêng."
   },
   {
     "id": "hyperframes",
@@ -61,7 +61,7 @@
     "summary": "Ghi timecode, điểm cắt, hướng máy, chữ và nhịp âm. Tách quan sát khỏi suy đoán rồi dựng một cảnh mới.",
     "useWhen": "có video mẫu được phép xem và muốn phân tích từng shot.",
     "url": "https://github.com/JuneYaooo/rea-video/blob/951275620a906f2aa16bd071af1c50aecc89be0d/README.md",
-    "avoidWhen": "Lần thử cũ của PH có lỗi dấu tiếng Việt và nhãn AI/3D. So bằng mắt, không tự chạy remake."
+    "avoidWhen": "Lần thử cũ của TakeGrain có lỗi dấu tiếng Việt và nhãn AI/3D. So bằng mắt, không tự chạy remake."
   },
   {
     "id": "openmontage",
@@ -69,7 +69,7 @@
     "summary": "Ghi đầu vào, đầu ra và mốc kiểm mỗi cảnh. Khi đổi lời, đánh dấu lại các cảnh phụ thuộc âm thanh.",
     "useWhen": "brief có nhiều nguồn hình và nhiều lần sửa.",
     "url": "https://github.com/OpenMontageInc/OpenMontage/blob/4daa0566053be270ee6109dee0b0c940bcce7301/README.md",
-    "avoidWhen": "Giữ manifest và phê duyệt của PH. Chỉ tham khảo cách tổ chức quy trình."
+    "avoidWhen": "Giữ manifest và phê duyệt của TakeGrain. Chỉ tham khảo cách tổ chức quy trình."
   },
   {
     "id": "manimgl",

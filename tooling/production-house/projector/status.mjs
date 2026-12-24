@@ -58,14 +58,14 @@ export const APPROVAL = {
 /** What Lịch đăng says about a late or refused post. `warn` asks the owner; `note` is for the record. */
 export const POST_WARNING = {
   failed: { level: 'warn', message: t('Failed to send') },
-  stuck: { level: 'warn', message: t('PH asked again after the post time. Buffer still has not posted it.') },
+  stuck: { level: 'warn', message: t('TakeGrain asked again after the post time. Buffer still has not posted it.') },
   'queue-full': { level: 'warn', message: t('Buffer’s queue is full. Send this again when there is room.') },
   'not-sent': { level: 'warn', message: t('Approved, but not sent at its post time') },
   unconfirmed: { level: 'note', message: t('Sent to Buffer and past its time. Choose "Check again" to ask Buffer and record the answer.') },
 };
 
 /** The line beside the "Kiểm lại" button (MF-STA-006): how many posts wait for it. */
-export const recheckLine = n => plural(n, '{0} post was sent to Buffer and is past its time. PH does not know yet if it was posted.', '{0} posts were sent to Buffer and are past their time. PH does not know yet if they were posted.');
+export const recheckLine = n => plural(n, '{0} post was sent to Buffer and is past its time. TakeGrain does not know yet if it was posted.', '{0} posts were sent to Buffer and are past their time. TakeGrain does not know yet if they were posted.');
 /**
  * What one "Kiểm lại" click found, in posts: published = Buffer says it is out · stuck = Buffer still holds it ·
  * failed = Buffer reports an error · unanswered = could not be asked · remaining = can still be asked after this click ·
@@ -78,17 +78,17 @@ export function recheckSummary({ checked = 0, published = 0, stuck = 0, failed =
   return [head, halted ? t('The Buffer check hit an error and stopped. Try again later.') : '',
     limited ? t('Buffer is limiting requests. Try again in a few minutes.') : '',
     remaining ? plural(remaining, '{0} post still waits for confirmation.', '{0} posts still wait for confirmation.') : '',
-    unreachable ? plural(unreachable, 'PH cannot ask about {0} post. Check it by hand.', 'PH cannot ask about {0} posts. Check them by hand.') : ''].filter(Boolean).join(' ');
+    unreachable ? plural(unreachable, 'TakeGrain cannot ask about {0} post. Check it by hand.', 'TakeGrain cannot ask about {0} posts. Check them by hand.') : ''].filter(Boolean).join(' ');
 }
 /** Why "Kiểm lại" did not start (the server's 409 codes): another writer has the publish plans right now. */
 export const RECHECK_BUSY = {
   recheck_running: t('Another check is running. Wait for it to finish.'),
   publish_busy: t('Scheduled posts are being sent. Try again in a minute.'),
   studio_busy: t('A post is being saved. Try again in a few seconds.'),
-  wrong_root: t('This copy of PH does not run from the folder that holds the posting plans, so it cannot check them.'),
+  wrong_root: t('This copy of TakeGrain does not run from the folder that holds the posting plans, so it cannot check them.'),
 };
 /** What a post save is told while a "Kiểm lại" run has the plans (423, so the editor keeps the typed text). */
-export const RECHECK_SAVE_REFUSED = t('PH is checking with Buffer. Save again when the check is done.');
+export const RECHECK_SAVE_REFUSED = t('TakeGrain is checking with Buffer. Save again when the check is done.');
 /** The warning for one post, or null. A refused post shows the provider's own words; a hand-posted route is never "sent". */
 export function postWarning(post, status = post?.status) {
   const issue = POST_WARNING[status];

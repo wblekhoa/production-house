@@ -53,10 +53,10 @@ export async function launch({workspace = dataRoot(), preferred = 52943} = {}) {
         return url(port) + '/production-house';
       }
       if (state === 'busy' || state === 'slow') break;
-      if (child.exitCode !== null || child.signalCode) throw Error(error || 'PH stopped while starting.');
+      if (child.exitCode !== null || child.signalCode) throw Error(error || 'TakeGrain stopped while starting.');
     }
     child.stderr.unref();
-    if (child.exitCode === null) throw Error('PH has not answered yet. Try again later.');
+    if (child.exitCode === null) throw Error('TakeGrain has not answered yet. Try again later.');
   }
   throw Error('Every local port is busy.');
 }
@@ -65,11 +65,21 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   try {
     if (process.argv.includes('--desktop')) {
       if (process.platform !== 'darwin') throw Error('Use the shortcut in the project folder.');
-      const target = resolve(homedir(),'Desktop','Production House.app');
-      if (existsSync(target)) throw Error('Production House.app is already on the Desktop. The shortcut was left as it is.');
-      const script = resolve(root,'Production House.command');
+      const target = resolve(homedir(),'Desktop','TakeGrain.app');
+      if (existsSync(target)) throw Error('TakeGrain.app is already on the Desktop. The shortcut was left as it is.');
+      const script = resolve(root,'TakeGrain.command');
       const escaped = JSON.stringify(script);
       execFileSync('/usr/bin/osacompile',['-o',target,'-e','do shell script quoted form of '+escaped]);
+      // Give the applet the same mark as the browser without modifying its signed contents.
+      const logo = resolve(root,'tooling/production-house/projector/production-house.svg');
+      try {
+        execFileSync('/usr/bin/osascript',['-l','JavaScript','-e',`function run(args) {
+          ObjC.import('AppKit');
+          const image = $.NSImage.alloc.initWithContentsOfFile(args[0]);
+          if (!image || !image.isValid || !$.NSWorkspace.sharedWorkspace.setIconForFileOptions(image,args[1],0))
+            throw Error('Icon unavailable');
+        }`,logo,target]);
+      } catch { console.warn('TakeGrain shortcut created with the default system icon.'); }
       console.log(target);
     } else {
       const address = await launch();

@@ -179,10 +179,10 @@ export async function initializeProductionHouse(doc, view = globalThis) {
   const detail = doc.querySelector("[data-production-detail]");
   const detailBody = doc.querySelector("[data-production-detail-body]");
   if (!summary || !search || !list || !detail || !detailBody) {
-    throw new Error("Production House projector skeleton is incomplete.");
+    throw new Error("TakeGrain projector skeleton is incomplete.");
   }
   if (typeof view.fetch !== "function") {
-    throw new Error("Production House projector requires fetch.");
+    throw new Error("TakeGrain projector requires fetch.");
   }
 
   const response = await view.fetch("/__production-house/catalog", {
@@ -275,7 +275,7 @@ if (typeof document !== "undefined") {
     if (list) {
       list.replaceChildren(makeElement(document, "p", {
         className: "error",
-        text: error instanceof Error ? error.message : "Unable to load Production House.",
+        text: error instanceof Error ? error.message : "Unable to load TakeGrain.",
       }));
     }
   });

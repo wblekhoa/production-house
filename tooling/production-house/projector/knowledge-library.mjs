@@ -73,7 +73,7 @@ export function basketText(entries) { return entries.map(e => `# ${itemText(e.ti
 // Sending the basket to one video (MF-LIB-012): a short list that fits the 1200-character production note. The note is
 // only prefilled; the person saves it on the video's page, so the human lane stays theirs.
 export const NOTE_DRAFT_KEY = 'ph-production-note-draft', NOTE_LIMIT = 1200;
-export function basketNote(entries) { return [t('References from the PH library:'), ...entries.map(e => `- ${itemText(e.title)} (${e.text.split('\n', 1)[0]})`)].join('\n'); }
+export function basketNote(entries) { return [t('References from the TakeGrain library:'), ...entries.map(e => `- ${itemText(e.title)} (${e.text.split('\n', 1)[0]})`)].join('\n'); }
 export function readNoteDraft(raw, key) { try { const d = JSON.parse(raw ?? 'null'); return d && d.key === key && typeof d.text === 'string' && d.text.trim() && d.text.length <= NOTE_LIMIT ? d.text : ''; } catch { return ''; } }
 // "Gợi ý tham khảo" on a video page (MF-LIB-013): the needs a video's declared type points to, by the same match words
 // find.mjs uses for a query (shared/video/needs.json). The type decides; the title is tried only when the type names nothing.
@@ -514,7 +514,7 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
       const src = sources.shift();
       if (src) {
         if (src.includes('/repo-cover.jpg?') || src.includes('/source-poster?')) img.title = t('Image from the project on GitHub');
-        if (src.includes('/thumbnail.svg?')) img.title = t('Production House technical illustration');
+        if (src.includes('/thumbnail.svg?')) img.title = t('TakeGrain technical illustration');
         img.src = src;
         return;
       }
@@ -932,13 +932,13 @@ export function createKnowledgeLibrary({ root, sidebar = null, headerControls = 
         const group = found.filter(i => (jobs ? jobOf(i) : i.kind) === k); if (!group.length) continue;
         const section = el('section', undefined, 'knowledge-group');
         section.append(groupTitle(document, jobs ? jobName(k) : kindName(k), group.length.toLocaleString(locale)));
-        if (group.some(i => ['editstyle', 'template'].includes(i.kind))) section.append(el('p', t('Short edit templates use Production House illustrations.'), 'knowledge-credit'));
-        if (group.some(i => i.kind === 'style' && !i.sample)) section.append(el('p', t('Original posters come first. Items without one use Production House illustrations.'), 'knowledge-credit'));
+        if (group.some(i => ['editstyle', 'template'].includes(i.kind))) section.append(el('p', t('Short edit templates use TakeGrain illustrations.'), 'knowledge-credit'));
+        if (group.some(i => i.kind === 'style' && !i.sample)) section.append(el('p', t('Original posters come first. Items without one use TakeGrain illustrations.'), 'knowledge-credit'));
         if (scope === 'lessons') {
           const sources = [];
           if (group.some(i => repoCover(i, data))) sources.push(t('GitHub images'));
           if (group.some(lessonReference)) sources.push(t('frames from saved videos'));
-          const note = sources.length ? t('Uses {0} first. Items without a picture use PH illustrations.', sources[1] ? t('{0} and {1}', ...sources) : sources[0]) : t('Production House technical illustrations.');
+          const note = sources.length ? t('Uses {0} first. Items without a picture use TakeGrain illustrations.', sources[1] ? t('{0} and {1}', ...sources) : sources[0]) : t('TakeGrain technical illustrations.');
           section.append(el('p', note, 'knowledge-credit'));
         }
         const sorted = [...group].sort((a, b) => libraryRank(a) - libraryRank(b) || (b.card ? 1 : 0) - (a.card ? 1 : 0) || a.title.localeCompare(b.title));

@@ -61,6 +61,8 @@ async function libraryLayout(page) {
   const logo=page.locator('.brand img.brand-mark');
   assert.ok(await logo.isVisible());
   assert.equal(await logo.getAttribute('alt'),'');
+  assert.equal(await page.title(),'TakeGrain');
+  assert.match(await page.locator('.brand').innerText(),/^TakeGrain/);
   await logo.evaluate(img=>img.decode());
   assert.equal(await logo.getAttribute('src'),await page.locator('link[rel="icon"]').getAttribute('href'));
   const grid=page.locator('.knowledge-group .knowledge-list:has(.knowledge-card:nth-child(2) .knowledge-media)').first();
@@ -518,7 +520,7 @@ try {
   server=createProductionHouseServer({workspaceRoot:root,...await studioOptions(root),autoSync:false});
   const {port}=await server.listen();
   const site='http://127.0.0.1:'+port;
-  browser=await chromium.launch({channel:'chrome',headless:true});
+  browser=await chromium.launch({channel:'chrome',headless:true,args:['--mute-audio']});
   const page=await browser.newPage({reducedMotion:'reduce',serviceWorkers:'block'});
   page.setDefaultTimeout(10000);
   const errors=[];

@@ -246,7 +246,7 @@ export function createTechniqueLibrary({root,sidebar=null,headerControls=null,re
     const result=resolveTechnique(data,params.get('technique'),params.get('revision'));
     if(sidebar)groupFilters(result.technique?.group||'',group=>nav(params,{technique:'',revision:'',group}));
     if(result.status!=='current') {
-      root.append(heading(result.status==='missing'?t('Technique not found'):t('This reference version is out of date')),el('p',t('PH does not show another item or version in its place. Nothing was prepared for the AI.'),'muted'));
+      root.append(heading(result.status==='missing'?t('Technique not found'):t('This reference version is out of date')),el('p',t('TakeGrain does not show another item or version in its place. Nothing was prepared for the AI.'),'muted'));
       if(result.technique)root.append(button(t('Open the current version'),()=>nav(params,{revision:result.technique.revision})));
       return;
     }

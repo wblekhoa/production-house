@@ -36,7 +36,7 @@ const connectedStudio = document.documentElement.dataset.studio === 'connected';
 const catalogSelected = {}, catalogGroups = {};
 const viewNames = { overview: t('Overview'), work: t('Workbench'), feedback: t('Feedback & to-dos'), workflow: t('Workflow & checks') };
 let auditState = null, decisionInbox = null;
-let catalogIcons = new Set(); // PH UI icon keys the server serves; read once with the catalog view (MF-STA-004)
+let catalogIcons = new Set(); // TakeGrain UI icon keys the server serves; read once with the catalog view (MF-STA-004)
 let videoStatus = null; // this video's stage and owner to-dos, as on its card (MF-STA-005)
 const pendingEventIds = new Map();
 const drafts = new Map();
@@ -570,7 +570,7 @@ function renderProgress(all) {
   if (parts.length) box.append(node('small', parts.join(' · ')));
   if (category === 'candidates' && workspace.candidateSets?.length) {
     const sets = candidateSetState(workspace.candidateSets, workspace.items, events);
-    box.append(node('small', t('Sets decided in PH: {0} of {1}', sets.filter(set => set.selection).length, sets.length)));
+    box.append(node('small', t('Sets decided in TakeGrain: {0} of {1}', sets.filter(set => set.selection).length, sets.length)));
   }
 }
 function renderItems() {
@@ -677,7 +677,7 @@ function markdownReader(text) {
 }
 function documentViewer(item) {
   const doc = node('article', undefined, 'document'); doc.append(node('h2', item.title));
-  if (item.path === workspace?.constraints?.script) doc.append(node('p', t('Script as declared in the source · this is not a new approval in PH.'), 'muted'));
+  if (item.path === workspace?.constraints?.script) doc.append(node('p', t('Script as declared in the source · this is not a new approval in TakeGrain.'), 'muted'));
   const text = item.text ?? t('No text content.');
   if (/\.md$/i.test(item.path)) {
     const { body, headings } = markdownReader(text);
@@ -846,7 +846,7 @@ const sectionTones = { approved: 'done', planned: 'active' };
 function boardView(item) {
   const b = item.board, view = node('article', undefined, 'document board-view');
   view.append(node('h2', b.title ?? item.title), node('p', [t('Board status: {0}', boardStatus[b.status] ?? b.status ?? t('Not declared')), b.styleRef ? `style ${b.styleRef}` : null, b.lastReviewed ? t('reviewed {0}', b.lastReviewed) : null].filter(Boolean).join(' · '), 'status-label'));
-  view.append(node('p', t('Concept board {0}. The board sets its own status. PH only reads it and does not approve styles.', b.ref), 'muted'));
+  view.append(node('p', t('Concept board {0}. The board sets its own status. TakeGrain only reads it and does not approve styles.', b.ref), 'muted'));
   const grid = node('div', undefined, 'board-sections');
   for (const section of b.sections) {
     const card = node('section', undefined, 'board-section'); card.dataset.status = section.status ?? '';
@@ -917,8 +917,8 @@ function candidatePanel(item) {
   const chosen = set.selection ? workspace.items.find(i => i.id === set.selection.itemId) : null;
   const ledger = set.ledgerSelected.map(id => workspace.items.find(i => i.id === id)?.candidate.label).filter(Boolean);
   section.append(node('p', chosen
-    ? [t('Selected in PH: {0}', chosen.candidate.label), new Date(set.selection.createdAt).toLocaleString(locale), set.selection.newSince.length ? plural(set.selection.newSince.length, '{0} new version not compared yet', '{0} new versions not compared yet') : ''].filter(Boolean).join(' · ')
-    : ledger.length ? t('Not selected in PH. The candidate log says: {0}.', ledger.join(', ')) : t('No version selected in this set yet.'), 'status-label'));
+    ? [t('Selected in TakeGrain: {0}', chosen.candidate.label), new Date(set.selection.createdAt).toLocaleString(locale), set.selection.newSince.length ? plural(set.selection.newSince.length, '{0} new version not compared yet', '{0} new versions not compared yet') : ''].filter(Boolean).join(' · ')
+    : ledger.length ? t('Not selected in TakeGrain. The candidate log says: {0}.', ledger.join(', ')) : t('No version selected in this set yet.'), 'status-label'));
   const members = set.members.map(m => ({ ...m, item: workspace.items.find(i => i.id === m.id) })).filter(m => m.item);
   const tags = m => [candidateStatus[m.item.candidate.status], m.decision ? decisions[m.decision] : null, set.selection?.itemId === m.id ? t('Currently selected') : null].filter(Boolean).join(' · ');
   const strip = node('div', undefined, 'candidate-strip');
@@ -964,7 +964,7 @@ function candidateChoice(item) {
   const section = node('section', undefined, 'review-panel candidate-choice'); section.append(node('h3', t('Choose from this set')));
   if (set.selection?.itemId === item.id) { section.append(node('p', t('This version is selected for the set. To change it, choose another one or mark this one “Needs changes”.'), 'muted')); return section; }
   if (!others.length) { section.append(node('p', t('This set has one version. Use “Approved” in the review below.'), 'muted')); return section; }
-  section.append(node('p', plural(others.length, 'Marks {1} as “Approved” over {0} other version in the set. PH does not move, rename or delete any file.', 'Marks {1} as “Approved” over the {0} other versions in the set. PH does not move, rename or delete any file.', item.candidate.label), 'muted'));
+  section.append(node('p', plural(others.length, 'Marks {1} as “Approved” over {0} other version in the set. TakeGrain does not move, rename or delete any file.', 'Marks {1} as “Approved” over the {0} other versions in the set. TakeGrain does not move, rename or delete any file.', item.candidate.label), 'muted'));
   if (item.lifecycle === 'rejected-history') section.append(node('p', t('The candidate log marks this version as rejected. You can still choose it.'), 'note-box'));
   const state = node('p', '', 'muted'); state.setAttribute('role', 'status');
   const confirm = node('div', undefined, 'note-box'); confirm.hidden = true;
@@ -1146,7 +1146,7 @@ function renderInspector(item) {
     const detail = node('details'); detail.append(node('summary', plural(usedBy.length, 'Used by {0} link', 'Used by {0} links')));
     usedBy.forEach(e => { const target = workspace.items.find(i => i.id === e.from); if (target) detail.append(button(target.title, () => openItem(target), 'related-link')); }); related.append(detail);
   }
-  if (!item.related.length && !usedBy.length) related.append(node('p', t('No links declared, so PH does not assume any.'), 'muted'));
+  if (!item.related.length && !usedBy.length) related.append(node('p', t('No links declared, so TakeGrain does not assume any.'), 'muted'));
   $('inspector').append(related);
   const provenance = node('details', undefined, 'inspector-disclosure'); provenance.append(node('summary', t('Source & revision')), node('p', sourceStatus(item), 'status-label'), node('p', `${item.ownerPath}/${item.path}`, 'source-path'), node('p', item.sha256, 'source-path'));
   $('inspector').append(provenance);
@@ -1689,7 +1689,7 @@ function renderWorkflow() {
       const text = await response.text();
       craftBody.replaceChildren(documentViewer({ title: 'Product walkthrough craft', path: 'docs/PRODUCT-WALKTHROUGH-CRAFT.md', text }));
       loadCraft.textContent = t('Reload guide');
-    } catch { craftBody.replaceChildren(node('p', t('Could not load the guide. Check that PH is running, then try again. Source: docs/PRODUCT-WALKTHROUGH-CRAFT.md.'), 'muted')); }
+    } catch { craftBody.replaceChildren(node('p', t('Could not load the guide. Check that TakeGrain is running, then try again. Source: docs/PRODUCT-WALKTHROUGH-CRAFT.md.'), 'muted')); }
     finally { loadCraft.disabled = false; }
   });
   craft.append(loadCraft, craftBody); tools.append(craft);
@@ -1721,7 +1721,7 @@ function renderWorkflow() {
   if (c.holds?.length) { const holds = node('details'); holds.append(node('summary', plural(c.holds.length, '{0} limit or approval still on hold', '{0} limits and approvals still on hold'))); c.holds.forEach(text => holds.append(node('p', text))); constraints.append(holds); }
   if (c.productLocks || c._decisions) { const locks = node('details'); locks.append(node('summary', t('Decisions and product locks from the source')), node('pre', JSON.stringify({ productLocks: c.productLocks, decisions: c._decisions }, null, 2), 'source-path')); constraints.append(locks); }
   const toolList = node('details'); toolList.append(node('summary', t('Tools & modules')), node('p', t('Steps run with `node ph.mjs run`, as listed in shared/video/action-registry.json. See their status under Runs. The current engine is not replaced.'), 'muted')); tools.append(toolList);
-  const modes = { integrated: t('Built into PH'), 'handoff-only': t('Exports a handoff'), 'external-tooling': t('Existing tool'), 'fixture-only': t('Test fixture, not in production') };
+  const modes = { integrated: t('Built into TakeGrain'), 'handoff-only': t('Exports a handoff'), 'external-tooling': t('Existing tool'), 'fixture-only': t('Test fixture, not in production') };
   for (const tool of workspace.capabilities) { const row = node('div', undefined, 'capability'); row.append(node('h3', tool.title), node('span', modes[tool.mode], 'status-label'), node('p', tool.source, 'source-path')); toolList.append(row); }
   const problems = node('details'); problems.append(node('summary', t('Sources to check: {0} · passport warnings: {1}', workspace.findings.length, workspace.production.findings.length)));
   [...workspace.findings, ...workspace.production.findings].forEach(f => problems.append(node('p', `${f.code}: ${f.path ?? ''}`, 'source-path'))); tools.append(problems);

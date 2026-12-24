@@ -1,10 +1,10 @@
-# Production House
+# TakeGrain
 
 **English** · [Tiếng Việt](README.vi.md)
 
 A local video studio for you and your AI assistant. Start from an idea, find a style, borrow single techniques from finished films, and copy a ready prompt into the AI you already use. It also helps you plan channels, check a posting schedule and read results.
 
-![Production House, Explore page: start from an idea, a mood or a subject](docs/images/explore.png)
+![TakeGrain, Explore page: start from an idea, a mood or a subject](docs/images/explore.png)
 
 Two 35-second sample films, **POP.** and **BLOOM.**, come with their full scene code, music and recipes.
 
@@ -21,7 +21,7 @@ npm start
 No Git? Choose **Code**, then **Download ZIP**, and run `npm start` in the unzipped folder.
 The app opens in your browser and runs only on your computer. The interface is in English; choose **VI** at the bottom of the sidebar for Vietnamese. Some longer guides are in Vietnamese only.
 
-Next time, run `npm start` again or double-click `Production House.command` (macOS) or `Production House.cmd` (Windows). Only macOS has been tested so far; if something breaks on Windows or Linux, please [open an issue](https://github.com/wblekhoa/production-house/issues).
+Next time, run `npm start` again or double-click `TakeGrain.command` (macOS) or `TakeGrain.cmd` (Windows). Only macOS has been tested so far; if something breaks on Windows or Linux, please [open an issue](https://github.com/wblekhoa/production-house/issues).
 
 ## Try this first
 
@@ -33,7 +33,7 @@ Next time, run `npm start` again or double-click `Production House.command` (mac
 
 Open this folder in an AI tool that can read files and run commands, then paste:
 
-> Read README.md and docs/AI.md. Check Node and run `node ph.mjs doctor --check`. Tell me where my data folder is. If there is none, create it with the two sample films and open Production House. If there is one, keep it and use it. Show me how to view POP. and BLOOM., then mix the camera of POP. with the material of BLOOM. for a 35-second vertical video about a coffee shop. Show me the prompt and a 3-second test plan first. Do not install tools, spend money or post anything.
+> Read README.md and docs/AI.md. Check Node and run `node ph.mjs doctor --check`. Tell me where my data folder is. If there is none, create it with the two sample films and open TakeGrain. If there is one, keep it and use it. Show me how to view POP. and BLOOM., then mix the camera of POP. with the material of BLOOM. for a 35-second vertical video about a coffee shop. Show me the prompt and a 3-second test plan first. Do not install tools, spend money or post anything.
 
 ## Useful commands
 

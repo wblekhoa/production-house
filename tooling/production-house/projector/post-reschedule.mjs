@@ -16,23 +16,23 @@ const YEAR_MS = 366 * 24 * 3600_000;
 
 /** What the owner is told, by code. The server sends the English; the page shows it in the chosen language. */
 export const MOVE_SAY = {
-  invalid_input: 'That move request is not valid. Reload PH and try again.',
-  not_found: 'This post is no longer in the posting plan. Reload PH.',
+  invalid_input: 'That move request is not valid. Reload TakeGrain and try again.',
+  not_found: 'This post is no longer in the posting plan. Reload TakeGrain.',
   not_queued: 'Only posts waiting in Buffer can be moved. For a draft, change the time under "Edit and approve".',
   not_buffer: 'This post is not in Buffer, so it cannot be moved here.',
   not_approved: 'This post needs approval again. Approve it, then move it.',
-  copy_changed: 'The text or video in the plan is not what you approved, so PH stopped. Check the post and approve it again before you move it.',
-  frozen: 'This video is frozen, so PH does not move its posts.',
+  copy_changed: 'The text or video in the plan is not what you approved, so TakeGrain stopped. Check the post and approve it again before you move it.',
+  frozen: 'This video is frozen, so TakeGrain does not move its posts.',
   too_close: 'This post is due now or past its time, so it can no longer be moved.',
   bad_time: 'That new time is not valid.',
   past_time: 'The new time must be at least 5 minutes from now.',
   same_time: 'The post already has that time.',
-  stale_view: 'The post time was changed somewhere else. Reload PH, then move it.',
-  wrong_root: 'This is a test copy of PH, not the main studio, so posts cannot be moved here.',
+  stale_view: 'The post time was changed somewhere else. Reload TakeGrain, then move it.',
+  wrong_root: 'This is a test copy of TakeGrain, not the main studio, so posts cannot be moved here.',
   failed: 'The post was not moved and keeps its time. Try again later.',
   refused: 'Buffer refused the new time. The post keeps its time.',
   tool_refused: 'The move stopped before it reached Buffer. The post keeps its time.',
-  uncertain: 'Buffer may or may not have moved the post. The plan in PH has not changed. Check the time in Buffer before you try again.',
+  uncertain: 'Buffer may or may not have moved the post. The plan in TakeGrain has not changed. Check the time in Buffer before you try again.',
 };
 
 /** Why this post cannot be moved here (a code of MOVE_SAY), or null. `post` is PH's own read of the plan. */
@@ -116,7 +116,7 @@ export function createPostReschedule({ document, send, now = () => Date.now(), t
         feedback.textContent = t('Moved to {0}, in Buffer and in the plan.', shortWhen(next.at));
       } catch (error) {
         // The server's sentence in the chosen language; the tool's own words (English) follow in brackets when it sent them.
-        feedback.textContent = error?.said ? `${dataText(error.message)}${error.detail ? ` (${error.detail})` : ''}` : t('The post was not moved. Check that PH is still running, then try again.');
+        feedback.textContent = error?.said ? `${dataText(error.message)}${error.detail ? ` (${error.detail})` : ''}` : t('The post was not moved. Check that TakeGrain is still running, then try again.');
       } finally { busy = false; input.readOnly = false; sync(); }
       // The move is done whatever the page does next: a failed re-read must never read as a failed move.
       if (moved && onMoved) { handover.set(id, { text: feedback.textContent, at: now() }); try { await onMoved(); } catch { handover.delete(id); } }

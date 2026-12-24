@@ -12,6 +12,10 @@ export: []
 
 # Lịch sử phiên bản
 
+## 2026-12-24 · TakeGrain
+
+PH-UI-001 · Đổi tên hiển thị và biểu tượng trên thanh bên, tab trình duyệt và lối tắt macOS tạo mới. Giữ nguyên kho dữ liệu và lệnh `ph.mjs`.
+
 ## 2026-12-24 · Sẵn sàng chia sẻ
 
 PH-DATA-002 · README tiếng Anh cho người mới, [bản tiếng Việt đầy đủ](../../README.vi.md) và [trang nguồn bên ngoài](../THIRD-PARTY.md). Phát hành theo giấy phép [MIT](../../LICENSE). Bài kiểm tra gợi ý phong cách không còn đọc kho đã đồng bộ trên máy.

@@ -480,7 +480,7 @@ export function buildCatalog({ workspaceRoot, generatedAt }) {
 
   const validateCatalog = compileSchema(catalogSchemaPath);
   if (!validateCatalog(catalog)) {
-    const error = new Error("Built Production House catalog violates the reviewed catalog schema.");
+    const error = new Error("Built TakeGrain catalog violates the reviewed catalog schema.");
     error.code = "CATALOG_SCHEMA_INVALID";
     error.validationErrors = structuredClone(validateCatalog.errors ?? []);
     throw error;

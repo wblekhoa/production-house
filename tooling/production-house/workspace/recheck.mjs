@@ -6,18 +6,18 @@ import { NEVER_POST } from './publishing.mjs';
 
 /** Posts asked per click: one provider call each, and Buffer limits calls per window. The rest waits for the next click. */
 export const RECHECK_LIMIT = 10;
-/** A route id PH is willing to hand to the collector as an argument (it is read from a plan file, so it is checked). */
+/** A route id TakeGrain is willing to hand to the collector as an argument (it is read from a plan file, so it is checked). */
 export const ROUTE_ID = /^[a-z0-9][a-z0-9._-]{0,119}$/iu;
 const RATE_LIMIT = /rate limit|too many requests/iu;
 
 /**
  * The lock tooling/publish's run-due takes before it sends posts and saves plans (the 15-minute LaunchAgent goes through
- * it). Throws when another process holds it; returns the release function. One name, one lock file, one owner: PH takes
+ * it). Throws when another process holds it; returns the release function. One name, one lock file, one owner: TakeGrain takes
  * the publish tool's own lock and never keeps a second one. The lock file lives in the checkout this code runs from, so
- * a PH pointed at another folder (`--root`) would lock the wrong place: that is refused (`code: 'wrong_root'`).
+ * a TakeGrain pointed at another folder (`--root`) would lock the wrong place: that is refused (`code: 'wrong_root'`).
  */
 export function publishLock(root) {
-  if (fs.realpathSync(PUBLISH_ROOT) !== fs.realpathSync(root)) throw Object.assign(new Error('PH does not run from the folder it serves'), { code: 'wrong_root' });
+  if (fs.realpathSync(PUBLISH_ROOT) !== fs.realpathSync(root)) throw Object.assign(new Error('TakeGrain does not run from the folder it serves'), { code: 'wrong_root' });
   return acquireLock('publish-run-due');
 }
 

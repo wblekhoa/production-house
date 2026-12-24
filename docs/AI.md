@@ -2,15 +2,15 @@
 id: production-house-ai
 type: guide
 product: production-house
-title: "Working with Production House"
+title: "Working with TakeGrain"
 status: active
-updated: 2026-12-22
+updated: 2026-12-24
 summary: "Local project, style, preview and channel workflows for an AI assistant."
 tags: [area/video, area/publish]
 export: []
 ---
 
-# Working with Production House
+# Working with TakeGrain
 
 ## Repository styles
 

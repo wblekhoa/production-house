@@ -662,7 +662,7 @@ export function inventoryWorkspace({ workspaceRoot }) {
         findings.push(finding(
           "legacy_owner_declaration_unresolved",
           descriptor.ownerPath,
-          "Declared Production House owner path is missing, invalid, escaped, or symlinked.",
+          "Declared TakeGrain owner path is missing, invalid, escaped, or symlinked.",
           "owner-role",
           `${pointer}/path`,
         ));

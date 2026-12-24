@@ -74,7 +74,7 @@ export function spendGate({ resolved, ownerDir, events, runsDir }) {
   const estimate = estimateCharacters(path.join(ownerDir, input));
   const used = approvalConsumers(runsDir, events);
   const approvals = events.filter(e => e.kind === 'spend-approval' && e.actor === 'human-review' && e.run.actionId === resolved.action.id);
-  if (!approvals.length) throw new RunnerError('SPEND_APPROVAL_MISSING', `${resolved.action.id} spends money (${spend.provider ?? 'provider'}); it needs a spend approval from the owner in PH. Estimate: ${estimate} ${spend.unit}.`, { estimate });
+  if (!approvals.length) throw new RunnerError('SPEND_APPROVAL_MISSING', `${resolved.action.id} spends money (${spend.provider ?? 'provider'}); it needs a spend approval from the owner in TakeGrain. Estimate: ${estimate} ${spend.unit}.`, { estimate });
   const bound = approvals.filter(e => e.bindings[0].path === input);
   const fresh = bound.filter(e => !e.stale);
   if (!fresh.length) throw new RunnerError('SPEND_APPROVAL_STALE', `The spend approval was given for another version of ${input}; the owner must approve the current text.`, { estimate });
@@ -96,7 +96,7 @@ export function checkpointGate({ resolved, ownerDir, events }) {
   if (!current.sha256) throw new RunnerError('CANDIDATE_MISSING', `No render at ${render}; run render-candidate first.`);
   const checkpoint = events.find(e => e.kind === 'checkpoint' && e.actor === 'human-review' && e.run.gate === 'promote-candidate'
     && e.bindings[0].path === render && e.bindings[0].sha256 === current.sha256 && !e.stale);
-  if (!checkpoint) throw new RunnerError('CHECKPOINT_MISSING', `Writing the candidate needs the owner's checkpoint in PH for ${render} at sha256 ${current.sha256.slice(0, 12)}…; the AI never promotes on its own.`);
+  if (!checkpoint) throw new RunnerError('CHECKPOINT_MISSING', `Writing the candidate needs the owner's checkpoint in TakeGrain for ${render} at sha256 ${current.sha256.slice(0, 12)}…; the AI never promotes on its own.`);
   return { checkpoint, render: current };
 }
 

@@ -266,7 +266,7 @@ export function createShowcaseLibrary({ root, sidebar = null, headerControls = n
       for (const row of g.rows) row.n.textContent = String(showcaseEntries(data).filter(x => x.patterns.includes(row.id)).length);
       const rail = el('section', undefined, 'rail-group-section knowledge-filters'); rail.append(g.fs); sidebar.replaceChildren(rail);
     }
-    if (!r) { const h = el('h2', t('Reference not found')); h.tabIndex = -1; root.append(h, el('p', t('PH does not show another item in its place.'), 'muted')); return; }
+    if (!r) { const h = el('h2', t('Reference not found')); h.tabIndex = -1; root.append(h, el('p', t('TakeGrain does not show another item in its place.'), 'muted')); return; }
     const head = el('header', undefined, 'technique-detail-head');
     const h = el('h2', itemText(r.title)); h.tabIndex = -1;
     const facts = el('p', [r.creator, r.width ? `${r.width}×${r.height}` : ''].filter(Boolean).join(' · '), 'muted showcase-facts');

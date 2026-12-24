@@ -168,7 +168,7 @@ export default {
   "This local copy is not connected to a provider.": "Bản cục bộ chưa kết nối nhà cung cấp.",
   "The queue file is full. Ask AI to archive the old one ({0}), then try again.": "Tệp hàng đợi đã đầy. Nhờ AI cất tệp cũ ({0}) rồi thử lại.",
   "The feedback queue could not be read or written.": "Không đọc hoặc ghi được hàng đợi góp ý.",
-  "Production House is serving a different checkout.": "PH đang phục vụ checkout khác.",
+  "TakeGrain is serving a different checkout.": "TakeGrain đang phục vụ checkout khác.",
   "Not updated. A post may be going out right now; try again later.": "Chưa cập nhật được. Có thể một tác vụ đăng bài đang chạy; thử lại sau.",
   "The check did not run. Try again later.": "Không kiểm được. Thử lại sau.",
   "This link is not valid.": "Link không hợp lệ.",

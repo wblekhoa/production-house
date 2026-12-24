@@ -184,7 +184,7 @@ export function createReferenceLibrary({ root, sidebar = null, headerControls = 
     { const back = button(t('All reference videos'), () => nav(params, { ref: '' })); back.dataset.arrow = 'back'; root.append(back); }
     const r = data.references.find(x => x.id === params.get('ref'));
     if (sidebar) categoryFilters(r?.category || '', group => nav(params, { ref: '', group }));
-    if (!r) { root.append(heading(t('Reference video not found')), el('p', t('PH does not show another item in its place.'), 'muted')); return; }
+    if (!r) { root.append(heading(t('Reference video not found')), el('p', t('TakeGrain does not show another item in its place.'), 'muted')); return; }
     const head = el('header', undefined, 'technique-detail-head');
     head.append(el('small', `${label(r.category)} · ${r.id} · ${t('saved {0}', r.savedAt ?? '')}`), heading(itemText(r.title)), el('p', `${r.creator ?? ''} · ${r.width}×${r.height} · ${r.fps} fps · ${duration(r.durationSeconds)}`, 'muted'), el('p', itemText(r.summary)));
     root.append(head);

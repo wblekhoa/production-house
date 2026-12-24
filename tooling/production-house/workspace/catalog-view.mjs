@@ -282,7 +282,7 @@ export function saveChannelTarget(root, input, now = new Date()) {
   if (i < 0) return { status: 404, body: { code: 'unknown_channel' } };
   const row = parse(lines[i]);
   const field = 'perTopicPerWeek' in row ? 'perTopicPerWeek' : 'perWeek';
-  const next = { ...row, [field]: value, source: `owner ${new Date(now.getTime() + 7 * 3600e3).toISOString().slice(0, 10)} in PH` };
+  const next = { ...row, [field]: value, source: `owner ${new Date(now.getTime() + 7 * 3600e3).toISOString().slice(0, 10)} in TakeGrain` };
   lines[i] = lines[i].match(/^\s*/)[0] + inline(next) + (lines[i].trimEnd().endsWith(',') ? ',' : '');
   const out = lines.join('\n');
   try { JSON.parse(out); } catch { return { status: 500, body: { code: 'targets_unwritable' } }; }

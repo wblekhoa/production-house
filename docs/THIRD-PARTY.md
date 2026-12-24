@@ -14,7 +14,7 @@ export: []
 
 Licences were read from GitHub on 2026-12-24. The source's own terms always win; check them again before you publish work based on a source.
 
-The [MIT licence](../LICENSE) of Production House covers its own code, notes, sample films and interface. It does not change the terms of anything below.
+The [MIT licence](../LICENSE) of TakeGrain covers its own code, notes, sample films and interface. It does not change the terms of anything below.
 
 ## Included in this repository
 
@@ -25,7 +25,7 @@ The [MIT licence](../LICENSE) of Production House covers its own code, notes, sa
 
 ## Listed by name and link
 
-The library keeps names, links and short notes written for Production House. The original guides, films and code are not copied here.
+The library keeps names, links and short notes written for TakeGrain. The original guides, films and code are not copied here.
 
 | Source | Entries | Terms |
 |---|---|---|

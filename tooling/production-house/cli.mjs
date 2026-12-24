@@ -66,8 +66,8 @@ what changed since the owner wrote the note, and the command to start from.
 --done <id> --note <text> records what was done; --ask <id> --note <text> hands
 the note back with a question. Those are the only writes: the CLI can never add,
 change or remove a note, and --done on a "Duyệt được" note approves nothing by
-itself. Notes are written only in the PH browser session. From a git worktree
-the queue of the main checkout is read (the PH server writes there).
+itself. Notes are written only in the TakeGrain browser session. From a git worktree
+the queue of the main checkout is read (the TakeGrain server writes there).
 
 run executes one action from shared/video/action-registry.json (argv, no shell)
 for the production and writes a run-receipt on the agent lane: argv, input and
@@ -311,7 +311,7 @@ export async function runCli({
       if (host !== "127.0.0.1") {
         throw new CliArgumentError(
           "CLI_SERVE_HOST_FORBIDDEN",
-          "Production House Wave 1 is loopback-only; --host must be 127.0.0.1.",
+          "TakeGrain Wave 1 is loopback-only; --host must be 127.0.0.1.",
         );
       }
       const rawPort = parsed.flags.port ?? "0";
@@ -341,7 +341,7 @@ export async function runCli({
       // A linked worktree has its own copy of the file; the queue the owner writes is in the main checkout.
       const queueAt = parsed.flags.root === undefined && trusted(root) ? queueRoot(root) : root;
       // A PH server started in this worktree saves into the worktree's own file, which this command does not read.
-      if (queueAt !== root) { try { if (fs.statSync(path.join(root, QUEUE_FILE)).size) stderr.write(`note: this worktree has its own queue file (${QUEUE_FILE}), written by a PH server started here. This command reads the main checkout's; pass --root . for the worktree's.\n`); } catch { /* no file here: nothing to say */ } }
+      if (queueAt !== root) { try { if (fs.statSync(path.join(root, QUEUE_FILE)).size) stderr.write(`note: this worktree has its own queue file (${QUEUE_FILE}), written by a TakeGrain server started here. This command reads the main checkout's; pass --root . for the worktree's.\n`); } catch { /* no file here: nothing to say */ } }
       if ((done ?? ask) !== undefined) {
         let saved;
         try { saved = saveAgentOutcome(queueAt, { id: done ?? ask, state: done !== undefined ? "handled" : "needs-owner", report: note }); }
@@ -571,7 +571,7 @@ export async function runCli({
         writeJsonLine(stdout, manifest);
       } else {
         stdout.write(
-          `Production House audit: ${inventory.productions.length} productions · ${manifest.length} inputs · ${inventory.findings.length} findings\n`,
+          `TakeGrain audit: ${inventory.productions.length} productions · ${manifest.length} inputs · ${inventory.findings.length} findings\n`,
         );
       }
       return parsed.flags.strict && inventory.findings.some(({ blocking }) => blocking) ? 1 : 0;

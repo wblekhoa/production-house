@@ -207,8 +207,8 @@ export function createPostDetail({ document, clipboard = globalThis.navigator?.c
           openControl.href = handoffHref;
           openControl.target = '_blank';
           openControl.rel = 'noopener noreferrer';
-          openControl.title = `${filename}\n${t('PH must be running on this computer.')}`;
-          openControl.setAttribute('aria-label', t('Open {0} in PH (new tab)', filename));
+          openControl.title = `${filename}\n${t('TakeGrain must be running on this computer.')}`;
+          openControl.setAttribute('aria-label', t('Open {0} in TakeGrain (new tab)', filename));
           openControl.append(name, uiIcon('external'));
           row.append(label, openControl, copyButton);
           block.append(row);
@@ -224,13 +224,13 @@ export function createPostDetail({ document, clipboard = globalThis.navigator?.c
           feedback.textContent = action === 'reveal' ? t('Finding the file in Finder…') : t('Opening the file…');
           try {
             const auth = await session;
-            if (!auth?.localFileActions || !auth.token) throw Error(t('PH cannot open files on this computer right now. Reload PH.'));
+            if (!auth?.localFileActions || !auth.token) throw Error(t('TakeGrain cannot open files on this computer right now. Reload TakeGrain.'));
             const res = await fetcher('/__production-house/workspace-file-action', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-PH-Review-Token': auth.token },
               body: JSON.stringify({ productionKey: p.key, routeId: p.routeId, fileId: f.id, action }) });
             if (!res.ok) {
               const result = await res.json().catch(() => ({}));
-              throw Error(result.code === 'posting_file_unavailable' ? t('The file is no longer there. Reload PH.')
-                : res.status === 403 ? t('The local session changed. Reload PH.') : t('Could not open the file. Copy its path and open it yourself.'));
+              throw Error(result.code === 'posting_file_unavailable' ? t('The file is no longer there. Reload TakeGrain.')
+                : res.status === 403 ? t('The local session changed. Reload TakeGrain.') : t('Could not open the file. Copy its path and open it yourself.'));
             }
             feedback.textContent = action === 'reveal' ? t('Asked Finder to show the file.') : t('Asked your default app to open the file.');
           } catch (error) { feedback.textContent = error.message || t('Could not open the file. Try again.'); }
@@ -261,7 +261,7 @@ export function createPostDetail({ document, clipboard = globalThis.navigator?.c
     } else block.append(el('p', t('This post has no caption in the plan yet.'), 'ph-empty'));
     body.append(block, feedback);
     const foot = el('div', undefined, 'schedule-detail-foot');
-    if (!p.social && onOpenVideo) foot.append(action(t('Open video in PH'), 'video', () => onOpenVideo(p.key), 'ghost'));
+    if (!p.social && onOpenVideo) foot.append(action(t('Open video in TakeGrain'), 'video', () => onOpenVideo(p.key), 'ghost'));
     if (p.url && /^https:\/\//.test(p.url)) {
       const link = el('a', t('Open post'), 'schedule-detail-action'); link.dataset.variant = 'ghost'; link.href = p.url; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.referrerPolicy = 'no-referrer';
       link.append(uiIcon('external')); foot.append(link);
@@ -309,7 +309,7 @@ export function createScheduleCalendar({ root, sidebar = null, headerControls = 
     browse(data, params, logos, uiIcons);
   }
   function openVideo(key) { onNavigate(new URLSearchParams({ production: key, view: 'overview' }).toString()); }
-  function videoLink(key, title) { const a = button(title || 'Video', () => openVideo(key), 'link-button'); a.title = t('Open this video in PH'); return a; }
+  function videoLink(key, title) { const a = button(title || 'Video', () => openVideo(key), 'link-button'); a.title = t('Open this video in TakeGrain'); return a; }
 
   function browse(data, params, logos = new Set(), uiIcons = new Set()) {
     // Archived posts (rejected in the publish flow, e.g. old or overdue ones the owner chose to drop) leave the calendar.

@@ -19,7 +19,7 @@ function run(file,flags) {
 }
 try {
   switch(action){
-    case 'help': case '--help': console.log('Production House · README.md · docs/AI.md\nopen | doctor [--check] | init [--empty] | use <absolute folder> | list --summary | new <slug> <title> | sources status|enable|sync|disable | style list|suggest|show|mix|learn | find <text> | duplicates [--deep] | channels overview|example|review|list|profile|draft|import|track|sync|cancel|approve|schedule|reconcile | guide | serve');break;
+    case 'help': case '--help': console.log('TakeGrain · README.md · docs/AI.md\nopen | doctor [--check] | init [--empty] | use <absolute folder> | list --summary | new <slug> <title> | sources status|enable|sync|disable | style list|suggest|show|mix|learn | find <text> | duplicates [--deep] | channels overview|example|review|list|profile|draft|import|track|sync|cancel|approve|schedule|reconcile | guide | serve');break;
     case 'guide': console.log(fs.readFileSync(path.join(APP,'docs',args[0]==='channels'?'COMMUNICATIONS.md':'AI.md'),'utf8'));break;
     case 'init': {
       if(args.length && (args.length!==1 || args[0]!=='--empty')) throw Error('init [--empty]');
@@ -28,7 +28,7 @@ try {
       print({root:init(p.root,{demo:!args.includes('--empty')})});break;
     }
     case 'use': {
-      if(args.length!==1) throw Error('use <new or existing PH folder>');
+      if(args.length!==1) throw Error('use <new or existing TakeGrain folder>');
       print(connect(args[0])); break;
     }
     case 'connect-studio': {
