@@ -20,7 +20,7 @@ test('A second shortcut opens the matching workspace and does not start another 
   assert.equal(check.status,204);
   assert.equal(check.headers.get('x-ph-workspace'),workspaceId(workspaceRoot));
   assert.notEqual(workspaceId(workspaceRoot),workspaceId(process.cwd()));
-  assert.deepEqual(await Promise.all([launch(options),launch(options)]),[address+'/production-house',address+'/production-house']);
+  assert.deepEqual(await Promise.all([launch(options),launch(options)]),[address+'/takegrain',address+'/takegrain']);
 });
 
 test('PH-DATA-002 a slow first catalog load cannot send a second click to a new port',async t=>{
@@ -32,5 +32,5 @@ test('PH-DATA-002 a slow first catalog load cannot send a second click to a new 
   await new Promise(resolve=>slow.listen(0,'127.0.0.1',resolve));
   t.after(()=>slow.close());
   const {port}=slow.address();
-  assert.equal(await launch({workspace:workspaceRoot,preferred:port}),'http://127.0.0.1:'+port+'/production-house');
+  assert.equal(await launch({workspace:workspaceRoot,preferred:port}),'http://127.0.0.1:'+port+'/takegrain');
 });

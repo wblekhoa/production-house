@@ -115,10 +115,11 @@ const staticRoutes = new Map([
     path: "docs/PRODUCT-WALKTHROUGH-CRAFT.md",
     contentType: "text/plain; charset=utf-8",
   }],
-  ["/production-house", {
+  // The old address stays for bookmarks and saved links.
+  ...["/takegrain", "/production-house"].map(address => [address, {
     path: "tooling/production-house/projector/index.html",
     contentType: "text/html; charset=utf-8",
-  }],
+  }]),
   ["/production-house/assets/app.mjs", {
     path: "tooling/production-house/projector/app.mjs",
     contentType: "text/javascript; charset=utf-8",
@@ -437,9 +438,9 @@ export function createProductionHouseServer({
     // PH-DATA-001. A page on another name that resolves to this machine must not read the workspace (DNS rebinding).
     const ownHost = `127.0.0.1:${request.socket.localPort}`;
     if (request.headers.host !== ownHost) {
-      const page = ['/', '/production-house', '/production-house/'].includes((request.url ?? '').split('?', 1)[0]);
+      const page = ['/', '/takegrain', '/takegrain/', '/production-house', '/production-house/'].includes((request.url ?? '').split('?', 1)[0]);
       if (page && ['GET', 'HEAD'].includes(method) && request.headers.host === `localhost:${request.socket.localPort}`) {
-        response.writeHead(302, { Location: `http://${ownHost}/production-house` }); response.end(); return;
+        response.writeHead(302, { Location: `http://${ownHost}/takegrain` }); response.end(); return;
       }
       sendJson(response, method, 403, { code: 'forbidden_host' }); return;
     }
@@ -691,8 +692,8 @@ export function createProductionHouseServer({
     }
     if (url.pathname === '/favicon.ico') { send(response, method, 204, '', 'image/x-icon'); return; }
     // The preview pane opens the server root; send it to the studio UI instead of a JSON 404.
-    if (url.pathname === '/' || url.pathname === '/production-house/') {
-      response.writeHead(302, { Location: '/production-house' });
+    if (['/', '/takegrain/', '/production-house/'].includes(url.pathname)) {
+      response.writeHead(302, { Location: '/takegrain' });
       response.end();
       return;
     }

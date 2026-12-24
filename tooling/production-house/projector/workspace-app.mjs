@@ -1041,7 +1041,7 @@ function renderInspector(item) {
           headers:{'content-type':'application/json','x-ph-review-token':session.token},
           body:JSON.stringify({good:true,productionKey:ownerKey,inputHash:snapshotHash,itemId:item.id,itemHash:item.sha256,keep:keep.value})});
         const link = node('a',t('See it in Styles'));
-        link.href = '/production-house#library=knowledge&scope=styles&q='+data.id;
+        link.href = '/takegrain#library=knowledge&scope=styles&q='+data.id;
         link.target = '_blank'; link.rel = 'noopener';
         result.textContent = data.created ? t('Saved. ') : t('Already saved. The old recipe is unchanged. ');
         result.append(link); keep.disabled = true;

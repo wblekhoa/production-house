@@ -536,11 +536,11 @@ try {
     errors.push('Blocked '+request.method()+' '+url.pathname);
     return route.abort();
   });
-  await exercise(page,site+'/production-house');
+  await exercise(page,site+'/takegrain');
   const quiet=await page.evaluate(()=>document.getAnimations().length);
   assert.equal(quiet,0,'reduced motion leaves nothing moving');
-  await exerciseMotion(browser,site+'/production-house');
-  await exercisePinnedStrip(browser,site+'/production-house');
+  await exerciseMotion(browser,site+'/takegrain');
+  await exercisePinnedStrip(browser,site+'/takegrain');
   assert.deepEqual(errors,[]);
   console.log('PASS desktop UI and interactions');
 } finally {

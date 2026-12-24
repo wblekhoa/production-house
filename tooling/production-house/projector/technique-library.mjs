@@ -84,7 +84,7 @@ export function libraryEntryRoute(hash, resolved) {
 }
 export async function techniquePacket(t, intent, origin) {
   const contentSha256 = await techniqueHash(t);
-  const url = new URL('/production-house',origin); url.hash = new URLSearchParams({library:'techniques',technique:t.id,revision:t.revision}).toString();
+  const url = new URL('/takegrain',origin); url.hash = new URLSearchParams({library:'techniques',technique:t.id,revision:t.revision}).toString();
   return { schemaVersion:1, kind:'technique-reference', authority:'reference-only', id:t.id, revision:t.revision,
     sourcePath:techniqueSource, sourceEndpoint:techniqueEndpoint, contentSha256, hashEncoding:'SHA-256 of UTF-8 JSON.stringify(technique)', url:url.href,
     userIntent:intent.trim().slice(0,2400),

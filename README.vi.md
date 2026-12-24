@@ -8,8 +8,8 @@ Sản xuất video cùng AI trên máy của bạn. Xem hai phim 35 giây **POP.
 
 Bạn cần Git và [Node.js 22 trở lên](https://nodejs.org/). Nếu chưa dùng Git, chọn **Code**, rồi **Download ZIP**.
 ```sh
-git clone https://github.com/wblekhoa/production-house.git
-cd production-house
+git clone https://github.com/wblekhoa/takegrain.git
+cd takegrain
 ```
 
 Mở thư mục vừa tải trong công cụ AI có thể đọc tệp và chạy lệnh trên máy. Dán đoạn này vào chat.
@@ -62,7 +62,7 @@ Trong **Library → Styles**, tìm BLOOM., mở phim rồi chọn **Use as a tem
 
 ## Dữ liệu của bạn
 
-Lần đầu mở hoặc chạy `doctor`, TakeGrain tạo **`~/Production House/Data`** trong thư mục cá nhân của hệ điều hành. Muốn bắt đầu không có hai dự án mẫu, chạy `node ph.mjs init --empty` trước lần đầu. Lệnh này không xoá dữ liệu đã có.
+Lần đầu mở hoặc chạy `doctor`, TakeGrain tạo **`~/TakeGrain/Data`** trong thư mục cá nhân của hệ điều hành. Muốn bắt đầu không có hai dự án mẫu, chạy `node ph.mjs init --empty` trước lần đầu. Lệnh này không xoá dữ liệu đã có.
 
 - `projects/` chứa từng video, kịch bản, footage và kết quả. `output/` chứa bản lưu học từ đánh giá. `shared/video/references/` chứa danh mục tham khảo cá nhân.
 - Dùng `node ph.mjs use "/đường/dẫn/tuyệt/đối/kho-mới"` với một đường dẫn chưa tồn tại hoặc kho TakeGrain đã khởi tạo. Đóng các tab TakeGrain cũ trước khi đổi kho để tránh tải tài nguyên của phiên mới. Mở lại TakeGrain và kiểm tra `doctor`. Lệnh này chọn kho, không chuyển hay sao chép dự án cũ. Biến `PH_DATA_DIR` đặt đường dẫn riêng cho một phiên và được ưu tiên hơn hồ sơ.

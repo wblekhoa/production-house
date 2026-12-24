@@ -26,9 +26,14 @@ function canonical(target) {
   if (isInside(APP,root) || isInside(root,APP)) throw Error('The workspace and app must be separate folders.');
   return root;
 }
+// Folders made before the app was renamed keep working; a new user gets the new name.
+function defaultRoot() {
+  const [now,old]=['TakeGrain','Production House'].map(name=>path.join(os.homedir(),name,'Data'));
+  return !fs.existsSync(now) && fs.existsSync(path.join(old,marker)) ? old : now;
+}
 export function profile() {
   if (process.env.PH_DATA_DIR) return {root:canonical(process.env.PH_DATA_DIR),studio:false};
-  if (!fs.existsSync(profileFile)) return {root:canonical(path.join(os.homedir(),'Production House','Data')),studio:false};
+  if (!fs.existsSync(profileFile)) return {root:canonical(defaultRoot()),studio:false};
   const p=json(profileFile);
   if (p.app!==APP || typeof p.studio!=='boolean') throw Error('Invalid local profile.');
   const root=canonical(p.root);

@@ -14,7 +14,7 @@ export: []
 
 ## 2026-12-24 · TakeGrain
 
-PH-UI-001 · Đổi tên hiển thị và biểu tượng trên thanh bên, tab trình duyệt và lối tắt macOS tạo mới. Giữ nguyên kho dữ liệu và lệnh `ph.mjs`.
+PH-UI-001 · Đổi tên hiển thị và biểu tượng trên thanh bên, tab trình duyệt và lối tắt macOS tạo mới. Giữ nguyên lệnh `ph.mjs`. Repo và địa chỉ trang đổi sang `takegrain`, địa chỉ cũ vẫn mở được. PH-DATA-001 · Người mới có kho ở `~/TakeGrain/Data`, kho cũ được giữ và dùng tiếp.
 
 ## 2026-12-24 · Sẵn sàng chia sẻ
 

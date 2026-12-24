@@ -34,7 +34,7 @@ export async function launch({workspace = dataRoot(), preferred = 52943} = {}) {
     }));
   }
   const existing = states.indexOf('ours');
-  if (existing >= 0) return url(ports[existing]) + '/production-house';
+  if (existing >= 0) return url(ports[existing]) + '/takegrain';
   if (states.includes('slow')) throw Error('The local server is busy. Try again in a few seconds.');
   for (const [i, port] of ports.entries()) {
     if (states[i] !== 'free') continue;
@@ -50,7 +50,7 @@ export async function launch({workspace = dataRoot(), preferred = 52943} = {}) {
       const state = await probe(port,id,15000);
       if (state === 'ours') {
         child.stderr.unref();
-        return url(port) + '/production-house';
+        return url(port) + '/takegrain';
       }
       if (state === 'busy' || state === 'slow') break;
       if (child.exitCode !== null || child.signalCode) throw Error(error || 'TakeGrain stopped while starting.');

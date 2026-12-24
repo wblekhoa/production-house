@@ -13,15 +13,15 @@ Two 35-second sample films, **POP.** and **BLOOM.**, come with their full scene 
 You need [Node.js 22 or newer](https://nodejs.org/). There is nothing else to install and no API key to add.
 
 ```sh
-git clone https://github.com/wblekhoa/production-house.git
-cd production-house
+git clone https://github.com/wblekhoa/takegrain.git
+cd takegrain
 npm start
 ```
 
 No Git? Choose **Code**, then **Download ZIP**, and run `npm start` in the unzipped folder.
 The app opens in your browser and runs only on your computer. The interface is in English; choose **VI** at the bottom of the sidebar for Vietnamese. Some longer guides are in Vietnamese only.
 
-Next time, run `npm start` again or double-click `TakeGrain.command` (macOS) or `TakeGrain.cmd` (Windows). Only macOS has been tested so far; if something breaks on Windows or Linux, please [open an issue](https://github.com/wblekhoa/production-house/issues).
+Next time, run `npm start` again or double-click `TakeGrain.command` (macOS) or `TakeGrain.cmd` (Windows). Only macOS has been tested so far; if something breaks on Windows or Linux, please [open an issue](https://github.com/wblekhoa/takegrain/issues).
 
 ## Try this first
 
@@ -50,7 +50,7 @@ Open this folder in an AI tool that can read files and run commands, then paste:
 
 ## Your data
 
-Your projects live in `~/Production House/Data`, outside this folder, so updating the app does not touch them. Use `node ph.mjs use "/full/path/to/a-new-folder"` to choose another place. Keep personal files out of this repository.
+Your projects live in `~/TakeGrain/Data`, outside this folder, so updating the app does not touch them. If you already have a `Production House` folder, the app keeps using it. Use `node ph.mjs use "/full/path/to/a-new-folder"` to choose another place. Keep personal files out of this repository.
 
 To update, run `git pull --ff-only` and restart the app.
 

@@ -163,7 +163,7 @@ test('PH-DATA-001 every route refuses a foreign Host, and the page opened on loc
       let body='';res.on('data',d=>body+=d).on('end',()=>resolve({status:res.statusCode,location:res.headers.location,body}));
     }).on('error',reject).end();
   });
-  const routes=['/production-house','/__production-house/catalog','/__production-house/schedule','/__production-house/workspace-session','/production-house/guides/video-knowledge.json','/production-house/assets/styles.css'];
+  const routes=['/takegrain','/production-house','/__production-house/catalog','/__production-house/schedule','/__production-house/workspace-session','/production-house/guides/video-knowledge.json','/production-house/assets/styles.css'];
   for(const host of ['evil.example','evil.example:'+port,'127.0.0.1:1','localhost.evil.example:'+port]) for(const url of routes) {
     const res=await ask(url,host);
     assert.equal(res.status,403,host+' '+url);
@@ -172,7 +172,7 @@ test('PH-DATA-001 every route refuses a foreign Host, and the page opened on loc
   assert.equal((await ask('/__production-house/instance','evil.example','HEAD')).status,403);
   for(const url of routes) assert.equal((await ask(url,'127.0.0.1:'+port)).status,200,url);
   const page=await ask('/production-house','localhost:'+port);
-  assert.deepEqual([page.status,page.location],[302,'http://127.0.0.1:'+port+'/production-house']);
+  assert.deepEqual([page.status,page.location],[302,'http://127.0.0.1:'+port+'/takegrain']);
   assert.equal((await ask('/__production-house/catalog','localhost:'+port)).status,403);
 });
 test('PH-UI-001 screens and CLI messages name a command or file only if it exists, or only in a connected studio',()=>{
