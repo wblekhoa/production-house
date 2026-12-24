@@ -18,7 +18,7 @@ for(const record of list) {
   const [mode,hash,stage]=header.split(' ');
   const fail=rule=>failures.push({filename,rule});
   if(!/^100(644|755)$/.test(mode)||stage!=='0'||/[\x00-\x1f\\]/.test(filename)||record.split('\t').length!==2) { fail('nonstandard entry');continue; }
-  if(!/^(?:docs|shared|test|tooling|tools|vendor|universal-assets|examples\/projects\/demo\/(?:pop|bloom))\/|^(?:\.gitignore|Production House\.cmd|Production House\.command|README\.md|package\.json|(?:smoke\.test|ph|workspace|studio)\.mjs)$/.test(filename)) fail('unexpected path');
+  if(!/^(?:docs|shared|test|tooling|tools|vendor|universal-assets|examples\/projects\/demo\/(?:pop|bloom))\/|^(?:\.gitignore|Production House\.cmd|Production House\.command|README(?:\.vi)?\.md|package\.json|(?:smoke\.test|ph|workspace|studio)\.mjs)$/.test(filename)) fail('unexpected path');
   if(/(^|\/)(?:\.env[^/]*|\.config|node_modules|private|\.local|_archive|qa|footage|credentials|sessions|secrets|cookies|tokens)(\/|\.json$|$)/i.test(filename)) fail('local data');
   if(Number(git('cat-file','-s',hash))>12*1024*1024){fail('size');continue;}
   const bytes=git('cat-file','blob',hash);

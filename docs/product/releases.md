@@ -4,13 +4,17 @@ type: releases
 product: production-house
 title: "Lịch sử phiên bản"
 status: active
-updated: 2026-12-23
+updated: 2026-12-24
 summary: "Khởi tạo ứng dụng độc lập với hai mẫu và quản lý kênh."
 tags: [area/video, area/publish]
 export: []
 ---
 
 # Lịch sử phiên bản
+
+## 2026-12-24 · Sẵn sàng chia sẻ
+
+PH-DATA-002 · README tiếng Anh cho người mới, [bản tiếng Việt đầy đủ](../../README.vi.md) và [trang nguồn bên ngoài](../THIRD-PARTY.md). Bài kiểm tra gợi ý phong cách không còn đọc kho đã đồng bộ trên máy.
 
 ## 2026-12-23 · Giao diện tiếng Anh và thư viện gọn hơn
 

@@ -1,4 +1,5 @@
 // First run on a fresh clone: suggestions, prompts, tools, project type, counts and local access tell the truth.
+import './empty-home.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -18,9 +19,6 @@ import {directions} from '../tooling/production-house/projector/style-mix.mjs';
 
 const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'ph first run '));
 process.env.PH_DATA_DIR=path.join(tmp,'local');
-// The real style cache of this machine must not decide a result.
-process.env.HOME=process.env.USERPROFILE=path.join(tmp,'home');
-fs.mkdirSync(process.env.HOME);
 test.after(()=>fs.rmSync(tmp,{recursive:true,force:true}));
 
 const suggest=brief=>styleCommand(workspace(),['suggest',brief]);
@@ -28,7 +26,7 @@ const POP='style:toy-pop-35-20261221',BLOOM='style:toy-mix-35-20261221';
 
 test('PH-UI-001 a stray syllable is not a match, a phrase is',async()=>{
   const estate=await suggest('bất động sản cao cấp');
-  assert.equal(estate[0].why[0],'Homes & architecture');
+  assert.equal(estate[0].match,'cao cấp');
   assert.ok(estate.some(r=>r.why.includes('Luxurious')),JSON.stringify(estate.map(r=>r.why)));
   assert.ok(estate.every(r=>![POP,BLOOM].includes(r.key)),JSON.stringify(estate.map(r=>[r.key,r.match])));
   const toys=await suggest('đồ chơi 3D nảy theo nhạc');
