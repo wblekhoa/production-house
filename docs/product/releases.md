@@ -14,7 +14,7 @@ export: []
 
 ## 2026-12-24 · Prompt cụ thể hơn
 
-PH-UI-001 · Prompt phối tả rõ hình ảnh của từng phong cách, bằng tiếng Anh hoặc tiếng Việt. Trên [điện thoại](ux/workspace.md), menu tự gập sau khi chọn trang. Biểu tượng của giao diện chuyển sang Iconsax, trang đang mở dùng bản đậm.
+PH-UI-001 · Prompt phối tả rõ hình ảnh của từng phong cách, bằng tiếng Anh hoặc tiếng Việt. Trên [điện thoại](ux/workspace.md), menu tự gập sau khi chọn trang. Biểu tượng của giao diện chuyển sang Iconsax, trang đang mở dùng bản đậm. Nhãn chú thích ẩn khi bấm nút, không còn hiện chữ cũ.
 
 ## 2026-12-24 · TakeGrain
 

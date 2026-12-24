@@ -251,6 +251,7 @@ async function explore(page,base) {
   const menu=page.locator('#studio-nav-toggle'),shell=page.locator('#app-shell');
   for(const name of ['Styles','Styles','Explore']){
     await menu.click();assert.equal(await menu.getAttribute('aria-expanded'),'true');
+    assert.equal(await page.locator('.ph-float-tip').isVisible(),false,'a press leaves no tip with the old words');
     await page.locator('.rail-nav-item',{hasText:name}).first().click();
     await page.waitForFunction(()=>document.querySelector('#app-shell').dataset.studioNav==='closed');
     await page.waitForTimeout(350);

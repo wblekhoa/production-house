@@ -1846,7 +1846,8 @@ function offerTip(event) {
   floatTip.style.setProperty('--ds-tooltip-y', Math.round(top) + 'px');
 }
 document.addEventListener('mouseover', offerTip);
-document.addEventListener('focusin', offerTip);
+// Only for keyboard focus: a press also focuses, after its mousedown hid the tip, and would bring back the old words.
+document.addEventListener('focusin', event => { if (event.target.matches?.(':focus-visible')) offerTip(event); });
 document.addEventListener('mouseout', event => { if (floatTipFor && !floatTipFor.contains(event.relatedTarget)) hideFloatTip(); });
 for (const type of ['scroll', 'keydown', 'mousedown', 'blur', 'resize']) window.addEventListener(type, hideFloatTip, true);
 window.addEventListener('hashchange', () => restoreRoute().catch(e => status(e.message, true)));
