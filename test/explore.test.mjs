@@ -5,6 +5,8 @@ import {LIBRARY_ABOUT,libraryGroups,libraryInventory,pictureRoutes,shelfCounts,s
 import {LIBRARY_GROUPS,KIND_HOME,displayTitle,listRedirect,namesFile,needLabel,plainText,routeGroup,splitText} from '../tooling/production-house/projector/library-groups.mjs';
 import {basketEntry,sourcesFor} from '../tooling/production-house/projector/knowledge-library.mjs';
 import {searchSounds,soundJobCounts} from '../tooling/production-house/projector/extra-libraries.mjs';
+import {catalog} from '../tools/catalog.mjs';
+import {APP} from '../workspace.mjs';
 import {JOBS,itemJob} from '../tooling/production-house/projector/library-jobs.mjs';
 
 const style=(id,topics,moods,cover='/c/'+id)=>({kind:'style',id,title:id,summary:'x',needs:[],tags:[],open:[],cover,fit:{topics,moods,uses:['story']}});
@@ -100,6 +102,11 @@ test('PH-UI-001 card text drops links and file names but keeps the words',()=>{
   assert.equal(shown,'Mở gallery, chọn cú. Mỗi từ trồi lên.');
   assert.deepEqual(held,['(words.json)','Đọc thêm references/pipeline.md: hiểu sản phẩm.']);
   assert.equal(plainText('HD-2D (cần three.js).'),'HD-2D (cần three.js).');
+});
+test('PH-UI-001 a mixed prompt says what the style looks like, not only its name',()=>{
+  const it=catalog(APP,[]).items.find(i=>i.kind==='style'&&i.id==='rubber-hose');
+  const {draft,text}=composePrompt([{it,role:'Tạo hình',note:''}],'a cozy coffee shop');
+  for(const made of [draft,text]) {assert.ok(made.includes(it.en));assert.match(made,/coffee/i);assert.ok(!made.includes(it.vi));}
 });
 test('PH-UI-001 the page shows a readable draft and the copy still carries every source',()=>{
   const look={kind:'look',id:'a.neon@1.0.0',title:'Neon',summary:'Đèn đêm.',open:['shared/video/style-registry.json']};

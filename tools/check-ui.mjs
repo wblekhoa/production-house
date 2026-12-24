@@ -247,6 +247,17 @@ async function explore(page,base) {
   await page.goto(base);
   await routes.first().waitFor();
   assert.deepEqual(await page.locator('.studio-nav-items > .rail-nav-item').evaluateAll(b=>b.filter(x=>x.checkVisibility()).map(x=>x.innerText.trim())),['Explore']);
+  // after a pick the menu folds again, also when the same page is picked, so the page that opened is in view
+  const menu=page.locator('#studio-nav-toggle'),shell=page.locator('#app-shell');
+  for(const name of ['Styles','Styles','Explore']){
+    await menu.click();assert.equal(await menu.getAttribute('aria-expanded'),'true');
+    await page.locator('.rail-nav-item',{hasText:name}).first().click();
+    await page.waitForFunction(()=>document.querySelector('#app-shell').dataset.studioNav==='closed');
+    await page.waitForTimeout(350);
+    assert.ok(await page.locator('main').evaluate(m=>m.getBoundingClientRect().top)<260,'the page starts near the top after picking '+name);
+  }
+  assert.equal(await shell.evaluate(()=>localStorage.getItem('ph-studio-nav')),null,'folding on a phone is not saved for the desktop');
+  await routes.first().waitFor();
   // an idea or any picture lands on a suggestion, not on the filters
   const suggested=async()=>{await page.locator('.mix-choice').first().waitFor();const top=(await page.locator('.mix-choice').first().boundingBox()).y;assert.ok(top>0&&top<600,'first suggestion at '+top);};
   const picks=await routes.evaluateAll(a=>a.map(x=>x.getAttribute('href')));

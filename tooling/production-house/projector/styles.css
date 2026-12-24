@@ -40,7 +40,7 @@ input, select, textarea { border: 1px solid var(--line); background: var(--surfa
 /* One size recipe: min-height alone grows with inherited line-height + padding. */
 .button, .catalog-back, input, select { height: var(--control-height); min-height: var(--control-height); border-radius: var(--control-radius); line-height: 20px; padding-block: 0; }
 /* Native selection semantics, with a shared legacy arrow that has a real inset. */
-select { appearance: none; -webkit-appearance: none; padding-right: var(--spacing-10); background-image: url('./select-arrow.svg'); background-repeat: no-repeat; background-size: 14px 14px; background-position: right var(--select-arrow-inset) center; background-origin: border-box; }
+select { appearance: none; -webkit-appearance: none; padding-right: var(--spacing-10); background-image: url(/production-house/ui-icons/select-arrow.svg); background-repeat: no-repeat; background-size: 14px 14px; background-position: right var(--select-arrow-inset) center; background-origin: border-box; }
 select:disabled { opacity: .5; cursor: not-allowed; }
 /* Controls are pills (owner scale 2026-10-15: cards 24, items 12-14, controls pill); text areas and number fields keep 14. */
 input[type="search"], select { border-radius: var(--pill-shape); padding-left: var(--spacing-4); }
@@ -95,19 +95,20 @@ textarea { resize: vertical; min-height: 112px; width: 100%; }
 .studio-nav-toggle:hover { background: var(--hover); color: var(--ink); }
 .studio-nav-toggle:focus-visible { outline: var(--focus-ring-width-md, 3px) solid var(--focus-ring-color, var(--focus)); outline-offset: 2px; }
 .studio-nav-items > .rail-nav-item { justify-content: flex-start; gap: var(--spacing-3); }
-.studio-nav-items > .rail-nav-item::before { content: ''; flex: 0 0 auto; width: 18px; height: 18px; background: currentColor; opacity: .8; -webkit-mask: var(--nav-icon) center / contain no-repeat; mask: var(--nav-icon) center / contain no-repeat; }
-.studio-nav-items > .rail-nav-item[aria-pressed="true"]::before { opacity: 1; }
+.studio-nav-items > .rail-nav-item::before { content: ''; flex: 0 0 auto; width: 18px; height: 18px; background: currentColor; -webkit-mask: var(--nav-icon) center / contain no-repeat, var(--nav-icon-on) center / 0 0 no-repeat; mask: var(--nav-icon) center / contain no-repeat, var(--nav-icon-on) center / 0 0 no-repeat; }
+/* The current page shows the bold twin. Both pictures sit in one mask, so the swap never waits for a file. */
+.studio-nav-items > .rail-nav-item[aria-pressed="true"]::before { -webkit-mask-size: 0 0, contain; mask-size: 0 0, contain; }
 .studio-nav-items > .rail-nav-text, .studio-nav-items .rail-nav-text { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-#explore-open { --nav-icon: url(/production-house/ui-icons/explore.svg); }
-#stock-open { --nav-icon: url(/production-house/ui-icons/stock.svg); }
-#catalog-back { --nav-icon: url(/production-house/ui-icons/video.svg); }
-#schedule-open { --nav-icon: url(/production-house/ui-icons/calendar.svg); }
-#library-group-references { --nav-icon: url(/production-house/ui-icons/bookmark.svg); }
-#library-group-styles { --nav-icon: url(/production-house/ui-icons/brush.svg); }
-#library-group-showcase { --nav-icon: url(/production-house/ui-icons/laptop.svg); }
-#library-group-sound { --nav-icon: url(/production-house/ui-icons/music.svg); }
-#library-group-craft { --nav-icon: url(/production-house/ui-icons/film.svg); }
-#library-group-lessons { --nav-icon: url(/production-house/ui-icons/book.svg); }
+#explore-open { --nav-icon: url(/production-house/ui-icons/explore.svg); --nav-icon-on: url(/production-house/ui-icons/explore-bold.svg); }
+#stock-open { --nav-icon: url(/production-house/ui-icons/stock.svg); --nav-icon-on: url(/production-house/ui-icons/stock-bold.svg); }
+#catalog-back { --nav-icon: url(/production-house/ui-icons/video.svg); --nav-icon-on: url(/production-house/ui-icons/video-bold.svg); }
+#schedule-open { --nav-icon: url(/production-house/ui-icons/calendar.svg); --nav-icon-on: url(/production-house/ui-icons/calendar-bold.svg); }
+#library-group-references { --nav-icon: url(/production-house/ui-icons/bookmark.svg); --nav-icon-on: url(/production-house/ui-icons/bookmark-bold.svg); }
+#library-group-styles { --nav-icon: url(/production-house/ui-icons/brush.svg); --nav-icon-on: url(/production-house/ui-icons/brush-bold.svg); }
+#library-group-showcase { --nav-icon: url(/production-house/ui-icons/laptop.svg); --nav-icon-on: url(/production-house/ui-icons/laptop-bold.svg); }
+#library-group-sound { --nav-icon: url(/production-house/ui-icons/music.svg); --nav-icon-on: url(/production-house/ui-icons/music-bold.svg); }
+#library-group-craft { --nav-icon: url(/production-house/ui-icons/film.svg); --nav-icon-on: url(/production-house/ui-icons/film-bold.svg); }
+#library-group-lessons { --nav-icon: url(/production-house/ui-icons/book.svg); --nav-icon-on: url(/production-house/ui-icons/book-bold.svg); }
 .app-shell[data-layout="work"] .studio-library-nav { padding-block: var(--spacing-2); }
 .app-shell:is([data-studio-nav="closed"], [data-layout="work"][data-studio-nav="auto"]) .studio-library-nav { padding-block: var(--spacing-2) var(--spacing-3); gap: var(--spacing-2); }
 .app-shell:is([data-studio-nav="closed"], [data-layout="work"][data-studio-nav="auto"]) .studio-nav-toggle { --fold-icon: url(/production-house/ui-icons/unfold.svg); }
@@ -521,7 +522,7 @@ details.stage-row { margin-top: 0; }
 .feedback-row:last-child, .stage-row:last-child { background-image: none; }
 details { margin-top: var(--spacing-5); }
 summary { cursor: pointer; font-weight: 500; padding: var(--spacing-2) 0; list-style: none; display: flex; align-items: center; gap: var(--spacing-1-5); }
-/* Every disclosure uses the WAVE chevron (Hugeicons arrow-right-01-round), turned down when open (owner 2026-10-15). */
+/* Every disclosure uses the same chevron, turned down when open (owner 2026-10-15). */
 summary::-webkit-details-marker { display: none; }
 summary::before { content: ''; flex: 0 0 auto; width: 16px; height: 16px; background: var(--muted); -webkit-mask: url(/production-house/ui-icons/chevron-right.svg) center / contain no-repeat; mask: url(/production-house/ui-icons/chevron-right.svg) center / contain no-repeat; transition: transform var(--ph-fast) var(--ph-ease); }
 details[open] > summary::before { transform: rotate(90deg); }
@@ -911,10 +912,10 @@ button.knowledge-demo { cursor: pointer; }
    picks the icon: inbox (default, nothing here yet), search (filter found nothing), runs (nothing ran), checks (no
    criteria). A title + hint pair uses .ph-empty-title / .ph-empty-hint; .is-compact is the inline version for lists. */
 :is(.ph-empty, .empty) { display: flex; flex-direction: column; align-items: center; gap: var(--spacing-1-5); }
-:is(.ph-empty, .empty)::before { content: ''; width: 40px; height: 40px; border-radius: var(--control-sm); flex: 0 0 auto; margin-bottom: var(--spacing-0-5); border: 1px solid var(--line); background: var(--hover) url('./empty-inbox.svg') center / 20px no-repeat; }
-:is(.ph-empty, .empty)[data-empty="search"]::before { background-image: url('./empty-search.svg'); }
-:is(.ph-empty, .empty)[data-empty="runs"]::before { background-image: url('./empty-runs.svg'); }
-:is(.ph-empty, .empty)[data-empty="checks"]::before { background-image: url('./empty-checks.svg'); }
+:is(.ph-empty, .empty)::before { content: ''; width: 40px; height: 40px; border-radius: var(--control-sm); flex: 0 0 auto; margin-bottom: var(--spacing-0-5); border: 1px solid var(--line); background: var(--hover) url(/production-house/ui-icons/empty-inbox.svg) center / 20px no-repeat; }
+:is(.ph-empty, .empty)[data-empty="search"]::before { background-image: url(/production-house/ui-icons/empty-search.svg); }
+:is(.ph-empty, .empty)[data-empty="runs"]::before { background-image: url(/production-house/ui-icons/empty-runs.svg); }
+:is(.ph-empty, .empty)[data-empty="checks"]::before { background-image: url(/production-house/ui-icons/empty-checks.svg); }
 .ph-empty-title { color: var(--ink); font-size: var(--text-body-md); line-height: 20px; font-weight: 500; }
 .ph-empty-hint { max-width: 44ch; font-size: var(--text-body-md); line-height: 20px; }
 .ph-empty.is-compact { flex-direction: row; justify-content: flex-start; gap: var(--spacing-3); padding: var(--spacing-3) var(--spacing-3); margin: var(--spacing-3) 0 0; text-align: left; }
@@ -933,7 +934,7 @@ button.knowledge-demo { cursor: pointer; }
 /* Not checked yet: a hollow dot and dashed ring, so "Chưa xác minh" reads as "not started", not as a neutral result. */
 .ph-status[data-tone="unknown"] { box-shadow: none; outline: 1px dashed var(--border-color-neutral-emphasis); outline-offset: -1px; color: var(--muted); }
 .ph-status[data-tone="unknown"]::before { background: transparent; box-shadow: inset 0 0 0 1.5px var(--border-color-neutral-emphasis); }
-/* Interface icon from WAVE (Hugeicons solid via /production-house/ui-icons), painted in currentColor. */
+/* Interface icon (Iconsax linear, served by /production-house/ui-icons), painted in currentColor. */
 .ph-icon { display: inline-block; flex: 0 0 auto; width: 16px; height: 16px; background: currentColor; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
 .ph-icon[data-icon="failed"] { --icon: url(/production-house/ui-icons/failed.svg); }
 .ph-icon[data-icon="overdue"] { --icon: url(/production-house/ui-icons/overdue.svg); }
@@ -1506,7 +1507,7 @@ dialog.knowledge-link-dialog { width: min(560px, calc(100vw - 32px)); }
 /* Smart picker (owner 2026-11-10): a button that opens a fixed panel placed by knowledge-library.mjs; the panel is capped
    to the room beside the button, scrolls inside, and shows a search box and group headings only when the list needs them. */
 .ph-picker { display: inline-flex; min-width: 0; }
-.ph-picker-button { max-width: 100%; padding-right: var(--spacing-10); overflow: hidden; text-overflow: ellipsis; background-image: url('./select-arrow.svg'); background-repeat: no-repeat; background-size: 14px 14px; background-position: right 16px center; }
+.ph-picker-button { max-width: 100%; padding-right: var(--spacing-10); overflow: hidden; text-overflow: ellipsis; background-image: url(/production-house/ui-icons/select-arrow.svg); background-repeat: no-repeat; background-size: 14px 14px; background-position: right 16px center; }
 .ph-picker-button[aria-expanded="true"] { border-color: var(--focus); }
 .ph-picker-panel { position: fixed; z-index: 50; display: flex; flex-direction: column; gap: var(--spacing-1); padding: var(--spacing-1); border: 1px solid var(--border-color-neutral-subtle, var(--line)); border-radius: var(--surface-xl); background: var(--surface-neutral-default, var(--surface)); box-shadow: 0 8px 24px color-mix(in srgb, var(--fill-neutral-inverse) 12%, transparent); }
 .ph-picker-panel[hidden] { display: none; }
@@ -1753,8 +1754,7 @@ body:has(> .feedback-bar:not([hidden])) main { padding-bottom: calc(var(--spacin
 /* MF-ANA-004: quiet analytics surfaces, existing PH/WAVE controls. */
 /* MF-ANA-009: compact dashboard; WAVE role tokens, no resting shadows or nested card stacks. */
 #analytics-view { min-width:0; padding:var(--spacing-6) var(--spacing-8) var(--spacing-10); max-width:1480px; margin-inline:auto; width:100%; }
-#analytics-open { --nav-icon:url(/production-house/ui-icons/chart.svg); }
-#analytics-open[data-view-icon] { --nav-icon:url(/production-house/ui-icons/views.svg); }
+#analytics-open { --nav-icon: url(/production-house/ui-icons/chart.svg); --nav-icon-on: url(/production-house/ui-icons/chart-bold.svg); }
 .analytics-toolbar, .analytics-chart-tools, .analytics-list-tools { display:flex; gap:var(--spacing-4); align-items:end; flex-wrap:wrap; }
 .analytics-toolbar { margin-bottom:var(--spacing-6); }
 .analytics-filter { display:grid; gap:var(--spacing-1-5); min-width:0; }
@@ -1888,7 +1888,7 @@ body:has(> .feedback-bar:not([hidden])) main { padding-bottom: calc(var(--spacin
 :where(.app-shell) :is(a, button, input, textarea, select):focus-visible { outline:var(--focus-ring-width-md) solid var(--focus-ring-color); outline-offset:var(--focus-ring-offset); }
 
 
-#channels-open { --nav-icon: url(/production-house/ui-icons/folder.svg); }
+#channels-open { --nav-icon: url(/production-house/ui-icons/folder.svg); --nav-icon-on: url(/production-house/ui-icons/folder-bold.svg); }
 .ph-card.ds-card > .ph-card-head:has(.ph-card-symbol), .analytics-summary .ds-card__head {
   justify-content: flex-start;
   flex-wrap: nowrap;

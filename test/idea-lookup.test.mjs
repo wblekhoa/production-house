@@ -86,11 +86,12 @@ test('PH-UI-001 a style the index does not know yet is read from its own words',
   const row={kind:'style',id:'new',title:'Haunted corridor',summary:'A ghost story in the dark'};
   assert.equal(directions([...shelf.slice(0,1),row],'truyện ma rùng rợn')[0].it.id,'new');
 });
-test('PH-UI-001 the index holds only known ids and a Vietnamese line, and reaches the catalog',()=>{
+test('PH-UI-001 the index holds only known ids and a line in both languages, and reaches the catalog',()=>{
   const {styles}=json(path.join(APP,'shared/video/style-index.json'));
   for(const [key,row] of Object.entries(styles)) {
     assert.match(key,/^(style|editstyle|art|look):[A-Za-z0-9][A-Za-z0-9._-]*$/);
     assert.ok(row.vi.length>=25 && row.vi.length<=130,key);
+    assert.ok(row.en?.length>=25 && row.en.length<=180 && !/[ăđơưạ-ỹ—–]/i.test(row.en),key+' needs its English line');
     for(const facet of ['topics','moods','uses']) assert.ok(row[facet].every(id=>Object.hasOwn(intents[facet],id)),key);
   }
   const data=catalog(APP,[]);

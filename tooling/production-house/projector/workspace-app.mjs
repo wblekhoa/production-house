@@ -220,9 +220,8 @@ async function loadCatalog(refresh = false) {
   catalogStatus = plural(catalog.length, '{0} video · Sources checked at {1} · Local preview', '{0} videos · Sources checked at {1} · Local preview', new Date(result.generatedAt).toLocaleTimeString(locale));
   // Series, stage, channels and to-dos (MF-CAT-001); the catalog itself stays usable when this view fails.
   try { catalogView = await loadCatalogView(); } catch { catalogView = null; }
-  // The icon keys the server can serve (WAVE's library): a card draws its to-do icons only when they exist, else words.
+  // The icon keys the server can serve (ui-icons.json): a card draws its to-do icons only when they exist, else words.
   if (!catalogIcons.size) { try { catalogIcons = new Set((await api('/production-house/ui-icons.json')).icons ?? []); } catch { catalogIcons = new Set(); } }
-  $('analytics-open').toggleAttribute('data-view-icon',catalogIcons.has('views'));
   renderCatalogCadence();
   renderCatalogRecheck();
   renderCatalogFilters();
@@ -1733,13 +1732,16 @@ const sidebarResize = initSidebarResize($('app-shell'));
 // Tab widths change with web fonts and zoom; keep the sliding underline on its tab.
 if (typeof ResizeObserver === 'function') { const tabsObserver = new ResizeObserver(() => placeTabIndicator()); document.querySelectorAll('#view-tabs [data-view]').forEach(b => tabsObserver.observe(b)); }
 let studioNavSaved = null; try { studioNavSaved = draftStorage.getItem(studioNavKey); } catch { /* No saved choice: auto. */ }
-if (studioNavSaved === 'open' || studioNavSaved === 'closed') setStudioNav(studioNavSaved === 'open', false);
-// On a phone the menu sits above the page; folded, it leaves the first screen to the question.
-else if (globalThis.matchMedia?.('(max-width: 800px)').matches) setStudioNav(false, false);
+// On a phone the menu sits above the page: it starts folded, folds again after a pick, and never changes the desktop choice.
+const menuAbovePage = () => Boolean(globalThis.matchMedia?.('(max-width: 800px)').matches);
+if (menuAbovePage()) setStudioNav(false, false);
+else if (studioNavSaved === 'open' || studioNavSaved === 'closed') setStudioNav(studioNavSaved === 'open', false);
 else { $('app-shell').dataset.studioNav = 'auto'; syncStudioNav(); }
 // "auto" follows the layout, so keep the toggle's state and the tooltips in step when the layout changes.
 if (typeof MutationObserver === 'function') new MutationObserver(syncStudioNav).observe($('app-shell'), { attributes: true, attributeFilter: ['data-layout'] });
-$('studio-nav-toggle').addEventListener('click', () => glideMenu($('app-shell').querySelector('.studio-library-nav'), () => setStudioNav(!studioNavIsOpen())));
+const foldStudioNav = open => glideMenu($('app-shell').querySelector('.studio-library-nav'), () => setStudioNav(open, !menuAbovePage()));
+$('studio-nav-toggle').addEventListener('click', () => foldStudioNav(!studioNavIsOpen()));
+$('studio-nav-items').addEventListener('click', event => { if (menuAbovePage() && studioNavIsOpen() && event.target.closest?.('.rail-nav-item')) foldStudioNav(false); });
 const techniqueLibrary = createTechniqueLibrary({ root: $('technique-library-view'), sidebar: $('technique-sidebar'), headerControls: $('library-header-controls'), renderDocument: documentViewer, renderResources: renderCraftResources, returnTitle: key => { const p = catalog.find(p => p.key === key); return p?.title || p?.slug || ''; }, document, window, onNavigate: hash => { location.hash = hash; } });
 const styleLibrary = createStyleLibrary({ root: $('style-library-view'), sidebar: $('style-sidebar'), headerControls: $('library-header-controls'), document, onNavigate: hash => { location.hash = hash; } });
 const referenceLibrary = createReferenceLibrary({ root: $('reference-library-view'), sidebar: $('reference-sidebar'), headerControls: $('library-header-controls'), document, onNavigate: hash => { location.hash = hash; } });

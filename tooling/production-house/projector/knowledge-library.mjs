@@ -128,6 +128,7 @@ export function validateKnowledge(data) {
     if (!Array.isArray(it.open) || it.open.length > 6 || !it.open.every(o => str(o, 400))) throw Error(`Invalid links on ${it.id}`);
     if (!str(it.summary ?? '') || (it.card !== undefined && !str(it.card, 20000))) throw Error(`Invalid text on ${it.id}`);
     if (it.vi !== undefined && !str(it.vi,200)) throw Error(`Invalid description on ${it.id}`);
+    if (it.en !== undefined && !str(it.en,200)) throw Error(`Invalid description on ${it.id}`);
     if (it.fit !== undefined && !Object.values(it.fit).every(ids => Array.isArray(ids) && ids.every(id => intentLabel(id)))) throw Error(`Invalid subject or mood on ${it.id}`);
     if (it.promptText !== undefined && !str(it.promptText,8000)) throw Error('Invalid prompt text');
     if (it.sample !== undefined && !validSample(it)) throw Error('Invalid style sample');

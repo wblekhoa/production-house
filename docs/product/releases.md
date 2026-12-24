@@ -12,6 +12,10 @@ export: []
 
 # Lịch sử phiên bản
 
+## 2026-12-24 · Prompt cụ thể hơn
+
+PH-UI-001 · Prompt phối tả rõ hình ảnh của từng phong cách, bằng tiếng Anh hoặc tiếng Việt. Trên [điện thoại](ux/workspace.md), menu tự gập sau khi chọn trang. Biểu tượng của giao diện chuyển sang Iconsax, trang đang mở dùng bản đậm.
+
 ## 2026-12-24 · TakeGrain
 
 PH-UI-001 · Đổi tên hiển thị và biểu tượng trên thanh bên, tab trình duyệt và lối tắt macOS tạo mới. Giữ nguyên lệnh `ph.mjs`. Repo và địa chỉ trang đổi sang `takegrain`, địa chỉ cũ vẫn mở được. PH-DATA-001 · Người mới có kho ở `~/TakeGrain/Data`, kho cũ được giữ và dùng tiếp.

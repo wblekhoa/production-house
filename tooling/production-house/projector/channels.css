@@ -12,7 +12,7 @@
   min-width: 0;
   max-width: 100%;
   min-height: var(--control-height-md);
-  background: var(--surface-neutral-default);
+  background-color: var(--surface-neutral-default);
   border: var(--border-width-default) solid var(--border-color-neutral-subtle);
   border-radius: var(--control-md);
   font: inherit;

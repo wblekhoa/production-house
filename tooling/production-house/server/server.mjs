@@ -131,14 +131,6 @@ const staticRoutes = new Map([
     contentType: "text/css; charset=utf-8",
   }],
   ["/production-house/assets/production-house.svg", { path: "tooling/production-house/projector/production-house.svg", contentType: "image/svg+xml" }],
-  ["/production-house/assets/empty-inbox.svg", { path: "tooling/production-house/projector/empty-inbox.svg", contentType: "image/svg+xml" }],
-  ["/production-house/assets/empty-search.svg", { path: "tooling/production-house/projector/empty-search.svg", contentType: "image/svg+xml" }],
-  ["/production-house/assets/empty-runs.svg", { path: "tooling/production-house/projector/empty-runs.svg", contentType: "image/svg+xml" }],
-  ["/production-house/assets/empty-checks.svg", { path: "tooling/production-house/projector/empty-checks.svg", contentType: "image/svg+xml" }],
-  ["/production-house/assets/select-arrow.svg", {
-    path: "tooling/production-house/projector/select-arrow.svg",
-    contentType: "image/svg+xml",
-  }],
   ["/production-house/assets/workspace-app.mjs", {
     path: "tooling/production-house/projector/workspace-app.mjs",
     contentType: "text/javascript; charset=utf-8",
@@ -709,7 +701,7 @@ export function createProductionHouseServer({
       return;
     }
     if (url.pathname === '/production-house/ui-icons.json') {
-      sendJson(response, method, 200, { schemaVersion: 1, source: 'wave icons-library · hugeicons solid', icons: [...getUiIcons().keys()] });
+      sendJson(response, method, 200, { schemaVersion: 1, source: 'iconsax 0.1.1 · free set · linear, bold when selected', icons: [...getUiIcons().keys()] });
       return;
     }
     if (url.pathname === '/production-house/source-poster') {

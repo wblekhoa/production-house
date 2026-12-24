@@ -210,7 +210,7 @@ export function composePrompt(rows, idea = '') {
     used.add(role);
     const s = it.sample;
     const cue = cues.find(c => c[0] === it.id);
-    const instruction = note || itemText(s?.parts[role]) || (s && role === roles[0] ? itemText(s.keep) : cue?.[2] === role ? cue[3] : itemText(it.summary));
+    const instruction = note || itemText(s?.parts[role]) || (s && role === roles[0] ? itemText(s.keep) : cue?.[2] === role ? cue[3] : it.vi ? itemLine(it) : itemText(it.summary));
     const code = ' (' + it.kind + ':' + it.id + ')', heading = '• ' + dataText(role) + ' · ' + itemTitle(it);
     const body = it.promptText && !note ? '' : '\n' + (instruction || t('Use only the selected part as a reference.'));
     // Words the person wrote stay whole; a source's own line leaves its files to `sources`.

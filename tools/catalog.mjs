@@ -6,12 +6,12 @@ import {itemJob} from '../tooling/production-house/projector/library-jobs.mjs';
 import {validateKnowledge} from '../tooling/production-house/projector/knowledge-library.mjs';
 import {resolveContained} from '../tooling/production-house/lib/paths.mjs';
 
-/** Adds our own Vietnamese line and subject, mood and job ids to the styles that shared/video/style-index.json knows. */
+/** Adds our own line in both languages and the subject, mood and job ids to the styles that shared/video/style-index.json knows. */
 function describe(data) {
   const {styles}=json(path.join(APP,'shared/video/style-index.json'));
   for(const it of data.items) {
     const row=Object.hasOwn(styles,it.kind+':'+it.id) && styles[it.kind+':'+it.id];
-    if(row) {it.vi=row.vi;it.fit={topics:row.topics,moods:row.moods,uses:row.uses};if(row.broad) it.broad=true;}
+    if(row) {it.vi=row.vi;if(row.en) it.en=row.en;it.fit={topics:row.topics,moods:row.moods,uses:row.uses};if(row.broad) it.broad=true;}
   }
   return data;
 }

@@ -21,6 +21,7 @@ The [MIT licence](../LICENSE) of TakeGrain covers its own code, notes, sample fi
 | Material | Where | Terms |
 |---|---|---|
 | Ajv, fast-deep-equal, fast-uri, json-schema-traverse | [vendor](../vendor) | Licence text beside the bundle |
+| [Iconsax](https://iconsax.io) free icons, npm package `iconsax` 0.1.1 | [iconsax-glyphs.mjs](../tooling/production-house/server/iconsax-glyphs.mjs) | The package declares MIT. [Iconsax's terms](https://docs.iconsax.io) (read 2026-12-24) allow the icons as part of an app's code, not as loose files or an icon pack. Take icons for your own project from Iconsax |
 | [YouTube agent skill](https://github.com/Jakeschincariol/youtube-agent-skill) | [tooling/vendor/youtube-agent-skill](../tooling/vendor/youtube-agent-skill) | [MIT](../tooling/vendor/youtube-agent-skill/LICENSE) |
 
 ## Listed by name and link

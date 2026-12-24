@@ -99,9 +99,7 @@ export function createAnalyticsView({root,api}){
   const summary=el('div',undefined,'analytics-summary');for(const[name,value,note]of [[t('Views||metric'),sum('views'),t('Total so far · measured posts')],[t('Interactions'),sum('interactions'),t('As the platforms report them')],[t('Posts published'),posts.length,plural(measured.length, '{0} post has numbers', '{0} posts have numbers')],[c?t('Followers'):t('Channels||count'),c?c.followers:new Set(posts.map(p=>p.channel)).size,c?t('Now · whole channel'):t('With posts')]]){const item=el('div',undefined,'ds-card');item.dataset.body='flat';
     const head=el('div',undefined,'ds-card__head'),symbol=el('span',undefined,'ph-card-symbol'),icon=el('i',undefined,'ph-icon');
     icon.dataset.icon=['views','likes','note','video'][summary.children.length];
-    if(['views','likes'].includes(icon.dataset.icon)&&!document.getElementById('analytics-open')?.hasAttribute('data-view-icon')){
-      symbol.textContent=summary.children.length?'♡':'▶';
-    }else symbol.append(icon);
+    symbol.append(icon);
     symbol.setAttribute('aria-hidden','true');
     head.append(symbol,el('h3',name,'ds-card__title'));
     item.append(head,el('strong',number(value),'ds-card__body'),el('small',note,'ds-card__aside'));summary.append(item);}root.append(summary);

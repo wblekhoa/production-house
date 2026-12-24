@@ -79,6 +79,7 @@ export const itemTitle = it => (lang !== 'vi' && it.kind === 'art' && it.meta ? 
 /** `vi` is a Vietnamese gloss of a summary that is often English already, so each language reads its own line. */
 export function itemLine(it) {
   if (lang === 'vi') return it.vi || it.summary || '';
+  if (it.en) return it.en;
   const gloss = it.vi ? dataText(it.vi) : '';
   // The short templates share one summary; only the gloss says what each one is.
   if (it.kind === 'editstyle' && gloss !== (it.vi ?? '')) return gloss;
