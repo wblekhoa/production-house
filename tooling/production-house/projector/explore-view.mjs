@@ -18,6 +18,7 @@ const PICTURE_FOR = {
   nostalgic: '1920s Silent Film', serious: 'Data Storytelling', calm: 'Colour Field soak-stain',
   dreamy: 'Pulsed woodland illumination', product: 'Product colourway lineup', people: 'Umber glazes',
   bold: '60s Spy Title Sequence', work: 'Isometric Infographic', energetic: '80s Cel Anime',
+  science: 'Microscope Story', minimal: 'One-line Drawing',
 };
 const pictureFor = label => PICTURE_FOR[Object.keys(PICTURE_FOR).find(id => intentLabel(id) === label)];
 const drawn = src => src.includes('/thumbnail.svg?');

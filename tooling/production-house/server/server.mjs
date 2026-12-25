@@ -830,7 +830,7 @@ export function createProductionHouseServer({
         if (entry?.demo && /^(pop|bloom)$/.test(entry.demo) && !trusted(realWorkspaceRoot)) {
           const slug=entry.demo;
           const movie='projects/demo/'+slug+'/output/'+slug.toUpperCase()+'.mp4';
-          if (local(movie)) file=poster ? local('shared/video/film-styles/posters/'+(slug==='pop'?'brick-toy':'swiss-motion')+'.jpg') : local(movie);
+          if (local(movie)) file=poster ? local('shared/video/film-styles/posters/'+slug+'.jpg') : local(movie);
         } else file = typeof name === 'string' && allowed.test(name) && local('output/' + id + '/' + name);
         if (!file) { sendJson(response, method, 404, {code:'not_found'}); return; }
         streamFile(request, response, method, {file, size:fs.statSync(file).size, mime:poster ? 'image/jpeg' : 'video/mp4'});

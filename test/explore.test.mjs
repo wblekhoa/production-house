@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {directions,ideaRoutes,composePrompt} from '../tooling/production-house/projector/style-mix.mjs';
@@ -22,6 +23,13 @@ test('PH-UI-001 every picture on Explore leads to the style it shows, once',()=>
   assert.equal(groups[0].find(r=>r.label==='Cozy').it.id,'oven');
   assert.deepEqual(pictureRoutes(shelf,()=>[]).flat(),[]);
   assert.ok(ideaRoutes(shelf,6)[0].length>0);
+});
+test('PH-UI-001 every style and sample film has a picture of its own',()=>{
+  const read=file=>fs.readFileSync(new URL('../shared/video/'+file,import.meta.url));
+  const styles=JSON.parse(read('film-styles/index.json')).entries.map(e=>'film-styles/'+e.poster);
+  const demos=JSON.parse(read('style-samples.json')).samples.map(s=>'film-styles/posters/'+s.demo+'.jpg');
+  const files=[...styles,...demos];
+  assert.equal(new Set(files.map(f=>read(f).toString('base64'))).size,files.length);
 });
 test('PH-UI-001 an idea travels in the address, an empty one opens every style',()=>{
   assert.equal(new URLSearchParams(styleSearch('  quán cà phê & bánh ').slice(1)).get('q'),'quán cà phê & bánh');
