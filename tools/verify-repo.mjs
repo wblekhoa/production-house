@@ -5,7 +5,7 @@ import {APP} from '../workspace.mjs';
 
 const git=(...args)=>execFileSync('git',args,{cwd:APP,maxBuffer:24*1024*1024});
 const approved=new Map([
-  ['docs/images/explore.png','7ca618fdc51afcc9b464276aa814d8e047244ced94cb87fbe18571381c0b6cbb'],
+  ['docs/images/explore.png','6392eeab84dec576b1f4504c2dcb5ecf212d260668c6c1700b89fe420103789a'],
   ['docs/images/films.webp','ae0f8de7e43c0c903252cd83b07e7454aa0566550d24ae42c88a9ea922e7011b'],
   ['docs/images/films-still.webp','df6438cf8fd082eb94820dc9b36bf9250b510894383f5aa0e9be5f65f41e34e6'],
   ['tooling/production-house/projector/live-testimonial.webp','28d16f7bea2a525678d3b9e680a4fd815509f91bb4a59f2b993507f204cbc954'],
@@ -14,6 +14,7 @@ const approved=new Map([
   ['shared/video/film-styles/posters/brick-toy.jpg','6137a28d692f9e2ffb172c5af09cd4caf600c177e5063ba35af0cb36c8e38112'],
   ['shared/video/film-styles/posters/swiss-motion.jpg','a688f8c9e194e64c0f52b8a34b6605f28e42560f26f3577cabe1fb59bc211a94'],
   ['shared/video/film-styles/posters/pop.jpg','3b235532c2f04bce8f231b0e1056e6cede2e376a036edbb72e227d84d8d0d17c'],
+  ['shared/video/film-styles/posters/soft-clay.jpg','49976d1c19aec6ee5b1c2fc080208f8fe6a00aebeefaec759f2314cf2a41f2e0'],
   ['shared/video/film-styles/posters/bloom.jpg','2f4ad52252f527d9618887550125813379e511c9b14e7b8c4073bc0db153d126']
 ]);
 const list=git('ls-files','--stage','-z').toString().split('\0').filter(Boolean);

@@ -779,7 +779,7 @@ export function createProductionHouseServer({
         const catalogPath = resolveStaticFile({ workspaceRoot: realWorkspaceRoot, requestedPath: 'shared/video/art-styles.json' });
         const listed = catalogPath && JSON.parse(fs.readFileSync(catalogPath, 'utf8')).styles?.find(s => s.id === styleId)?.frames?.some(f => f.file === file);
         const framePath = listed ? resolveStaticFile({ workspaceRoot: realWorkspaceRoot, requestedPath: !trusted(realWorkspaceRoot) && styleId==='soft-clay' && file==='flower.jpg'
-          ? 'shared/video/film-styles/posters/swiss-motion.jpg'
+          ? 'shared/video/film-styles/posters/soft-clay.jpg'
           : `shared/video/art-styles/${styleId}/frames/${file}` }) : null;
         if (!framePath) { sendJson(response, method, 404, { schemaVersion: 1, code: 'not_found' }); return; }
         send(response, method, 200, fs.readFileSync(framePath), 'image/jpeg');

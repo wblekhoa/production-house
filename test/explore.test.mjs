@@ -28,7 +28,7 @@ test('PH-UI-001 every style and sample film has a picture of its own',()=>{
   const read=file=>fs.readFileSync(new URL('../shared/video/'+file,import.meta.url));
   const styles=JSON.parse(read('film-styles/index.json')).entries.map(e=>'film-styles/'+e.poster);
   const demos=JSON.parse(read('style-samples.json')).samples.map(s=>'film-styles/posters/'+s.demo+'.jpg');
-  const files=[...styles,...demos];
+  const files=[...styles,...demos,'film-styles/posters/soft-clay.jpg'];
   assert.equal(new Set(files.map(f=>read(f).toString('base64'))).size,files.length);
 });
 test('PH-UI-001 an idea travels in the address, an empty one opens every style',()=>{

@@ -13,21 +13,21 @@ import { createSoundPlayer } from './sound-player.mjs';
 /** `it` is the picture the visitor chose: it leads the suggestions on arrival. */
 export const styleSearch = (q, it) => routeHash({ library: 'knowledge', scope: 'styles', ...(q.trim() ? { q: q.trim() } : {}), ...(it ? { pick: it.kind + ':' + it.id } : {}) });
 
-// Pictures chosen by eye for labels whose top match reads as something else; a missing one falls back to the matcher's order.
+// Pictures chosen by eye for labels whose top match reads as something else, best first; a missing one falls back to the matcher's order.
 const PICTURE_FOR = {
   nostalgic: '1920s Silent Film', serious: 'Data Storytelling', calm: 'Colour Field soak-stain',
-  dreamy: 'Pulsed woodland illumination', product: 'Product colourway lineup', people: 'Umber glazes',
+  dreamy: 'Pulsed woodland illumination', product: ['Product colourway lineup', 'Glass Product Render'], people: 'Umber glazes',
   bold: '60s Spy Title Sequence', work: 'Isometric Infographic', energetic: '80s Cel Anime',
   science: 'Microscope Story', minimal: 'One-line Drawing',
 };
-const pictureFor = label => PICTURE_FOR[Object.keys(PICTURE_FOR).find(id => intentLabel(id) === label)];
+const pictureFor = label => [PICTURE_FOR[Object.keys(PICTURE_FOR).find(id => intentLabel(id) === label)] ?? []].flat();
 const drawn = src => src.includes('/thumbnail.svg?');
 /** Moods then subjects, each with a style the label really leads to. No picture appears twice; a source picture beats a drawing. */
 export function pictureRoutes(items, sourcesOf, each = 6) {
   const used = new Set();
   return ideaRoutes(items, each).map(labels => labels.flatMap(label => {
     const fits = directions(items, label, 48).map(r => r.it).filter(it => !used.has(it) && sourcesOf(it).length);
-    const it = fits.find(x => x.title === pictureFor(label)) ?? fits.find(x => !drawn(sourcesOf(x)[0])) ?? fits[0];
+    const it = pictureFor(label).map(title => fits.find(x => x.title === title)).find(Boolean) ?? fits.find(x => !drawn(sourcesOf(x)[0])) ?? fits[0];
     if (!it) return [];
     used.add(it);
     return [{ label, it }];
