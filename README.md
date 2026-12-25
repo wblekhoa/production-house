@@ -4,9 +4,14 @@
 
 A local video studio for you and your AI assistant. Start from an idea, find a style, borrow single techniques from finished films, and copy a ready prompt into the AI you already use. It also helps you plan channels, check a posting schedule and read results.
 
-![TakeGrain, Explore page: start from an idea, a mood or a subject](docs/images/explore.png)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/films-still.webp">
+  <img src="docs/images/films.webp" width="1200" alt="Moments from POP. and BLOOM.: a toy robot, a ball on a track, a smiling flower and a wall of coloured pegs">
+</picture>
 
 Two 35-second sample films, **POP.** and **BLOOM.**, come with their full scene code, music and recipes.
+
+![TakeGrain, Explore page: start from an idea, a mood or a subject](docs/images/explore.png)
 
 ## Start
 

@@ -5,7 +5,9 @@ import {APP} from '../workspace.mjs';
 
 const git=(...args)=>execFileSync('git',args,{cwd:APP,maxBuffer:24*1024*1024});
 const approved=new Map([
-  ['docs/images/explore.png','31e7298dfb1826f7a18bbf932ae3098dd949c6d2687780269684353a1b7c6f47'],
+  ['docs/images/explore.png','cf17e5360e1d8c2aef41c8bfcfb50a5c71140bcb2688d60e163c9556f5ee05c8'],
+  ['docs/images/films.webp','ae0f8de7e43c0c903252cd83b07e7454aa0566550d24ae42c88a9ea922e7011b'],
+  ['docs/images/films-still.webp','df6438cf8fd082eb94820dc9b36bf9250b510894383f5aa0e9be5f65f41e34e6'],
   ['tooling/production-house/projector/live-testimonial.webp','28d16f7bea2a525678d3b9e680a4fd815509f91bb4a59f2b993507f204cbc954'],
   ['examples/projects/demo/pop/output/POP.mp4','4474215e9b4aef6273f104309caa0a4a7c3c8c7567fa5c768d77d4bdf9c64ff6'],
   ['examples/projects/demo/bloom/output/BLOOM.mp4','f357803b2171e0aa8e33caa37a806cd37cde806ad63a7c9c5c839db135a99f7d'],

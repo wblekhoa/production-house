@@ -4,6 +4,11 @@
 
 Sản xuất video cùng AI trên máy của bạn. Xem hai phim 35 giây **POP.** và **BLOOM.**, tách từng kỹ thuật, phối thành ý tưởng mới rồi lưu công thức bạn thích. TakeGrain cũng giúp bạn xây kênh, rà lịch và đọc số liệu social.
 
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/films-still.webp">
+  <img src="docs/images/films.webp" width="1200" alt="Vài đoạn trong phim POP. và BLOOM.: robot đồ chơi, quả bóng lăn trên đường ray, bông hoa mỉm cười và bảng chốt nhiều màu">
+</picture>
+
 ## Bắt đầu cùng AI
 
 Bạn cần Git và [Node.js 22 trở lên](https://nodejs.org/). Nếu chưa dùng Git, chọn **Code**, rồi **Download ZIP**.
